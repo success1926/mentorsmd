@@ -4,7 +4,7 @@
 // Pure data, safe to import from both server and client code.
 import { CYCLE_RESULTS_ON } from "@/lib/cycleResults";
 
-export type StudentNavKey = "home" | "packages" | "messages" | "calendar" | "mentors" | "credit" | "receipts" | "results" | "profile" | "settings";
+export type StudentNavKey = "home" | "packages" | "messages" | "writing" | "calendar" | "mentors" | "credit" | "receipts" | "results" | "profile" | "settings";
 
 export type StudentNavItem = {
   key: StudentNavKey;
@@ -19,6 +19,7 @@ export const STUDENT_NAV: StudentNavItem[] = [
   { key: "home", label: "Home", href: "/dashboard", exact: true },
   { key: "packages", label: "My packages", href: "/orders" },
   { key: "messages", label: "Messages", href: "/messages" },
+  { key: "writing", label: "Writing Room", href: "/dashboard/writing" },
   { key: "calendar", label: "Calendar", href: "/calendar", also: ["/calls"] },
   { key: "mentors", label: "Find a mentor", href: "/mentors" },
   { key: "credit", label: "MentorsMD credit", href: "/credit" },

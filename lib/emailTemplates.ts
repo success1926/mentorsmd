@@ -579,6 +579,20 @@ const LIST: EmailDef[] = [
     vars: [V.mentorName, V.packageTitle, text("minutes", "How long", "1 hour"), block("note", "The mentor's note", blocks.quote("Edited the second draft of your personal statement.")), text("hoursLeft", "Hours left", "2 hours"), V.orderLink],
   },
   {
+    key: "writing_sent_back",
+    name: "Writing Room: mentor sent it back",
+    description: "Sent to the student when a mentor finishes reviewing a document in the Writing Room and logs their time.",
+    group: "STUDENTS",
+    subject: "{{mentorName}} reviewed {{docTitle}}",
+    body: [
+      "{{mentorName}} finished reviewing **{{docTitle}}** and left **{{commentCount}}**.",
+      "They logged {{minutes}} from your hours. You have {{hoursLeft}} left with them.",
+      "{{note}}",
+      "[[Open the Writing Room]]({{docLink}})",
+    ].join("\n\n"),
+    vars: [V.mentorName, text("docTitle", "The document's title", "Personal statement"), text("commentCount", 'How many open comments, e.g. "3 comments"', "3 comments"), text("minutes", "Time logged", "1 hour"), text("hoursLeft", "Hours left with this mentor", "2 hours"), block("note", "The mentor's note", blocks.quote("Strong draft. Look at the first paragraph again.")), link("docLink", "Link to the document", `${SITE}/dashboard/writing/sample`)],
+  },
+  {
     key: "work_marked_complete",
     name: "Work marked complete (student)",
     description: "Sent to the student when the mentor marks a package complete. Starts the 48-hour window.",
@@ -1214,6 +1228,31 @@ const LIST: EmailDef[] = [
       "> If you have questions, contact the MentorsMD team Owner.",
     ].join("\n\n"),
     vars: [V.firstName, text("message", "What changed", "Your role is now Owner.")],
+  },  {
+    key: "writing_review_requested",
+    name: "Writing Room: review requested",
+    description: "Sent to a mentor when a student asks them to review a document in the Writing Room.",
+    group: "MENTORS",
+    subject: "{{studentName}} asked you to review {{docTitle}}",
+    body: [
+      "{{studentName}} asked you to review **{{docTitle}}** in the Writing Room. They think it should take about **{{estimate}}**.",
+      "{{note}}",
+      "Highlight words to comment. When you're done, log your time and send it back; it comes out of their hours ({{hoursLeft}} left).",
+      "[[Open the document]]({{docLink}})",
+    ].join("\n\n"),
+    vars: [V.studentName, text("docTitle", "The document's title", "Personal statement"), text("estimate", "The student's time estimate", "1 hour"), block("note", "The student's note", blocks.quote("Mostly want to know if the story fits the prompt.")), text("hoursLeft", "Hours left on their package with you", "3 hours"), link("docLink", "Link to the document", `${SITE}/dashboard/writing/sample`)],
+  },
+  {
+    key: "writing_review_reminder",
+    name: "Writing Room: review reminder",
+    description: "Sent to a mentor when the student presses Send reminder on a review request (at most once a day).",
+    group: "MENTORS",
+    subject: "Reminder: {{studentName}} is waiting on {{docTitle}}",
+    body: [
+      "{{studentName}} is still waiting for your review of **{{docTitle}}**. They asked {{askedAgo}}.",
+      "[[Open the document]]({{docLink}})",
+    ].join("\n\n"),
+    vars: [V.studentName, text("docTitle", "The document's title", "Personal statement"), text("askedAgo", 'When they asked, e.g. "3 days ago"', "3 days ago"), link("docLink", "Link to the document", `${SITE}/dashboard/writing/sample`)],
   },
 ];
 

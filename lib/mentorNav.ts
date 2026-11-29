@@ -2,7 +2,7 @@
 // links in the top bar's menu (components/TopNav.tsx), in one place.
 // Pure data, safe to import from both server and client code.
 
-export type MentorNavKey = "home" | "students" | "messages" | "calendar" | "profile" | "rates" | "payouts" | "handbook" | "settings";
+export type MentorNavKey = "home" | "students" | "messages" | "writing" | "calendar" | "profile" | "rates" | "payouts" | "handbook" | "settings";
 
 export type MentorNavItem = {
   key: MentorNavKey;
@@ -17,6 +17,7 @@ export const MENTOR_NAV: MentorNavItem[] = [
   { key: "home", label: "Home", href: "/dashboard", exact: true },
   { key: "students", label: "Students & packages", href: "/dashboard/students", also: ["/orders"] },
   { key: "messages", label: "Messages", href: "/messages" },
+  { key: "writing", label: "Student writing", href: "/dashboard/writing" },
   { key: "calendar", label: "Calendar & availability", href: "/dashboard/availability", also: ["/calendar"] },
   { key: "profile", label: "My profile", href: "/dashboard/profile" },
   { key: "rates", label: "Rates & packages", href: "/dashboard/packages" },

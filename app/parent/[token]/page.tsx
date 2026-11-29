@@ -49,6 +49,11 @@ export default async function ParentPage({ params }: { params: { token: string }
     },
   });
   const first = consent.user.name.split(" ")[0];
+  // Writing Room: only if the student turned on "Let my parent read my writing".
+  const writing = await prisma.user.findUnique({ where: { id: consent.userId }, select: { writingParentView: true } });
+  const writingCount = writing?.writingParentView
+    ? await prisma.writingDoc.count({ where: { studentId: consent.userId, deletedAt: null, shares: { some: {} } } })
+    : null;
   const paid = orders.filter((o) => o.status !== "CANCELLED");
   const calls = orders.flatMap((o) => o.callBookings.map((c) => ({ ...c, gigTitle: o.packageTitle || o.gig.title, mentor: o.seller.name })));
 
@@ -103,6 +108,16 @@ export default async function ParentPage({ params }: { params: { token: string }
         </div>
         <span className="text-muted small">Calls happen in a private MentorsMD video room and may be recorded for safety; only the mentor on the call and the MentorsMD team can watch a recording, and the team only looks if there&apos;s a problem.</span>
       </section>
+
+      {writingCount !== null && (
+        <section className="stack-sm">
+          <h2 className="block-title">Writing</h2>
+          <div className="card row-wrap" style={{ justifyContent: "space-between", gap: 12 }}>
+            <span className="text-secondary">{first} lets you read their essays and their mentors&apos; comments ({writingCount} document{writingCount === 1 ? "" : "s"}).</span>
+            <Link href={`/parent/${params.token}/writing`} className="btn btn-sm">Read {first}&apos;s writing</Link>
+          </div>
+        </section>
+      )}
 
       <section className="card stack-sm">
         <h2 className="card-title">Withdraw consent</h2>

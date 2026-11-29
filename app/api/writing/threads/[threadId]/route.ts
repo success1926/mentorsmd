@@ -1,0 +1,50 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/session";
+import { docForUser, logEvent, sendCheck } from "@/lib/writing";
+import { aiCheckAndFlag } from "@/lib/messageSafety";
+import { runAfterResponse } from "@/lib/request";
+import { sendLive } from "@/lib/realtime";
+import { LIMITS } from "@/lib/writingRules";
+
+// On a comment thread: { action: "reply", body } | { action: "resolve" } |
+// { action: "reopen" }. The student and the mentor who started it can do
+// all three (a mentor only while their package is active).
+export async function POST(req: Request, { params }: { params: { threadId: string } }) {
+  const me = await requireUser();
+  if (me instanceof NextResponse) return me;
+  const thread = await prisma.writingThread.findUnique({ where: { id: params.threadId }, select: { id: true, docId: true, authorId: true, resolvedAt: true, quote: true } });
+  if (!thread) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  const a = await docForUser(thread.docId, me);
+  if (!a || (a.viewer === "mentor" && thread.authorId !== me.id)) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  if (!a.canReply) return NextResponse.json({ error: "Your package with this student has ended, so you can read but not reply." }, { status: 403 });
+  const b = await req.json().catch(() => ({}));
+  const notify = [a.doc.studentId, thread.authorId].filter((id) => id !== me.id);
+
+  if (b.action === "reply") {
+    const body = String(b.body || "").trim();
+    if (!body) return NextResponse.json({ error: "Write a reply." }, { status: 400 });
+    if (body.length > LIMITS.comment) return NextResponse.json({ error: `Replies can be up to ${LIMITS.comment} characters.` }, { status: 400 });
+    const blocked = await sendCheck(me.id);
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
+    await prisma.writingReply.create({ data: { threadId: thread.id, authorId: me.id, body } });
+    if (thread.resolvedAt) await prisma.writingThread.update({ where: { id: thread.id }, data: { resolvedAt: null, resolvedById: null } });
+    await prisma.writingDoc.update({ where: { id: thread.docId }, data: { updatedAt: new Date() } });
+    await logEvent(thread.docId, me.id, "REPLIED", thread.quote.slice(0, 80));
+    runAfterResponse(() => aiCheckAndFlag(body, "message", { subjectUserId: me.id }));
+  } else if (b.action === "resolve") {
+    if (!thread.resolvedAt) {
+      await prisma.writingThread.update({ where: { id: thread.id }, data: { resolvedAt: new Date(), resolvedById: me.id } });
+      await logEvent(thread.docId, me.id, "RESOLVED", thread.quote.slice(0, 80));
+    }
+  } else if (b.action === "reopen") {
+    if (thread.resolvedAt) {
+      await prisma.writingThread.update({ where: { id: thread.id }, data: { resolvedAt: null, resolvedById: null } });
+      await logEvent(thread.docId, me.id, "REOPENED", thread.quote.slice(0, 80));
+    }
+  } else {
+    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  }
+  await sendLive(notify, "writing", { docId: thread.docId });
+  return NextResponse.json({ ok: true });
+}

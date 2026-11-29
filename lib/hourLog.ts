@@ -107,7 +107,7 @@ export class HoursError extends Error {
 export async function logWrittenWork(
   orderId: string,
   mentorId: string,
-  input: { minutes: unknown; workDate: Date; note: string; fileUrl?: string | null; fileName?: string | null }
+  input: { minutes: unknown; workDate: Date; note: string; fileUrl?: string | null; fileName?: string | null; writingDocId?: string | null; skipStudentEmail?: boolean }
 ) {
   if (!isBlockMinutes(input.minutes)) throw new HoursError("Log written work in 30- or 60-minute blocks.");
   const minutes = input.minutes;
@@ -131,6 +131,7 @@ export async function logWrittenWork(
         fileUrl: input.fileUrl || null,
         fileName: input.fileUrl ? input.fileName || "File" : null,
         loggedById: mentorId,
+        writingDocId: input.writingDocId || null,
       },
     });
   });
@@ -140,7 +141,8 @@ export async function logWrittenWork(
     include: { ...hoursInclude, buyer: { select: { email: true, name: true } }, seller: { select: { email: true, name: true } }, gig: { select: { title: true } } },
   });
   if (order) {
-    await sendWrittenTimeLoggedEmail(order.buyer.email, {
+    // The Writing Room sends its own "sent back" email instead.
+    if (!input.skipStudentEmail) await sendWrittenTimeLoggedEmail(order.buyer.email, {
       mentorName: order.seller.name,
       packageTitle: order.packageTitle || order.gig.title,
       minutes: hoursLabel(minutes),

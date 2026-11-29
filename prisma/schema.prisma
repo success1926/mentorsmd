@@ -309,6 +309,18 @@ model User {
   creditEntries       CreditEntry[]  @relation("CreditOwner")
   creditEntriesByMe   CreditEntry[]  @relation("CreditAdmin")
   mentorPayouts       MentorPayout[] @relation("MentorPayouts")
+
+  // ---- Writing Room (Nov 2026, lib/writing.ts) ----
+  // Students under 18 with parental consent can let that parent read their
+  // writing on the parent page (/parent/<token>/writing).
+  writingParentView Boolean          @default(false)
+  writingDocs       WritingDoc[]     @relation("WritingDocStudent")
+  writingShares     WritingShare[]   @relation("WritingShareMentor")
+  writingThreads    WritingThread[]  @relation("WritingThreadAuthor")
+  writingResolved   WritingThread[]  @relation("WritingThreadResolver")
+  writingReplies    WritingReply[]   @relation("WritingReplyAuthor")
+  writingRequests   WritingRequest[] @relation("WritingRequestMentor")
+  writingEvents     WritingEvent[]   @relation("WritingEventActor")
 }
 
 // One row per "forgot password" request. Only a SHA-256 hash of the
@@ -605,10 +617,15 @@ model HourEntry {
   callBookingId String?       @unique
   payout        MentorPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
   payoutId      String?
+  // Writing Room: the document this written work was for ("Log time and
+  // send back", lib/writing.ts).
+  writingDoc    WritingDoc?   @relation(fields: [writingDocId], references: [id], onDelete: SetNull)
+  writingDocId  String?
 
   @@index([orderId, workDate])
   @@index([payoutId])
   @@index([createdAt])
+  @@index([writingDocId])
 }
 
 // "Add hours" to an active order (section 4): 1, 2, 3 or 5 hours at the
@@ -1448,4 +1465,129 @@ model CycleResult {
 
   @@unique([userId, cycle, school])
   @@index([cycle, status])
+}
+
+// ---- Writing Room (Nov 2026, lib/writing.ts) ----
+// A student's own documents (personal statement, activities, secondaries,
+// notes). The student owns them; they share each one with mentors they've
+// booked hours with, who comment but never edit. Admins can read everything.
+
+model WritingDoc {
+  id         String    @id @default(cuid())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  title      String
+  kind       String // PERSONAL_STATEMENT, ACTIVITY, SECONDARY, INTERVIEW, NOTES, OTHER (lib/writingRules.ts)
+  folder     String // PRIMARY, SECONDARIES, INTERVIEWS, NOTES, OTHER
+  school     String? // secondaries: the school, used as a sub-folder
+  limitCount Int? // character or word limit (no cap on typing: the count turns red)
+  limitUnit  String? // CHARS | WORDS
+  status     String    @default("DRAFTING") // DRAFTING, ASKED, BACK, FINAL
+  deletedAt  DateTime?
+
+  student   User   @relation("WritingDocStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+
+  drafts      WritingDraft[]
+  shares      WritingShare[]
+  threads     WritingThread[]
+  requests    WritingRequest[]
+  events      WritingEvent[]
+  hourEntries HourEntry[]
+
+  @@index([studentId, updatedAt])
+}
+
+model WritingDraft {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  name      String
+  html      String   @default("") // cleaned by lib/writing.ts cleanHtml (p, br, b, i, u, s, ul, ol, li only)
+  isMain    Boolean  @default(false) // the one mentors, parents and comments see
+
+  doc   WritingDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+  docId String
+
+  @@index([docId])
+}
+
+model WritingShare {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  doc      WritingDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+  docId    String
+  mentor   User       @relation("WritingShareMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  mentorId String
+
+  @@unique([docId, mentorId])
+  @@index([mentorId])
+}
+
+// A comment on highlighted words of the main draft, with its replies.
+model WritingThread {
+  id         String    @id @default(cuid())
+  createdAt  DateTime  @default(now())
+  quote      String // the highlighted words
+  anchor     Int       @default(0) // where they started in the main draft's text (character offset)
+  resolvedAt DateTime?
+
+  doc          WritingDoc     @relation(fields: [docId], references: [id], onDelete: Cascade)
+  docId        String
+  author       User           @relation("WritingThreadAuthor", fields: [authorId], references: [id])
+  authorId     String
+  resolvedBy   User?          @relation("WritingThreadResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedById String?
+  replies      WritingReply[]
+
+  @@index([docId, createdAt])
+}
+
+model WritingReply {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  body      String
+
+  thread   WritingThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  threadId String
+  author   User          @relation("WritingReplyAuthor", fields: [authorId], references: [id])
+  authorId String
+
+  @@index([threadId, createdAt])
+}
+
+// "Ask <mentor> to review": open until the mentor sends it back (or the
+// student takes it back by marking the document final).
+model WritingRequest {
+  id         String    @id @default(cuid())
+  createdAt  DateTime  @default(now())
+  estMinutes Int
+  note       String?
+  remindedAt DateTime?
+  closedAt   DateTime?
+
+  doc      WritingDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+  docId    String
+  mentor   User       @relation("WritingRequestMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  mentorId String
+
+  @@index([mentorId, closedAt])
+  @@index([docId, closedAt])
+}
+
+// Everything that happens to a document (Admin -> Student writing -> History).
+model WritingEvent {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  action    String // CREATED, SHARED, UNSHARED, DRAFT_ADDED, MAIN_DRAFT, COMMENTED, REPLIED, RESOLVED, REOPENED, ASKED, REMINDED, SENT_BACK, FINAL, REOPENED_DOC, RENAMED, DELETED
+  detail    String?
+
+  doc     WritingDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+  docId   String
+  actor   User?      @relation("WritingEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorId String?
+
+  @@index([docId, createdAt])
+  @@index([createdAt])
 }
