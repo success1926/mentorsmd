@@ -128,7 +128,7 @@ export async function deleteAccount(userId: string): Promise<void> {
         bestFor: [], bestForOther: null, highlights: [], knownFor: [], languages: Prisma.DbNull, funFact: null,
         hourlyRateCents: null, profileCompleteAt: null,
         studentApplyYear: null, studentStage: null, studentDegree: null, studentSchool: null, studentHelpWith: [], studentAbout: null, studentProfileAt: null,
-        dateOfBirth: null,
+        dateOfBirth: null, writingParentView: false,
         // Calendars, Stripe, 2-step
         calLink: null, calWebhookSecret: null, calendarToken: null, weeklyHours: Prisma.DbNull, daysOff: [],
         externalCalUrl: null, externalBusy: Prisma.DbNull, externalBusyFetchedAt: null, externalCalError: null,
@@ -145,6 +145,11 @@ export async function deleteAccount(userId: string): Promise<void> {
     prisma.emailVerificationToken.deleteMany({ where: { userId } }),
     prisma.adminMfaToken.deleteMany({ where: { userId } }),
     prisma.busyDate.deleteMany({ where: { userId } }),
+    // Writing Room: a student's own writing is deleted with them; a mentor
+    // stops seeing what was shared (their past comments stay, as "Deleted user").
+    prisma.writingDoc.deleteMany({ where: { studentId: userId } }),
+    prisma.writingShare.deleteMany({ where: { mentorId: userId } }),
+    prisma.writingRequest.deleteMany({ where: { mentorId: userId } }),
   ]);
 
   // After the account is gone: remove the photo file and say goodbye. Neither

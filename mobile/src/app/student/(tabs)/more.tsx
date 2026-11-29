@@ -13,6 +13,7 @@ export default function More() {
     <Screen>
       <T>More</T>
       <View>
+        <Row tt="Writing Room" ss="Your essays and your mentors’ comments" onPress={() => router.push("/student/writing")} />
         <Row tt="Calendar" ss="Upcoming and past calls" onPress={() => router.push("/student/calendar")} />
         <Row tt="MentorsMD credit" ss={credit.data ? `${dollars(credit.data.balanceCents)} to spend` : "Used first at checkout"} onPress={() => router.push("/student/credit")} />
         <Row tt="Receipts" ss="Everything you’ve paid for" onPress={() => router.push("/student/receipts")} />

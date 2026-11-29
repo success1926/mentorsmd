@@ -265,6 +265,18 @@ export async function sendWrittenTimeLoggedEmail(toEmail: string, v: { mentorNam
   await sendTemplate("written_time_logged", toEmail, { ...v, note: v.note ? blocks.quote(v.note) : "", orderLink: v.orderUrl });
 }
 
+export async function sendWritingSentBackEmail(toEmail: string, v: { mentorName: string; docTitle: string; commentCount: string; minutes: string; hoursLeft: string; note: string; docUrl: string }) {
+  await sendTemplate("writing_sent_back", toEmail, { ...v, note: v.note ? blocks.quote(v.note) : "", docLink: v.docUrl });
+}
+
+export async function sendWritingReviewRequestedEmail(toEmail: string, v: { studentName: string; docTitle: string; estimate: string; note: string; hoursLeft: string; docUrl: string }) {
+  await sendTemplate("writing_review_requested", toEmail, { ...v, note: v.note ? blocks.quote(v.note) : "", docLink: v.docUrl });
+}
+
+export async function sendWritingReminderEmail(toEmail: string, v: { studentName: string; docTitle: string; askedAgo: string; docUrl: string }) {
+  await sendTemplate("writing_review_reminder", toEmail, { ...v, docLink: v.docUrl });
+}
+
 export async function sendWorkMarkedCompleteEmail(toEmail: string, v: { mentorName: string; packageTitle: string; deadline: Date; orderUrl: string }) {
   const deadline = v.deadline.toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " UTC";
   await sendTemplate("work_marked_complete", toEmail, { mentorName: v.mentorName, packageTitle: v.packageTitle, deadline, orderLink: v.orderUrl });
