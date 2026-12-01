@@ -18,6 +18,8 @@ import { getSiteContent } from "@/lib/siteContentStore";
 import { focusPosition, stripFocus } from "@/lib/imageFocus";
 import { PageSections } from "@/components/website/PageSections";
 import { SchoolMarquee } from "@/components/SchoolMarquee";
+import { FirstVisitIntro } from "@/components/FirstVisitIntro";
+import { MOMENTS } from "@/lib/moments";
 import { credentialLine, mentorRank, mentorStageTag, money } from "@/lib/options";
 
 // The homepage keeps the site-wide title and description (app/layout.tsx).
@@ -221,6 +223,7 @@ export default async function HomePage() {
 
   return (
     <div>
+      {MOMENTS.firstVisitIntro && <FirstVisitIntro mentors={mentors.map((m) => ({ id: m.id, name: m.name, photoUrl: m.photoUrl }))} />}
       <PageSections page="home" layout={c.layout} sections={sections} navGap="hero" />
     </div>
   );

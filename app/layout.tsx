@@ -15,6 +15,9 @@ import { SitePreviewBar } from "@/components/website/SitePreviewBar";
 import { SiteEditButtons } from "@/components/website/SiteEditButtons";
 import { siteUrl } from "@/lib/siteUrl";
 import { hasReviewWall } from "@/lib/reviewWall";
+import { momentHeadScript, momentHtmlClasses } from "@/lib/moments";
+import { SignInWelcome } from "@/components/SignInWelcome";
+import { PublicMotion } from "@/components/PublicMotion";
 
 // This is what actually determines how the site looks when someone
 // finds it via Google on their phone - the title/description below are
@@ -57,7 +60,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // lib/reviewWall.ts). The /reviews page itself keeps working either way.
   const showReviews = await hasReviewWall().catch(() => false);
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable} ${momentHtmlClasses()}`} suppressHydrationWarning>
+      <head>
+        {/* Moments 18 and 19: decides before the first paint whether the intro or sign-in welcome covers the page. */}
+        <script dangerouslySetInnerHTML={{ __html: momentHeadScript() }} />
+      </head>
       <body>
         <Providers>
           <SitePreviewBar />
@@ -66,6 +73,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Tracker />
           <PostHogAnalytics />
           <GoogleAnalytics />
+          <PublicMotion />
+          <SignInWelcome />
           <main className="site-main">{children}</main>
           <Footer showReviews={showReviews} />
           <SiteEditButtons />

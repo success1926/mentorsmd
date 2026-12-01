@@ -125,3 +125,49 @@
   .mm-gift .mm-gift-note { opacity: 1; transform: translate(-50%, -78px); }
   .mm-gift .mm-gift-lid { transform: translate(-18px, -34px) rotate(-26deg); }
 }
+
+/* ---------- Public website (Nov 30, 2026): moments 15-19 in lib/moments.ts ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* 15. Scroll reveal (classes added by components/PublicMotion.tsx). */
+  .mm-rv { opacity: 0; transform: translateY(26px); }
+  .mm-rv.mm-rv-in { opacity: 1; transform: none; transition: opacity .7s cubic-bezier(.2, .8, .2, 1) var(--rv-d, 0ms), transform .7s cubic-bezier(.2, .8, .2, 1) var(--rv-d, 0ms); }
+
+  /* 17. Hover lift. */
+  .mm-hover-on .btn { transition: background .15s, border-color .15s, opacity .15s, transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s; }
+  .mm-hover-on .btn-primary:not(:disabled):hover, .mm-hover-on .btn-dark:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 22px -10px rgba(85, 54, 214, .55); }
+  .mm-hover-on .btn:not(:disabled):active { transform: translateY(0) scale(.98); }
+  .mm-hover-on .path-card, .mm-hover-on .mentor-tile, .mm-hover-on .press-card { transition: border-color .2s, box-shadow .25s, transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .mm-hover-on .path-card:hover, .mm-hover-on .press-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+  .mm-hover-on .mentor-tile:hover { transform: translateY(-4px); }
+  .mm-hover-on .path-photo { overflow: hidden; }
+  .mm-hover-on .path-photo img, .mm-hover-on .mentor-tile-photo img { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .mm-hover-on .path-card:hover .path-photo img, .mm-hover-on .mentor-tile:hover .mentor-tile-photo img { transform: scale(1.05); }
+  .mm-hover-on .nav-links a { text-decoration: none !important; background: linear-gradient(var(--primary), var(--primary)) left calc(100% + 0px) / 0 2px no-repeat; padding-bottom: 6px; margin-bottom: -6px; transition: background-size .25s cubic-bezier(.2, .8, .2, 1); }
+  .mm-hover-on .nav-links a:hover, .mm-hover-on .nav-links a[aria-current="page"] { background-size: 100% 2px; }
+}
+/* 18. First-visit intro (components/FirstVisitIntro.tsx). Hidden unless the <head> script added "mm-intro"; hides
+   itself after 6s even if the page's script never runs. */
+.mm-intro-ov { display: none; }
+html.mm-intro body { overflow: hidden; }
+/* .site-main is its own layer (isolation in globals.css), so lift the whole layer above the top bar while the intro shows. */
+html.mm-intro .site-main, .site-main:has(> div > .mm-intro-ov[style*="flex"]) { z-index: 9000; }
+html.mm-intro .mm-intro-ov { display: flex; animation: mmIntroSafety 0s 6s forwards; }
+.mm-intro-ov { position: fixed; inset: 0; z-index: 9000; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 46%, #fff 0%, #F3EFFF 70%); cursor: pointer; }
+.mm-iv-links { position: absolute; left: 50%; top: 46%; overflow: visible; }
+.mm-iv-bub { position: absolute; left: 50%; top: 46%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 600 18px var(--font-body, sans-serif); color: #2B1F6B; border: 3px solid #fff; box-shadow: 0 10px 24px -12px rgba(43, 31, 107, .5); opacity: 0; }
+.mm-iv-bub img { width: 100%; height: 100%; object-fit: cover; }
+.mm-iv-logo { position: absolute; left: 50%; top: 46%; translate: -50% -50%; opacity: 0; }
+.mm-iv-logo > svg { display: block; }
+.mm-iv-line { position: absolute; left: 0; right: 0; top: calc(46% + 70px); text-align: center; font: italic 400 clamp(20px, 3vw, 26px) var(--font-display, serif); color: #3F24B0; opacity: 0; padding: 0 20px; text-shadow: 0 0 12px #fff, 0 0 4px #fff; }
+@keyframes mmIntroSafety { to { opacity: 0; visibility: hidden; } }
+
+/* 19. Sign-in welcome (components/SignInWelcome.tsx). The cover holds from the first frame after a full page load; it
+   lifts after 4s even if the page's script never runs. */
+html.mm-welcome-cover body::after { content: ""; position: fixed; inset: 0; z-index: 9001; background: linear-gradient(160deg, #F6F2FF 0%, #E9E2FF 100%); animation: mmIntroSafety 0s 4s forwards; }
+.mm-welcome { position: fixed; inset: 0; z-index: 9002; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: linear-gradient(160deg, #F6F2FF 0%, #E9E2FF 100%); cursor: pointer; }
+.mm-welcome-av { position: relative; width: 120px; height: 120px; border-radius: 50%; background: #DDD5FF; color: #2B1F6B; display: flex; align-items: center; justify-content: center; font: 400 46px var(--font-display, serif); }
+.mm-welcome-cap { position: absolute; left: 12px; top: -74px; opacity: 0; }
+.mm-welcome-cap > svg { display: block; }
+.mm-welcome-hi { font: 400 clamp(26px, 4vw, 34px) var(--font-display, serif); letter-spacing: -.02em; color: #1d1640; opacity: 0; text-align: center; padding: 0 20px; }
+
+@media print { .mm-rv { opacity: 1 !important; transform: none !important; } }
