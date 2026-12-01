@@ -14,6 +14,7 @@ import { AddHoursModal, BookCallModal, DecisionBanner, HoursLog, HoursMeter, Log
 import { Collapsible, LoadingBlock, MinorBadge, PageHeader, PersonAvatar, StaffBadge, StatusBadge } from "@/components/ui";
 import { ReportDialog } from "@/components/Safety";
 import { StudentCard } from "@/components/StudentCard";
+import { JustPaidMoment } from "@/components/Moments";
 import { hoursSummary, shortHours, LOW_HOURS_MINUTES } from "@/lib/hours";
 import { finishPhase, markCompleteBlocker } from "@/lib/finishing";
 import { KIND_LABEL, hoursLabel, priceFor } from "@/lib/pricing";
@@ -155,9 +156,11 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
       <div className="order-grid">
         <div className="stack-lg" style={{ gap: 20 }}>
           {flash === "paid" && order.status === "IN_ESCROW" && (
-            <div className="alert alert-success">
-              {order.creditAppliedCents > 0 && order.creditAppliedCents >= order.amount ? "Paid with your MentorsMD credit." : "Payment received."} {order.kind === "PAY_PER_CALL" ? "Your call is booked: see it below and on your calendar." : "Your hours are ready: book a call or send your mentor something to review."}
-            </div>
+            <JustPaidMoment>
+              <div className="alert alert-success">
+                {order.creditAppliedCents > 0 && order.creditAppliedCents >= order.amount ? "Paid with your MentorsMD credit." : "Payment received."} {order.kind === "PAY_PER_CALL" ? "Your call is booked: see it below and on your calendar." : "Your hours are ready: book a call or send your mentor something to review."}
+              </div>
+            </JustPaidMoment>
           )}
           {order.status === "PENDING_PAYMENT" && (
             <div className="alert">

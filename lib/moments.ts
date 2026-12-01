@@ -6,7 +6,7 @@
 export const MOMENTS = {
   // 1. Booking a call: the picked time gets a check stamp, a small confetti pop, and a "Booked" chip floats down.
   booking: true,
-  // 2. Checkout success: confetti and a "You're in" card that flips in on the package page after paying.
+  // 2. Checkout success: the "Payment received" note on the package page flips in with confetti after paying.
   checkout: true,
   // 3. A new acceptance in Results: the badge pops and confetti bursts from it.
   acceptance: true,
