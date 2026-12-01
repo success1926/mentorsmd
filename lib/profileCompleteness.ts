@@ -30,7 +30,11 @@ export type ProfileFields = {
   languages: unknown;
   funFact: string | null;
   hourlyRateCents: number | null;
+  // Live offers (kind + on/off), for the "Hourly & packages" step.
+  gigs?: { kind: string | null; active: boolean }[];
 };
+
+const OFFER_KINDS: string[] = ["HOURLY", "BUNDLE", "SPECIALIZED"];
 
 // The fields to load for the checklist (a Prisma select).
 export const profileFieldsSelect = {
@@ -54,6 +58,7 @@ export const profileFieldsSelect = {
   languages: true,
   funFact: true,
   hourlyRateCents: true,
+  gigs: { where: { kind: { in: OFFER_KINDS } }, select: { kind: true, active: true } },
 } as const;
 
 // Mentors who finished every section (add to any "listed mentors" query).
@@ -79,6 +84,33 @@ export type ProfileSection = {
   hint: string; // what's still missing, in plain words
   href: string; // where to fix it
 };
+
+// Every mentor sells the same shape of offers (Nov 30 2026, modelled on
+// Varun's profile): single hours switched on, plus at least
+// OFFERS_MIN_PACKAGES packages, at least one hour pack and at least one
+// bigger package. The mentor picks what's in them.
+export const OFFERS_MIN_PACKAGES = 2;
+
+export function offerCounts(gigs: ProfileFields["gigs"]) {
+  const live = (gigs || []).filter((g) => g.active);
+  return {
+    hourlyOn: live.some((g) => g.kind === "HOURLY"),
+    bundles: live.filter((g) => g.kind === "BUNDLE").length,
+    packages: live.filter((g) => g.kind === "SPECIALIZED").length,
+  };
+}
+
+// What's still missing from the offers rule, in plain words ("" when done).
+export function offersMissing(gigs: ProfileFields["gigs"]) {
+  const c = offerCounts(gigs);
+  const missing = [
+    !c.hourlyOn && "switch on single hours",
+    c.bundles < 1 && "add an hour pack",
+    c.packages < 1 && "add a bigger package",
+    c.bundles >= 1 && c.packages >= 1 && c.bundles + c.packages < OFFERS_MIN_PACKAGES && `add ${OFFERS_MIN_PACKAGES - c.bundles - c.packages} more package`,
+  ].filter(Boolean) as string[];
+  return missing.length ? missing.join(", ").replace(/^./, (x) => x.toUpperCase()) : "";
+}
 
 export function profileSections(u: ProfileFields): ProfileSection[] {
   const roles = rolesOf(u.admissionsRoles);
@@ -123,6 +155,9 @@ export function profileSections(u: ProfileFields): ProfileSection[] {
     { key: "languages", label: "Languages", done: langs.length > 0, hint: "Add at least one language", href: `${PROFILE_PAGE}#languages` },
     { key: "funFact", label: "Fun fact", done: filled(u.funFact), hint: "Add one or two sentences", href: `${PROFILE_PAGE}#fun-fact` },
     { key: "rate", label: "Hourly rate", done: (u.hourlyRateCents ?? 0) >= RATE_MIN_CENTS, hint: "Set your hourly rate (at least $50)", href: "/dashboard/packages#rate" },
+    ...(u.gigs !== undefined
+      ? [{ key: "offers", label: "Hourly & packages", done: !offersMissing(u.gigs), hint: offersMissing(u.gigs), href: "/dashboard/packages#packages" }]
+      : []),
   ];
 }
 

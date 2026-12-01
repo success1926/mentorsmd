@@ -46,6 +46,8 @@ const SORTS = [
   { value: "new", label: "Newest" },
 ];
 
+const PER_PAGE = [10, 20, 50];
+
 function snapshot(m: BrowseMentor) {
   return compareSnapshot({ ...m, school: m.medicalSchool, packageCount: m.totalPackages, roleTypes: m.roleTitles });
 }
@@ -58,6 +60,9 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
   const [picks, setPicks] = useState<Picks>(urlPicks);
   const [sort, setSort] = useState(params?.get("sort") || "best");
   const [guideOpen, setGuideOpen] = useState(false);
+  // Mentors per page (10 / 20 / 50, ?per=) and which page (?page=).
+  const per = PER_PAGE.includes(Number(params?.get("per"))) ? Number(params?.get("per")) : PER_PAGE[0];
+  const pageParam = Math.max(1, Math.floor(Number(params?.get("page")) || 1));
   const compare = useCompare();
 
   // Back / forward and quick links change the URL: follow it.
@@ -80,6 +85,8 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
     }
     if (nextSort === "best") p.delete("sort");
     else p.set("sort", nextSort);
+    // New picks or a new order start again from page 1.
+    p.delete("page");
     const qs = p.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
@@ -93,6 +100,16 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
     const next = { best: [], service: [], price: [] };
     setPicks(next);
     push(next, sort);
+  }
+  function goTo(page: number, perPage = per) {
+    const p = new URLSearchParams(params?.toString() || "");
+    if (page <= 1) p.delete("page");
+    else p.set("page", String(page));
+    if (perPage === PER_PAGE[0]) p.delete("per");
+    else p.set("per", String(perPage));
+    const qs = p.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    document.querySelector(".gb")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function changeSort(v: string) {
     setSort(v);
@@ -125,6 +142,13 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
   const partial = n ? scored.filter((x) => !x.r.full && x.r.hit > 0) : [];
   const hidden = n ? scored.filter((x) => x.r.hit === 0).length : 0;
   const pickedServices = picks.service;
+  // One list across both groups, cut into pages.
+  const listed = [...full.map((x) => ({ ...x, part: false })), ...partial.map((x) => ({ ...x, part: true }))];
+  const pages = Math.max(1, Math.ceil(listed.length / per));
+  const page = Math.min(pageParam, pages);
+  const pageItems = listed.slice((page - 1) * per, page * per);
+  const fullOnPage = pageItems.filter((x) => !x.part);
+  const partialOnPage = pageItems.filter((x) => x.part);
 
   const title = !n ? `${mentors.length} ${mentors.length === 1 ? "mentor" : "mentors"}` : full.length ? `${full.length} best ${full.length === 1 ? "match" : "matches"}` : "No exact matches";
   const sub = !n
@@ -211,20 +235,42 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
           </EmptyState>
         ) : (
           <>
-            {full.length > 0 && (
+            {fullOnPage.length > 0 && (
               <div className="stack" style={{ gap: 14 }}>
-                <MentorCardsMotion>{full.map((x, i) => <Card key={x.m.id} m={x.m} r={x.r} best={n > 0 && i === 0} picks={picks} logos={logos} />)}</MentorCardsMotion>
+                <MentorCardsMotion>{fullOnPage.map((x, i) => <Card key={x.m.id} m={x.m} r={x.r} best={n > 0 && page === 1 && i === 0} picks={picks} logos={logos} />)}</MentorCardsMotion>
               </div>
             )}
-            {partial.length > 0 && (
+            {partialOnPage.length > 0 && (
               <>
                 <div className="gb-label">Also worth a look</div>
                 <div className="stack" style={{ gap: 14 }}>
-                  <MentorCardsMotion>{partial.map((x) => <Card key={x.m.id} m={x.m} r={x.r} best={false} picks={picks} logos={logos} />)}</MentorCardsMotion>
+                  <MentorCardsMotion>{partialOnPage.map((x) => <Card key={x.m.id} m={x.m} r={x.r} best={false} picks={picks} logos={logos} />)}</MentorCardsMotion>
                 </div>
               </>
             )}
-            {hidden > 0 && <div className="gb-label">{hidden} {hidden === 1 ? "mentor" : "mentors"} hidden · no match</div>}
+            {hidden > 0 && page === pages && <div className="gb-label">{hidden} {hidden === 1 ? "mentor" : "mentors"} hidden · no match</div>}
+            {listed.length > 0 && (
+              <nav className="gb-pager" aria-label="Pages">
+                <span>
+                  Showing {(page - 1) * per + 1}–{Math.min(page * per, listed.length)} of {listed.length}
+                </span>
+                {pages > 1 && (
+                  <span className="gb-pager-pages">
+                    <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>‹ Back</button>
+                    {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
+                      <button key={p} type="button" className="btn btn-sm" aria-current={p === page ? "page" : undefined} onClick={() => goTo(p)}>{p}</button>
+                    ))}
+                    <button type="button" className="btn btn-sm" disabled={page >= pages} onClick={() => goTo(page + 1)}>Next ›</button>
+                  </span>
+                )}
+                <label className="row" style={{ gap: 8 }}>
+                  <span className="nowrap">Per page</span>
+                  <select className="input" style={{ marginBottom: 0, width: "auto", padding: "7px 32px 7px 12px" }} value={per} onChange={(e) => goTo(1, Number(e.target.value))}>
+                    {PER_PAGE.map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                </label>
+              </nav>
+            )}
           </>
         )}
       </div>

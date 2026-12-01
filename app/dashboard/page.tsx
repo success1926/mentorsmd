@@ -67,7 +67,6 @@ function MentorDashboard() {
 
   const attn: Attn[] = [];
   if (data?.payouts && !data.payouts.connected) attn.push({ key: "payouts", tone: "danger", icon: ICONS.lock, title: "Connect payouts", sub: "Students can't buy from you until your bank account is connected.", href: "/dashboard/payouts", cta: "Connect" });
-  if (profile?.hourlyRateCents && data?.offers && !data.offers.hasExtras) attn.push({ key: "gigs", tone: "", icon: ICONS.pen, title: "Add hour bundles or a specialized package", sub: "Optional, but students like choices.", href: "/dashboard/packages", cta: "Add offers" });
   if (profile && !profile.hasAvailability && data?.offers?.hasCallOffer) attn.push({ key: "cal", tone: "warn", icon: ICONS.calendar, title: "Set your call hours", sub: "So students can book the calls in your packages.", href: "/dashboard/availability#call-hours", cta: "Set hours" });
   // Students waiting on a reply (the last message in the thread is theirs).
   for (const c of data?.waiting || []) {
@@ -107,10 +106,17 @@ function MentorDashboard() {
             </div>
             <Link href={missing[0]?.href || "/dashboard/profile"} className="btn btn-primary">Continue</Link>
           </section>
-          <div className="hidden-note">
-            <Icon d={ICONS.alert} size={16} />
-            <span><b>Your profile is hidden from Browse until it&apos;s complete.</b> Students can&apos;t find you or buy from you yet.</span>
-          </div>
+          {profile?.listed ? (
+            <div className="hidden-note">
+              <Icon d={ICONS.alert} size={16} />
+              <span><b>Every mentor now offers single hours plus at least 2 packages</b> (an hour pack and a bigger package). You&apos;re still on Browse while you add yours.</span>
+            </div>
+          ) : (
+            <div className="hidden-note">
+              <Icon d={ICONS.alert} size={16} />
+              <span><b>Your profile is hidden from Browse until it&apos;s complete.</b> Students can&apos;t find you or buy from you yet.</span>
+            </div>
+          )}
         </>
       )}
 

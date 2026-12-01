@@ -48,6 +48,8 @@ export type MentorCardData = {
   credential: string | null;
   medicalSchool: string | null;
   bio: string | null;
+  // One or two sentences from the bio, for the homepage cards.
+  summary: string | null;
   photoUrl: string | null;
   mentorStage: string | null;
   schoolType: string | null;
@@ -202,6 +204,7 @@ async function searchMentorsFresh(f: BrowseFilters): Promise<MentorCardData[]> {
       // The school shown on the card: the college for undergrads.
       medicalSchool: mentorSchoolName(m),
       bio: m.bio,
+      summary: bioSummary(m.bio),
       photoUrl: m.photoUrl,
       mentorStage: m.mentorStage,
       schoolType: m.schoolType,
@@ -250,6 +253,18 @@ async function searchMentorsFresh(f: BrowseFilters): Promise<MentorCardData[]> {
       });
   }
   return cards;
+}
+
+// A short "about" line from the bio: the first sentence, plus the second
+// when the first is short, cut at a word near 170 characters.
+export function bioSummary(bio: string | null, max = 170) {
+  const text = (bio || "").replace(/^[\s•*-]+/gm, "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  const sentences = text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [text];
+  let out = sentences[0].trim();
+  if (out.length < 80 && sentences[1]) out = `${out} ${sentences[1].trim()}`;
+  if (out.length > max) out = `${out.slice(0, max).replace(/\s+\S*$/, "")}…`;
+  return out;
 }
 
 // Homepage "Meet a few of our mentors".

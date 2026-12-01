@@ -37,7 +37,7 @@ export async function GET(req: Request) {
 
   const me = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, role: true, stripeAccountId: true, hourlyRateCents: true, weeklyHours: true, ...profileFieldsSelect },
+    select: { id: true, name: true, role: true, stripeAccountId: true, hourlyRateCents: true, weeklyHours: true, profileCompleteAt: true, ...profileFieldsSelect },
   });
   if (!me) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -88,7 +88,7 @@ export async function GET(req: Request) {
     .map((c) => ({ conversationId: c.id, studentName: c.buyer?.name || "", lastAt: c.messages[0].createdAt }));
 
   return NextResponse.json({
-    profile: { id: me.id, name: me.name, hourlyRateCents: me.hourlyRateCents, hasAvailability: hasAvailability(me.weeklyHours), progress: profileProgress(me as any) },
+    profile: { id: me.id, name: me.name, hourlyRateCents: me.hourlyRateCents, hasAvailability: hasAvailability(me.weeklyHours), progress: profileProgress(me as any), listed: !!(me as any).profileCompleteAt },
     payouts,
     earnings: { unpaidCents: earnings.unpaidCents, heldCents: earnings.heldCents, nextPayoutDay: earnings.nextPayoutDay, payoutsConnected: earnings.payoutsConnected },
     packages,

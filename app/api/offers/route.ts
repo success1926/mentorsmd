@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { FORMATS, RATE_RULE, isValue } from "@/lib/options";
 import { parseRateDollars } from "@/lib/pricing";
 import { ensureHourlyOffer, offersFor, syncOfferPrices } from "@/lib/offers";
-import { syncProfileComplete } from "@/lib/profileSync";
+import { offersRuleBlocks, syncProfileComplete } from "@/lib/profileSync";
 import { getSession, sessionUser } from "@/lib/session";
 
 // The mentor's "Rate & offers" page (docs/redesign-2026-10.md section 3).
@@ -48,6 +48,10 @@ export async function PATCH(req: Request) {
     if (h.active !== undefined && typeof h.active !== "boolean") return NextResponse.json({ error: "Invalid setting" }, { status: 400 });
     if (h.format !== undefined && !isValue(FORMATS, h.format)) return NextResponse.json({ error: "Choose calls, written or both" }, { status: 400 });
     const hourly = await ensureHourlyOffer(id);
+    if (h.active === false) {
+      const blocked = await offersRuleBlocks(id, hourly.id);
+      if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
+    }
     await prisma.gig.update({
       where: { id: hourly.id },
       data: { ...(h.active !== undefined ? { active: h.active } : {}), ...(h.format !== undefined ? { format: h.format } : {}) },

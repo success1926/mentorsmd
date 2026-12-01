@@ -71,7 +71,7 @@ function section<F extends Record<string, FieldDef>>(title: string, fields: F): 
 }
 
 // A list of schools for a scrolling logo strip (Site settings).
-const schoolList = (label: string, help: string) =>
+const schoolList = (label: string, help: string, defaults: { name: string; logo: string; href: string }[] = []) =>
   list(
     label,
     "School",
@@ -80,7 +80,7 @@ const schoolList = (label: string, help: string) =>
       logo: image("Logo", "", "Optional. A square logo on a see-through or white background looks best. Without a logo a small dot shows instead."),
       href: link("Link (optional)", "", { help: "Clicking the school opens this, e.g. the school's website. Leave blank for no link." }),
     },
-    [],
+    defaults,
     { maxItems: 30, help },
   );
 
@@ -506,6 +506,23 @@ export const SITE_PAGES = {
         acceptedSchools: schoolList(
           "Schools",
           "The scrolling strip on the Homepage and the Reviews page (move or hide it on each page's Layout tab). It's hidden while the list is empty. Use only schools MentorsMD students actually got into.",
+          // Starting list (Nov 30 2026, owner's request): the same schools as
+          // AdmitMD's "admitted to" strip, logos in public/images/accepted.
+          [
+            { name: "Harvard University", logo: "/images/accepted/harvard.png", href: "" },
+            { name: "Stanford University", logo: "/images/accepted/stanford.png", href: "" },
+            { name: "New York University", logo: "/images/accepted/nyu.png", href: "" },
+            { name: "Columbia University", logo: "/images/accepted/columbia.png", href: "" },
+            { name: "Johns Hopkins University", logo: "/images/accepted/hopkins.png", href: "" },
+            { name: "Cornell University", logo: "/images/accepted/cornell.png", href: "" },
+            { name: "Northwestern University", logo: "/images/accepted/northwestern.png", href: "" },
+            { name: "Washington University in St. Louis", logo: "/images/accepted/wustl.png", href: "" },
+            { name: "Brown University (BS/MD)", logo: "/images/accepted/brown.png", href: "" },
+            { name: "Case Western Reserve University (BS/MD)", logo: "/images/accepted/case.png", href: "" },
+            { name: "Penn State / Thomas Jefferson University (BS/MD)", logo: "/images/accepted/pennstate.png", href: "" },
+            { name: "University of Pittsburgh (BS/MD)", logo: "/images/accepted/pitt.png", href: "" },
+            { name: "University of Rochester (BS/MD)", logo: "/images/accepted/rochester-shield.png", href: "" },
+          ],
         ),
       }),
       ...section("School logos for mentor profiles", {
