@@ -242,7 +242,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
     ) : status !== "loading" && !session ? (
       <div className={stack ? "stack-sm" : "row-wrap"}>
         <Link href={loginHref} className={`btn btn-primary ${stack ? "btn-block" : ""}${MOMENTS.profileStars ? " mm-glow-once" : ""}`}>Book free {INTRO_CALL_MINUTES}-min intro call</Link>
-        <Link href="/signup" className={`btn ${stack ? "btn-block" : ""}`}>Create a free account to message</Link>
+        <Link href="/signup" className={`btn ${stack ? "btn-block" : ""}`}>Message {first}</Link>
       </div>
     ) : (
       <span className="text-muted">{isSelf ? "This is how students see your profile." : "Only student accounts can book or message mentors."}</span>
@@ -399,11 +399,11 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
               {offers.hourly &&
                 (preview ? (
                   <PreviewOnly>
-                    <button className="btn btn-dark" disabled>Buy 1 hour</button>
+                    <button className="btn btn-dark" disabled>Purchase hours</button>
                   </PreviewOnly>
                 ) : (
                   <button className="btn btn-dark" disabled={!!blockedNote} onClick={() => setDialog({ t: "details", offerId: offers.hourly!.id })} aria-haspopup="dialog">
-                    Buy 1 hour
+                    Purchase hours
                   </button>
                 ))}
             </div>

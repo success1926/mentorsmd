@@ -27,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       profileStatus: true, pausedUntil: true, awayNote: true, removedAt: true, removedReason: true, removedByAdmin: true,
       safetyHoldAt: true, safetyHoldReason: true, lastActiveAt: true, emailVerified: true, mentorAgreementVersion: true, mentorAgreementAt: true, dateOfBirth: true, minorStatus: true, becameAdultAt: true, acceptsMinors: true,
       mentorStage: true, schoolType: true, medicalSchool: true, ...profileFieldsSelect, bestForOther: true, clientSchools: true, profileCompleteAt: true, signupSource: true, signupDetail: true, weeklyHours: true, timeZone: true, externalCalUrl: true, googleCalConnectedAt: true,
-      gigs: { where: { active: true }, select: { id: true, title: true, price: true, service: true, format: true } },
+      gigs: { where: { active: true }, select: { id: true, title: true, price: true, service: true, format: true, kind: true, active: true } },
     },
   });
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });

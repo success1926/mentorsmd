@@ -37,6 +37,47 @@ import { hoursLabel, offerRate, parseRateDollars, priceFor, priceMath } from "@/
 // specialized packages. Prices are never typed in: they're hours x rate.
 // Changing a rate never changes what an existing order paid.
 
+// Ready-made starting points (Nov 30 2026). Clicking one fills in the form;
+// the mentor changes anything before saving. Hour packs get a small
+// discount for buying more up front, like Varun's (2 h at -4%, 5 h at -7%).
+const BUNDLE_SUGGESTIONS = [
+  { hours: 2, off: 0.04 },
+  { hours: 5, off: 0.07 },
+  { hours: 10, off: 0.1 },
+];
+const suggestedRate = (rate: number, off: number) => Math.max(RATE_MIN_CENTS / 100, Math.round((rate / 100) * (1 - off)));
+
+const PACKAGE_SUGGESTIONS: { title: string; hours: string; format: string; service: string; description: string }[] = [
+  {
+    title: "Personal statement, start to finish",
+    hours: "5",
+    format: "WRITTEN_CALL",
+    service: "PERSONAL_STATEMENT",
+    description: "We start with a brainstorming call to find your story, then work through outlines and drafts together. I give written comments on each draft and we meet when it helps, until you have a final personal statement you're proud of. Send me your activities list and any drafts you already have.",
+  },
+  {
+    title: "Secondary essays package",
+    hours: "8",
+    format: "WRITTEN_CALL",
+    service: "SECONDARIES",
+    description: "Help with your secondary essays across your school list. We plan which past prompts to pre-write, reuse essays where it makes sense, and I review each draft with written comments so every school gets a specific, polished answer. Hours are used at your pace through the summer.",
+  },
+  {
+    title: "Interview prep with mock interviews",
+    hours: "3",
+    format: "LIVE",
+    service: "MMI",
+    description: "Mock interviews on video in the format your schools use (MMI or traditional), each followed by honest feedback on your answers, structure and delivery. We cover common questions, ethics scenarios and why this school, so you walk in prepared and calm on interview day.",
+  },
+  {
+    title: "Complete application package",
+    hours: "10",
+    format: "WRITTEN_CALL",
+    service: "",
+    description: "Support across the whole application: school list strategy, personal statement, activities and most meaningful experiences, and a final review before you submit. We plan the timeline together on our first call and use the hours wherever you need them most this cycle.",
+  },
+];
+
 type Offers = { hourlyRateCents: number | null; hourly: any | null; bundles: any[]; packages: any[] };
 
 
@@ -121,6 +162,8 @@ export default function RateAndOffersPage() {
         </div>
       )}
 
+      <OffersRule offers={offers} />
+
       <RateCard
         rate={rate}
         onSaved={() => {
@@ -136,7 +179,7 @@ export default function RateAndOffersPage() {
           <PackagesCard rate={rate} packages={offers.packages} onSaved={offerSaved} />
         </>
       ) : (
-        <div className="empty">Set your hourly rate first. Then you can add hour bundles and specialized packages.</div>
+        <div className="empty">Set your hourly rate first. Then add at least one hour pack and one bigger package.</div>
       )}
 
       {savedOffer && mentorId && (
@@ -148,6 +191,34 @@ export default function RateAndOffersPage() {
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+// ---------------- The offers rule ----------------
+
+// Every mentor: single hours switched on, plus at least 2 packages (at
+// least one hour pack and one bigger package), like Varun's profile.
+function OffersRule({ offers }: { offers: Offers }) {
+  const hourlyOn = offers.hourlyRateCents ? (offers.hourly ? !!offers.hourly.active : true) : false;
+  const steps = [
+    { done: !!offers.hourlyRateCents && hourlyOn, label: "Single hours switched on" },
+    { done: offers.bundles.length >= 1, label: "At least 1 hour pack" },
+    { done: offers.packages.length >= 1, label: "At least 1 bigger package" },
+  ];
+  const allDone = steps.every((x) => x.done) && offers.bundles.length + offers.packages.length >= 2;
+  return (
+    <div className={`alert ${allDone ? "alert-success" : "alert-warning"} stack-sm`} id="packages">
+      <b>{allDone ? "Your offers are all set." : "Every mentor offers single hours plus at least 2 packages."}</b>
+      {!allDone && <span className="small">You choose what goes in them. Use the suggestions below to start, then change anything.</span>}
+      <span className="row-wrap small" style={{ gap: 14 }}>
+        {steps.map((x) => (
+          <span key={x.label} className="row" style={{ gap: 6 }}>
+            <span aria-hidden="true">{x.done ? "✓" : "○"}</span>
+            {x.label}
+          </span>
+        ))}
+      </span>
     </div>
   );
 }
@@ -239,6 +310,7 @@ function HourlyCard({ rate, hourly, onSaved }: { rate: number; hourly: any | nul
 
 function BundlesCard({ rate, bundles, onSaved }: { rate: number; bundles: any[]; onSaved: () => void }) {
   const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [preset, setPreset] = useState<{ hours: number; rate: string } | undefined>();
   const { confirm, dialog } = useConfirm();
 
   async function remove(b: any) {
@@ -260,14 +332,23 @@ function BundlesCard({ rate, bundles, onSaved }: { rate: number; bundles: any[];
       {dialog}
       <div className="between" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
         <div className="stack-sm">
-          <h2 className="block-title">Hour bundles</h2>
+          <h2 className="block-title">Hour packs</h2>
           <span className="text-secondary">A block of hours bought up front, e.g. 3, 5 or 10. Each bundle can have its own per-hour rate (for example a small discount for 10 hours). Price = hours × rate.</span>
           <OfferGuideButton rateCents={rate} tab="hourly" className="btn-link small">When a bundle fits</OfferGuideButton>
         </div>
-        {editing !== "new" && bundles.length < MAX_BUNDLES && <button className="btn btn-soft btn-sm" onClick={() => setEditing("new")}>+ Add a bundle</button>}
+        {editing !== "new" && bundles.length < MAX_BUNDLES && <button className="btn btn-soft btn-sm" onClick={() => { setPreset(undefined); setEditing("new"); }}>+ Add an hour pack</button>}
       </div>
-      {bundles.length === 0 && editing !== "new" && <span className="text-muted">No bundles yet.</span>}
-      {editing === "new" && <BundleForm rate={rate} taken={bundles.map((b) => b.minutes / 60)} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onSaved(); }} />}
+      {bundles.length === 0 && editing !== "new" && <span className="text-muted">No hour packs yet.</span>}
+      {editing !== "new" && bundles.length < MAX_BUNDLES && (
+        <Suggestions
+          items={BUNDLE_SUGGESTIONS.filter((x) => !bundles.some((b) => b.minutes === x.hours * 60)).map((x) => ({
+            key: String(x.hours),
+            label: `${x.hours} hours at ${money(suggestedRate(rate, x.off) * 100)}/hr`,
+            pick: () => { setPreset({ hours: x.hours, rate: String(suggestedRate(rate, x.off)) }); setEditing("new"); },
+          }))}
+        />
+      )}
+      {editing === "new" && <BundleForm rate={rate} preset={preset} taken={bundles.map((b) => b.minutes / 60)} onCancel={() => { setEditing(null); setPreset(undefined); }} onSaved={() => { setEditing(null); setPreset(undefined); onSaved(); }} />}
       {bundles.map((b) =>
         editing === b.id ? (
           <BundleForm key={b.id} rate={rate} bundle={b} taken={bundles.filter((x) => x.id !== b.id).map((x) => x.minutes / 60)} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onSaved(); }} />
@@ -288,9 +369,9 @@ function BundlesCard({ rate, bundles, onSaved }: { rate: number; bundles: any[];
   );
 }
 
-function BundleForm({ rate, bundle, taken, onCancel, onSaved }: { rate: number; bundle?: any; taken: number[]; onCancel: () => void; onSaved: () => void }) {
-  const [hours, setHours] = useState<number>(bundle ? bundle.minutes / 60 : BUNDLE_HOURS.find((h) => !taken.includes(h)) || 3);
-  const [rateText, setRateText] = useState(bundle?.rateCents ? String(bundle.rateCents / 100) : "");
+function BundleForm({ rate, bundle, preset, taken, onCancel, onSaved }: { rate: number; bundle?: any; preset?: { hours: number; rate: string }; taken: number[]; onCancel: () => void; onSaved: () => void }) {
+  const [hours, setHours] = useState<number>(bundle ? bundle.minutes / 60 : preset?.hours ?? (BUNDLE_HOURS.find((h) => !taken.includes(h)) || 3));
+  const [rateText, setRateText] = useState(bundle?.rateCents ? String(bundle.rateCents / 100) : preset?.rate ?? "");
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -333,13 +414,27 @@ function BundleForm({ rate, bundle, taken, onCancel, onSaved }: { rate: number; 
   );
 }
 
-// ---------------- Specialized packages ----------------
+// Suggested starting points: clicking one opens the form filled in.
+function Suggestions({ items }: { items: { key: string; label: string; pick: () => void }[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="row-wrap" style={{ gap: 8, alignItems: "center" }}>
+      <span className="text-muted small">Suggestions:</span>
+      {items.map((x) => (
+        <button key={x.key} type="button" className="btn btn-soft btn-sm" onClick={x.pick}>+ {x.label}</button>
+      ))}
+    </div>
+  );
+}
+
+// ---------------- Bigger (specialized) packages ----------------
 
 type PkgForm = { title: string; description: string; hours: string; format: string; service: string; serviceOther: string; rate: string; coverUrl: string };
 const EMPTY_PKG: PkgForm = { title: "", description: "", hours: "3", format: "", service: "", serviceOther: "", rate: "", coverUrl: "" };
 
 function PackagesCard({ rate, packages, onSaved }: { rate: number; packages: any[]; onSaved: () => void }) {
   const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [preset, setPreset] = useState<PkgForm>(EMPTY_PKG);
   const { confirm, dialog } = useConfirm();
 
   async function remove(g: any) {
@@ -361,14 +456,23 @@ function PackagesCard({ rate, packages, onSaved }: { rate: number; packages: any
       {dialog}
       <div className="between" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
         <div className="stack-sm">
-          <h2 className="block-title">Specialized packages</h2>
+          <h2 className="block-title">Bigger packages</h2>
           <span className="text-secondary">A titled package with what&apos;s included and your estimate of the hours it takes. If it takes longer, the student adds hours. Price = estimated hours × rate.</span>
           <OfferGuideButton rateCents={rate} tab="packages" className="btn-link small">See example packages</OfferGuideButton>
         </div>
-        {editing !== "new" && packages.length < MAX_SPECIALIZED && <button className="btn btn-soft btn-sm" onClick={() => setEditing("new")}>+ Add a package</button>}
+        {editing !== "new" && packages.length < MAX_SPECIALIZED && <button className="btn btn-soft btn-sm" onClick={() => { setPreset(EMPTY_PKG); setEditing("new"); }}>+ Add a package</button>}
       </div>
-      {packages.length === 0 && editing !== "new" && <span className="text-muted">No specialized packages yet.</span>}
-      {editing === "new" && <PackageForm rate={rate} initial={EMPTY_PKG} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onSaved(); }} />}
+      {packages.length === 0 && editing !== "new" && <span className="text-muted">No bigger packages yet.</span>}
+      {editing !== "new" && packages.length < MAX_SPECIALIZED && (
+        <Suggestions
+          items={PACKAGE_SUGGESTIONS.filter((x) => !packages.some((g) => g.title === x.title)).map((x) => ({
+            key: x.title,
+            label: `${x.title} (${x.hours} h)`,
+            pick: () => { setPreset({ ...EMPTY_PKG, ...x }); setEditing("new"); },
+          }))}
+        />
+      )}
+      {editing === "new" && <PackageForm rate={rate} initial={preset} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onSaved(); }} />}
       {packages.map((g) =>
         editing === g.id ? (
           <PackageForm
@@ -465,7 +569,7 @@ function PackageForm({ rate, initial, gigId, onCancel, onSaved }: { rate: number
 
   return (
     <div className="card stack" style={{ borderColor: "var(--tint-2)", boxShadow: "var(--shadow-sm)" }}>
-      <b className="card-title">{gigId ? "Edit package" : "New specialized package"}</b>
+      <b className="card-title">{gigId ? "Edit package" : "New package"}</b>
       <label className="field" style={{ marginBottom: 0 }}>
         <span className="field-label">Title<span className="req" aria-hidden="true"> *</span></span>
         <input className="input" maxLength={120} value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Personal statement, start to finish" />

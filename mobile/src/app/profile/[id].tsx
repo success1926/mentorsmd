@@ -21,7 +21,7 @@ import { firstName, fmtDateTime, money } from "../../lib/format";
 // on a phone): a small "hospital badge" (photo + school logo) with the name,
 // school and rating beside it, then the bio, quick facts and schools their
 // students got into. Then the prices in order: hourly (with the intro call,
-// Message and Buy 1 hour), hour packs, then bigger packages as ticket stubs.
+// Message and Purchase hours), hour packs, then bigger packages as ticket stubs.
 // Then section tabs that stay at the top while you scroll, then the
 // sections. Loaded from mentorsmd.com.
 // Signed-in students message, book the free intro call and buy right here
@@ -357,7 +357,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
                   <Btn kind="line" icon="video" label={unlock.data?.introCall?.status === "BOOKED" ? "Intro call booked · see calendar" : "Book free 15-min intro call"} disabled={!canTake && isStudent} onPress={intro} />
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     <View style={{ flex: 1 }}><Btn kind="line" label={busy ? "Opening…" : `Message ${name1}`} disabled={busy || (isStudent && (!seller.available || seller.adultsOnlyForViewer))} onPress={message} /></View>
-                    {offers.hourly ? <View style={{ flex: 1 }}><Btn kind="dark" label="Buy 1 hour" onPress={() => buy(offers.hourly!, hoursTitle(offers.hourly!))} /></View> : null}
+                    {offers.hourly ? <View style={{ flex: 1 }}><Btn kind="dark" label="Purchase hours" onPress={() => buy(offers.hourly!, hoursTitle(offers.hourly!))} /></View> : null}
                   </View>
                 </>
               ) : null}

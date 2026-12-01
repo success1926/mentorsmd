@@ -31,7 +31,7 @@ export const dynamic = "force-dynamic"; // mentor cards and review counts read l
 // (defaults in lib/siteContent.ts).
 
 export default async function HomePage() {
-  const [mentors, stats, c, settings, logos] = await Promise.all([getFeaturedMentors(4), getReviewStats(), getSiteContent("home"), getSiteContent("siteSettings"), getSchoolLogos()]);
+  const [mentors, stats, c, settings, logos] = await Promise.all([getFeaturedMentors(24), getReviewStats(), getSiteContent("home"), getSiteContent("siteSettings"), getSchoolLogos()]);
   const wall = await getReviewWall(c.testimonials, HOME_WALL_REVIEWS);
   // One school strip near the top: the scrolling logo strip when it's on
   // (Site settings has schools and the Layout doesn't hide it), otherwise
@@ -134,51 +134,36 @@ export default async function HomePage() {
     // Also on /how-it-works; hidden here by default (lib/pageLayout.ts).
     vetting: <VettingSection c={c} id="vetting" />,
 
-    // No bottom space here: the next section brings its own, so the gap stays
-    // the same when this row is hidden (no mentors yet).
+    // Featured mentors (Nov 30 2026): up to four sit still in a row; once
+    // there are more, they scroll sideways on their own in a loop (paused
+    // on hover, still for "reduce motion"). Each card has a short line from
+    // the mentor's bio between the school and the rate.
     featured: mentors.length > 0 && (
-        <section className="home-section" style={{ paddingBottom: 0 }}>
+        <section className="home-section featured-section">
           <div className="wrap">
             <div className="section-head-row">
               <SectionHead eyebrow={c.featuredEyebrow} title={c.featuredTitle} />
               {c.featuredLink && <Link href="/mentors" className="link">{c.featuredLink}</Link>}
             </div>
-            {/* Four across on computers; a sideways row with arrows on phones. */}
-            <Rail className="featured-row" label="Featured mentors">
-              {mentors.map((m) => (
-                <Link key={m.id} href={`/mentors/${m.id}`} className="mentor-tile" role="listitem">
-                  <div className="mentor-tile-photo" style={{ background: tintFor(m.id) }}>
-                    {m.photoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={m.photoUrl} alt={m.name} loading="lazy" decoding="async" width={320} height={320} sizes="(max-width: 700px) 80vw, 300px" />
-                    ) : (
-                      initialsOf(m.name)
-                    )}
-                  </div>
-                  <div className="stack-sm" style={{ gap: 6 }}>
-                    <div className="between" style={{ alignItems: "baseline" }}>
-                      <b className="mentor-tile-name">{m.name}</b>
-                      {/* No "New mentor" tag on the homepage: stars only once there are reviews. */}
-                      {m.reviewCount > 0 && <Rating avg={m.avgRating} count={m.reviewCount} />}
-                    </div>
-                    {credentialLine(m.credential, m.mentorStage) && <span className="mentor-tile-cred">{credentialLine(m.credential, m.mentorStage)}</span>}
-                    {(m.medicalSchool || mentorRank(m.mentorStage)) && (
-                      <span className="school-line text-secondary small">
-                        {m.medicalSchool && <SchoolLogo name={m.medicalSchool} logos={logos} size={24} title={false} fallback={false} />}
-                        <span>{[mentorRank(m.mentorStage) || mentorStageTag(m.mentorStage), m.medicalSchool].filter(Boolean).join(" · ")}</span>
-                      </span>
-                    )}
-                    <ClientSchools schools={m.clientSchools} logos={logos} size={26} max={5} />
-                    {m.fromRateCents && (
-                      <span className="text-secondary mentor-tile-rate">
-                        From <b>{money(m.fromRateCents)}/hr</b>
-                      </span>
-                    )}
-                  </div>
-                </Link>
-              ))}
-            </Rail>
           </div>
+          {mentors.length > 4 ? (
+            <div className="mentor-marquee" style={{ ["--marquee-time" as any]: `${Math.max(30, mentors.length * 7)}s` }}>
+              <div className="mentor-marquee-track">
+                {[false, true].map((copy) => (
+                  <div key={String(copy)} className="mentor-marquee-row" role={copy ? undefined : "list"} aria-label={copy ? undefined : "Featured mentors"} aria-hidden={copy || undefined}>
+                    {mentors.map((m) => <MentorTile key={m.id} m={m} logos={logos} copy={copy} />)}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="wrap">
+              {/* Four across on computers; a sideways row with arrows on phones. */}
+              <Rail className="featured-row" label="Featured mentors">
+                {mentors.map((m) => <MentorTile key={m.id} m={m} logos={logos} />)}
+              </Rail>
+            </div>
+          )}
         </section>
     ),
 
@@ -238,5 +223,43 @@ export default async function HomePage() {
     <div>
       <PageSections page="home" layout={c.layout} sections={sections} navGap="hero" />
     </div>
+  );
+}
+
+type Featured = Awaited<ReturnType<typeof getFeaturedMentors>>[number];
+
+function MentorTile({ m, logos, copy }: { m: Featured; logos: Awaited<ReturnType<typeof getSchoolLogos>>; copy?: boolean }) {
+  return (
+    <Link href={`/mentors/${m.id}`} className="mentor-tile" role={copy ? undefined : "listitem"} tabIndex={copy ? -1 : undefined}>
+      <div className="mentor-tile-photo" style={{ background: tintFor(m.id) }}>
+        {m.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={m.photoUrl} alt={copy ? "" : m.name} loading="lazy" decoding="async" width={320} height={320} sizes="(max-width: 700px) 80vw, 300px" />
+        ) : (
+          initialsOf(m.name)
+        )}
+      </div>
+      <div className="stack-sm" style={{ gap: 6 }}>
+        <div className="between" style={{ alignItems: "baseline" }}>
+          <b className="mentor-tile-name">{m.name}</b>
+          {/* No "New mentor" tag on the homepage: stars only once there are reviews. */}
+          {m.reviewCount > 0 && <Rating avg={m.avgRating} count={m.reviewCount} />}
+        </div>
+        {credentialLine(m.credential, m.mentorStage) && <span className="mentor-tile-cred">{credentialLine(m.credential, m.mentorStage)}</span>}
+        {(m.medicalSchool || mentorRank(m.mentorStage)) && (
+          <span className="school-line text-secondary small">
+            {m.medicalSchool && <SchoolLogo name={m.medicalSchool} logos={logos} size={24} title={false} fallback={false} />}
+            <span>{[mentorRank(m.mentorStage) || mentorStageTag(m.mentorStage), m.medicalSchool].filter(Boolean).join(" · ")}</span>
+          </span>
+        )}
+        {m.summary && <p className="mentor-tile-summary">{m.summary}</p>}
+        <ClientSchools schools={m.clientSchools} logos={logos} size={26} max={5} />
+        {m.fromRateCents && (
+          <span className="text-secondary mentor-tile-rate">
+            From <b>{money(m.fromRateCents)}/hr</b>
+          </span>
+        )}
+      </div>
+    </Link>
   );
 }

@@ -27,7 +27,9 @@ export function BrowseStatusCard({ mentor }: { mentor: MentorStatus }) {
     : mentor.safetyHold
       ? ["warn", "Hidden from Browse", "Paused by MentorsMD for a safety review."]
       : !mentor.progress.complete
-        ? ["warn", "Hidden from Browse", "Finish your profile to go live."]
+        ? mentor.listed
+          ? ["warn", "Live on Browse", `Still to do: ${mentor.progress.missing.join(", ")}.`]
+          : ["warn", "Hidden from Browse", "Finish your profile to go live."]
         : mentor.paused
           ? ["warn", "Paused", "Hidden from Browse until you're back."]
           : !mentor.listed

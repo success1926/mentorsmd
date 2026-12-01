@@ -8,6 +8,7 @@ import { mentorAgreementLabel } from "@/lib/legal";
 import { checkText } from "@/lib/moderation";
 import { createFlagsForFindings } from "@/lib/flags";
 import { requireUser } from "@/lib/session";
+import { offersRuleBlocks, syncProfileComplete } from "@/lib/profileSync";
 
 // Public: a single package, used by the checkout page (which previously
 // downloaded every gig on the site just to find this one).
@@ -94,7 +95,10 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
 
   // The Hourly offer is switched off instead (Rate & offers page).
   if (gig.kind === "HOURLY") return NextResponse.json({ error: "Switch the Hourly offer off instead" }, { status: 400 });
+  const blocked = await offersRuleBlocks(me.id, params.id);
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
   // Soft delete so past orders still reference a real row.
   await prisma.gig.update({ where: { id: params.id }, data: { active: false } });
+  await syncProfileComplete(me.id);
   return NextResponse.json({ success: true });
 }

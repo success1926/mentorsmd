@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { syncProfileComplete } from "@/lib/profileSync";
 import { prisma } from "@/lib/prisma";
 import { MAX_BUNDLES, MAX_SPECIALIZED } from "@/lib/options";
 import { parseOffer } from "@/lib/offerInput";
@@ -94,5 +95,6 @@ export async function POST(req: Request) {
     });
   }
 
+  await syncProfileComplete(sellerId);
   return NextResponse.json({ gig });
 }
