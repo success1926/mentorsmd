@@ -38,7 +38,11 @@ function Choice({ options, value, onChange, label }: { options: Option[]; value:
 
 function AboutYou() {
   const router = useRouter();
-  const welcome = useSearchParams()?.get("welcome") === "1";
+  const search = useSearchParams();
+  const welcome = search?.get("welcome") === "1";
+  // After signing up from a mentor's profile, go back there (same-site paths only).
+  const nextParam = search?.get("next") || "";
+  const after = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/mentors";
   const { data: session, status } = useSession();
   const isStudent = (session?.user as any)?.role === "BUYER";
   const [p, setP] = useState<StudentProfile | null>(null);
@@ -56,12 +60,12 @@ function AboutYou() {
       .then((r) => r.json())
       .then((d) => {
         // Already saved or skipped once: the after-signup step isn't shown again.
-        if (welcome && d.savedAt) return router.replace("/mentors");
+        if (welcome && d.savedAt) return router.replace(after);
         setP(d.profile || EMPTY);
         setMe({ name: d.name || "", photoUrl: d.photoUrl || null, minor: !!d.minor });
       })
       .catch(() => setP(EMPTY));
-  }, [isStudent, welcome, router]);
+  }, [isStudent, welcome, router, after]);
 
   if (status === "loading") return <div className="page-mid text-muted">Loading…</div>;
   if (!isStudent) {
@@ -81,13 +85,13 @@ function AboutYou() {
     setSaving(false);
     if (!res.ok) return setMsg({ ok: false, text: d.error || "Couldn't save. Please try again." });
     notifyPackagesChanged(); // the sidebar's "Add" reminder
-    if (welcome) return router.push("/mentors");
+    if (welcome) return router.push(after);
     setMsg({ ok: true, text: "Saved. Your mentors see this next to your messages and before calls." });
   }
 
   async function skip() {
     await fetch("/api/me/student-profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ skip: true }) }).catch(() => {});
-    router.push("/mentors");
+    router.push(after);
   }
 
   const aboutLeft = ABOUT_MAX - (p.about || "").length;
@@ -163,7 +167,7 @@ function AboutYou() {
 
         {msg && <Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>}
         <div className="row-wrap">
-          <button type="button" className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : welcome ? "Save and find a mentor" : "Save"}</button>
+          <button type="button" className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : welcome ? (nextParam ? "Save and continue" : "Save and find a mentor") : "Save"}</button>
           {welcome && <button type="button" className="btn btn-ghost" onClick={skip}>Skip for now</button>}
         </div>
       </section>

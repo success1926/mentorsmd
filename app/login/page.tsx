@@ -48,6 +48,10 @@ function LoginForm() {
   const params = useSearchParams();
   const reason = params?.get("reason") || "";
   const authError = authErrorText(params?.get("error") || "");
+  // "Create a free account" keeps where they were going (e.g. a mentor's
+  // profile), so they land back there after signing up.
+  const cbParam = params?.get("callbackUrl") || "";
+  const signupHref = cbParam.startsWith("/") && !cbParam.startsWith("//") ? `/signup?callbackUrl=${encodeURIComponent(cbParam)}` : "/signup";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -101,7 +105,7 @@ function LoginForm() {
           <RecaptchaNotice />
         </form>
         <span className="text-secondary" style={{ textAlign: "center" }}>
-          New here? <Link href="/signup" className="link">Create a free student account</Link>
+          New here? <Link href={signupHref} className="link">Create a free account</Link>
         </span>
       </div>
     </AuthShell>

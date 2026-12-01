@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -11,6 +11,18 @@ import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
 import { AgreementCheckbox, EMPTY_PARENT, ParentFields, parentComplete } from "@/components/SignupFields";
 
+// Where they were going before signing up (e.g. a mentor's profile, from
+// the login page's "Create a free account"). Same-site paths only.
+function safeCallback() {
+  if (typeof window === "undefined") return "";
+  const cb = new URLSearchParams(window.location.search).get("callbackUrl") || "";
+  return cb.startsWith("/") && !cb.startsWith("//") ? cb : "";
+}
+const withNext = (base: string) => {
+  const cb = safeCallback();
+  return cb ? `${base}${base.includes("?") ? "&" : "?"}${base.startsWith("/login") ? "callbackUrl" : "next"}=${encodeURIComponent(cb)}` : base;
+};
+
 // Student signup. Date of birth and the agreement checkbox come first,
 // because both ways to sign up (Google, or email and password) need them.
 // 13-17 year olds also give a parent or guardian, who must consent before
@@ -18,6 +30,9 @@ import { AgreementCheckbox, EMPTY_PARENT, ParentFields, parentComplete } from "@
 export default function StudentSignupPage() {
   const router = useRouter();
   const [name, setName] = useState("");
+  // Read after the page loads, so the server and browser draw the same link.
+  const [loginLink, setLoginLink] = useState("/login");
+  useEffect(() => setLoginLink(withNext("/login")), []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [dob, setDob] = useState("");
@@ -58,7 +73,7 @@ export default function StudentSignupPage() {
       return;
     }
     // New students: the optional "About you" step first (skippable).
-    signIn("google", { callbackUrl: "/about-you?welcome=1" });
+    signIn("google", { callbackUrl: withNext("/about-you?welcome=1") });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -83,11 +98,11 @@ export default function StudentSignupPage() {
     const login = await signIn("credentials", { email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false });
     if (!login || login.error) {
       // The account was made; only the automatic login didn't go through.
-      router.push("/login?error=SignupLogin");
+      router.push(withNext("/login?error=SignupLogin"));
       return;
     }
     // The optional "About you" step first (skippable), then Browse.
-    router.push("/about-you?welcome=1");
+    router.push(withNext("/about-you?welcome=1"));
     router.refresh();
   }
 
@@ -137,7 +152,7 @@ export default function StudentSignupPage() {
           New here? Read our <Link href="/safety" className="link">safety tips</Link>.
         </span>
         <span className="text-secondary" style={{ textAlign: "center" }}>
-          Already have an account? <Link href="/login" className="link">Log in</Link>
+          Already have an account? <Link href={loginLink} className="link">Log in</Link>
         </span>
         <span className="text-muted" style={{ textAlign: "center" }}>
           Want to mentor? <Link href="/become-a-mentor" className="link">Apply to mentor</Link>.
