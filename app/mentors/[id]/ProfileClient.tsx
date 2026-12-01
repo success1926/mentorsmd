@@ -242,7 +242,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
     ) : status !== "loading" && !session ? (
       <div className={stack ? "stack-sm" : "row-wrap"}>
         <Link href={loginHref} className={`btn btn-primary ${stack ? "btn-block" : ""}${MOMENTS.profileStars ? " mm-glow-once" : ""}`}>Book free {INTRO_CALL_MINUTES}-min intro call</Link>
-        <Link href="/signup" className={`btn ${stack ? "btn-block" : ""}`}>Message {first}</Link>
+        <Link href={loginHref} className={`btn ${stack ? "btn-block" : ""}`}>Message {first}</Link>
       </div>
     ) : (
       <span className="text-muted">{isSelf ? "This is how students see your profile." : "Only student accounts can book or message mentors."}</span>
