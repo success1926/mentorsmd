@@ -8,7 +8,7 @@ import { MEDICAL_SCHOOLS, MEDICAL_SCHOOL_MAX } from "@/lib/medicalSchools";
 export function MedicalSchoolPicker({
   value,
   onChange,
-  label = "Medical school",
+  label = "Medical School",
   help = "Start typing and pick your school. Not listed? Type its full name.",
   required,
 }: {

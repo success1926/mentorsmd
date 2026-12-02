@@ -246,9 +246,9 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .team-tabs [aria-pressed="true"] { color: #fff; border-color: var(--tint-3); }
 
 /* ---------- Dark bands: vetting, safety, forms ---------- */
-.vet-band .step-grid li { border-top-color: var(--tint-3); }
-.vet-band .vet-num { color: var(--tint-3); }
-.vet-band .step-grid p { color: #CFC9E4; }
+.dark-band.vet-band .step-grid li { border-top-color: var(--tint-3); }
+.dark-band.vet-band .step-grid .vet-num { color: var(--tint-3); }
+.dark-band.vet-band .step-grid p { color: #CFC9E4; }
 .vet-link { margin-top: 44px; }
 .step-grid { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px 20px; }
 .step-grid li { border-top: 2px solid var(--primary); padding-top: 20px; }
@@ -310,7 +310,8 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .contact-grid > :has(.contact-other), .contact-grid > .contact-other { grid-column: 1; }
 .contact-other { color: #fff; }
 .contact-form { isolation: isolate; }
-.contact-form::before { content: ""; position: absolute; z-index: -2; top: 0; bottom: 0; left: -100vw; right: -100vw; background: var(--night); }
+/* The band itself: drawn edge to edge behind the form without widening the page. */
+.contact-form::before { content: ""; position: absolute; z-index: -2; inset: 0; background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); }
 .contact-other { z-index: 1; }
 .contact-grid:not(:has(.contact-form)) .contact-other { background: var(--night); padding-inline: 32px; border-radius: 12px; }
 .contact-grid.is-solo > :has(.contact-form), .contact-grid.is-solo > .contact-form { grid-column: 1 / -1; }
@@ -597,7 +598,7 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
   .contact-form { padding: 64px 0 40px; }
   .contact-other { padding: 24px 0 80px; }
   .contact-other { isolation: isolate; }
-  .contact-other::before { content: ""; position: absolute; z-index: -2; top: 0; bottom: 0; left: -100vw; right: -100vw; background: var(--night); }
+  .contact-other::before { content: ""; position: absolute; z-index: -2; inset: 0; background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); }
   .auth-wrap { grid-template-columns: minmax(0, 1fr); }
   .auth-art { display: none; }
 }

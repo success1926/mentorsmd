@@ -69,7 +69,7 @@ export function MinorBadge({ person }: { person?: { minorStatus?: string | null 
 }
 
 export function Rating({ avg, count }: { avg: number | null; count: number }) {
-  if (avg === null || count === 0) return <span className="badge badge-brand">New mentor</span>;
+  if (avg === null || count === 0) return <span className="badge badge-brand">New Mentor</span>;
   return <Stars value={avg} count={count} compact />;
 }
 
