@@ -19,21 +19,20 @@ export default function Welcome() {
   return <WelcomeBody />;
 }
 
-// The website's own list (the first 12 of Admin -> Website -> Site settings'
-// starting schools, lib/siteContent.ts).
+// Where students were accepted: the owner's list and order (Dec 2026).
 const SCHOOLS: [string, number][] = [
   ["Harvard University", require("../../assets/schools/harvard.png")],
   ["Stanford University", require("../../assets/schools/stanford.png")],
-  ["New York University", require("../../assets/schools/nyu.png")],
-  ["Columbia University", require("../../assets/schools/columbia.png")],
   ["Johns Hopkins University", require("../../assets/schools/hopkins.png")],
+  ["University of Pennsylvania (Perelman)", require("../../assets/schools/penn.png")],
+  ["Columbia University", require("../../assets/schools/columbia.png")],
+  ["Yale University", require("../../assets/schools/yale.png")],
+  ["Duke University", require("../../assets/schools/duke.png")],
+  ["UC San Francisco", require("../../assets/schools/ucsf.png")],
+  ["New York University", require("../../assets/schools/nyu.png")],
+  ["Washington University in St. Louis", require("../../assets/schools/wustl.png")],
   ["Cornell University", require("../../assets/schools/cornell.png")],
   ["Northwestern University", require("../../assets/schools/northwestern.png")],
-  ["Washington University in St. Louis", require("../../assets/schools/wustl.png")],
-  ["Brown University (BS/MD)", require("../../assets/schools/brown.png")],
-  ["Case Western Reserve University (BS/MD)", require("../../assets/schools/case.png")],
-  ["Penn State / Thomas Jefferson University (BS/MD)", require("../../assets/schools/pennstate.png")],
-  ["University of Pittsburgh (BS/MD)", require("../../assets/schools/pitt.png")],
 ];
 
 const PATHS: { kind: PaintKind; title: string; body: string; img: number }[] = [
