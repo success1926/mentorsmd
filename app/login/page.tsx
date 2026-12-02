@@ -8,6 +8,7 @@ import { AuthShell, GoogleButton } from "@/components/AuthShell";
 import { Alert, Field } from "@/components/ui";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { homeForRole, isPending2faRole, verifyPathFor } from "@/lib/sessionRules";
+import { markWelcome, startWelcome } from "@/components/SignInWelcome";
 
 // Only allow redirects back into this site.
 function safeCallback() {
@@ -69,13 +70,16 @@ function LoginForm() {
     const cb = safeCallback();
     // Admins, mentors (and students who turned it on) enter their 2-step
     // code first, unless this browser is trusted (lib/mfa.ts).
+    // The "You're in" welcome (moment 19): after the 2-step code when there is one, otherwise now.
     if (isPending2faRole(role)) {
+      markWelcome();
       const realRole = String(role).replace("_2FA", "");
       const next = cb || homeForRole(realRole);
       router.push(`${verifyPathFor(role)}?next=${encodeURIComponent(next)}`);
       router.refresh();
       return;
     }
+    startWelcome(session?.user?.name || "");
     router.push(cb || homeForRole(role));
     router.refresh();
   }
@@ -87,7 +91,7 @@ function LoginForm() {
         {reason === "idle" && <Alert tone="warning">You were logged out due to inactivity. Log in to pick up where you left off.</Alert>}
         {authError && <Alert tone="warning">{authError}</Alert>}
         {reason === "ended" && <Alert tone="warning">Your session ended. Please log in again.</Alert>}
-        <GoogleButton onClick={() => signIn("google", { callbackUrl: safeCallback() || "/dashboard" })} />
+        <GoogleButton onClick={() => { markWelcome(); signIn("google", { callbackUrl: safeCallback() || "/dashboard" }); }} />
         <span className="text-muted">Google sign-in is for student accounts. Mentors log in with email.</span>
         <div className="or-line">or</div>
         <form onSubmit={handleSubmit} className="stack" style={{ gap: 0 }}>

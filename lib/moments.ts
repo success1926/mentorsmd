@@ -30,9 +30,48 @@ export const MOMENTS = {
   pageFade: true,
   // 13. Gift claim: a gift box opens and the gift rises out of it.
   giftOpen: true,
+
+  // Public website (Nov 30, 2026). Code: components/PublicMotion.tsx and the "Public website" part of app/moments.css.
+  // (14, a homepage hero rise-in, was tried and dropped on Nov 30: it felt like a second animation after the intro.)
+  // 15. Sections, cards and headings fade up as they scroll into view (only ones that start below the screen).
+  scrollReveal: true,
+  // 16. Each public page fades up when you move between pages (the student, mentor and admin areas keep moment 12).
+  publicPageFade: true,
+  // 17. Buttons and cards lift a little on hover, card photos zoom slightly, and menu links get a sliding underline.
+  hoverLift: true,
+  // 18. First visit to the homepage (once per browser): mentor circles drift in around the logo, lines link them, the
+  //     line "Find the mentor who just got in" appears, then they spread out and the hero rises in. A click, tap or
+  //     key press skips it. Never shown to search engines, link previews or people who ask for reduced motion.
+  //     Code: components/FirstVisitIntro.tsx.
+  firstVisitIntro: true,
+  // 19. Right after signing in (password, Google, or after the 2-step code): your initials pop up, the MentorsMD cap
+  //     drops onto them with a little confetti and "You're in, <first name>", then it lifts away to show your page.
+  //     Code: components/SignInWelcome.tsx.
+  signInWelcome: true,
 } as const;
 
 export type Moment = keyof typeof MOMENTS;
+
+// Classes for <html> (app/layout.tsx) so the CSS-only moments can be switched off here too. Added on the server, so
+// the homepage hero animates from the very first paint with no flash.
+export function momentHtmlClasses() {
+  return MOMENTS.hoverLift ? "mm-hover-on" : "";
+}
+
+// Runs in <head> before the page paints (app/layout.tsx), so the intro (18) and the sign-in welcome (19) cover the
+// page from the first frame instead of showing it for a moment first. Adds "mm-intro" to <html> on a first visit to
+// the homepage and "mm-welcome-cover" right after a sign-in. Skipped for reduced motion and for bots/link previews.
+export function momentHeadScript() {
+  return `(function(){try{var d=document.documentElement,p=location.pathname;
+if(matchMedia("(prefers-reduced-motion: reduce)").matches||navigator.webdriver||/bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|embedly/i.test(navigator.userAgent))return;
+var w=+sessionStorage.getItem("mm-welcome")||0;
+if(${MOMENTS.signInWelcome}&&w&&Date.now()-w<6e5&&!${WELCOME_SKIP.toString()}.test(p)){d.classList.add("mm-welcome-cover");return;}
+if(${MOMENTS.firstVisitIntro}&&p==="/"&&!localStorage.getItem("mm-intro-seen"))d.classList.add("mm-intro");
+}catch(e){}})();`;
+}
+
+// Pages where the sign-in welcome waits (still signing in, or not signed in yet).
+export const WELCOME_SKIP = /^\/(login|signup|two-step|verify-email|forgot-password|reset-password|leaving)(\/|$)/;
 
 // On, and the person hasn't asked for reduced motion. Browser only (false on the server).
 export function momentOn(m: Moment) {
