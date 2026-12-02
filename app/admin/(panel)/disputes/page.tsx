@@ -28,7 +28,7 @@ export default function AdminDisputesPage() {
 
   return (
     <div className="page stack-lg" style={{ gap: 36 }}>
-      <PageHeader title="Disputes & flags" lede="Reports, automatic flags and disputes. Payment on a disputed order stays held until someone decides." />
+      <PageHeader title="Disputes & Flags" lede="Reports, automatic flags and disputes. Payment on a disputed order stays held until someone decides." />
       {canFlags && <FlagsAdmin onChanged={changed} />}
       {canDisputes && <Disputes disputes={disputes} onResolved={changed} />}
     </div>

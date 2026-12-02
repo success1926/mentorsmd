@@ -25,7 +25,7 @@ export default async function ReceiptsPage() {
   if (user.role !== "BUYER") {
     return (
       <div className="page-narrow">
-        <div className="alert">Receipts are for student accounts. <Link href="/" className="link">Go home</Link></div>
+        <div className="alert">Receipts are for student accounts. <Link href="/" className="link">Go Home</Link></div>
       </div>
     );
   }
@@ -38,7 +38,7 @@ export default async function ReceiptsPage() {
       <PageHeader title="Receipts" lede="Every payment you've made on MentorsMD: packages and added hours." />
 
       {receipts.length === 0 ? (
-        <EmptyState title="No payments yet" action={<Link href="/mentors" className="btn btn-primary btn-sm">Find a mentor</Link>}>
+        <EmptyState title="No Payments Yet" action={<Link href="/mentors" className="btn btn-primary btn-sm">Find a Mentor</Link>}>
           When you buy hours or a package from a mentor, the receipt shows here.
         </EmptyState>
       ) : (
@@ -51,8 +51,8 @@ export default async function ReceiptsPage() {
                   <th>What</th>
                   <th>Mentor</th>
                   <th className="num">Amount</th>
-                  <th className="num">Credit applied</th>
-                  <th className="num">Paid by card</th>
+                  <th className="num">Credit Applied</th>
+                  <th className="num">Paid by Card</th>
                   <th>Status</th>
                   <th><span className="sr-only">Receipt</span></th>
                 </tr>
@@ -76,7 +76,7 @@ export default async function ReceiptsPage() {
                     <td>
                       <span className="row" style={{ gap: 10 }}>
                         <Link href={`/receipts/${r.id}`} className="link small">View</Link>
-                        {r.stripeRef && <a href={`/api/receipts/${r.id}/stripe`} target="_blank" rel="noopener noreferrer" className="link small">Stripe receipt</a>}
+                        {r.stripeRef && <a href={`/api/receipts/${r.id}/stripe`} target="_blank" rel="noopener noreferrer" className="link small">Stripe Receipt</a>}
                       </span>
                     </td>
                   </tr>
@@ -86,14 +86,14 @@ export default async function ReceiptsPage() {
           </div>
           <span className="text-muted small">
             Paid by card in total: <b>{money(paidByCard)}</b>. Card payments go through Stripe, which also emails you a receipt. Refunds on packages are made as{" "}
-            <Link href="/credit" className="link">MentorsMD credit</Link>, which never expires.
+            <Link href="/credit" className="link">MentorsMD Credit</Link>, which never expires.
           </span>
         </>
       )}
 
       <div className="card stack-sm" style={{ background: "var(--tint-soft)" }}>
         <b>Need help with a payment?</b>
-        <span className="text-secondary small">Message your mentor first, or <Link href="/contact" className="link">contact us</Link>.</span>
+        <span className="text-secondary small">Message your mentor first, or <Link href="/contact" className="link">Contact Us</Link>.</span>
       </div>
     </div>
   );

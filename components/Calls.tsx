@@ -139,14 +139,14 @@ export function Recordings({ booking, watchUrl }: { booking: any; watchUrl?: (re
       {dialog}
       {recs.map((r, i) =>
         r.deletedAt ? (
-          <span key={r.id} className="badge">Recording {i + 1} deleted</span>
+          <span key={r.id} className="badge">Recording {i + 1} Deleted</span>
         ) : r.status === "ready" ? (
           <button key={r.id} className="btn btn-sm" disabled={busy === r.id} onClick={() => watch(r.id)}>
-            <Icon d={ICONS.video} size={16} /> Watch recording{recs.length > 1 ? ` ${i + 1}` : ""}
+            <Icon d={ICONS.video} size={16} /> Watch Recording{recs.length > 1 ? ` ${i + 1}` : ""}
             {r.durationSec ? ` (${Math.max(1, Math.round(r.durationSec / 60))} min)` : ""}
           </button>
         ) : (
-          <span key={r.id} className="badge">{r.status === "error" ? "Recording failed" : "Recording processing"}</span>
+          <span key={r.id} className="badge">{r.status === "error" ? "Recording Failed" : "Recording Processing"}</span>
         )
       )}
     </div>
@@ -189,7 +189,7 @@ export function CallRow({
   const { confirm, dialog } = useConfirm();
 
   async function cancel() {
-    if (!(await confirm({ title: "Cancel this call?", body: "You'll both get an email, and the call goes back to unbooked.", confirmLabel: "Cancel the call", cancelLabel: "Keep it", danger: true }))) return;
+    if (!(await confirm({ title: "Cancel This Call?", body: "You'll both get an email, and the call goes back to unbooked.", confirmLabel: "Cancel the Call", cancelLabel: "Keep It", danger: true }))) return;
     setBusy(true);
     setErr("");
     const e = await callApi(order.id, "DELETE", { bookingId: booking.id });
@@ -217,7 +217,7 @@ export function CallRow({
           <div className="row-wrap" style={{ gap: 8 }}>
             {canManage && (
               <Link className={`btn btn-sm ${state === "open" ? "btn-primary" : ""}`} href={`/calls/${booking.id}`}>
-                {state === "open" ? "Join" : "Call page"}
+                {state === "open" ? "Join" : "Call Page"}
               </Link>
             )}
             {canManage && (changeable || late) && !order.disputed && (
@@ -242,9 +242,9 @@ export function CallRow({
             framed
             slotsUrl={`/api/orders/${order.id}/slots?exclude=${encodeURIComponent(booking.id)}`}
             mentor={isSeller ? { id: order.buyerId, name: order.buyer?.name || "Student", photoUrl: order.buyer?.photoUrl } : { id: order.sellerId, name: order.seller?.name || "Your mentor", photoUrl: order.seller?.photoUrl }}
-            title="Reschedule the call"
+            title="Reschedule the Call"
             description={<>Now: {fmtDateTime(booking.startTime)}. Pick a new time; you&apos;ll both get an email with the updated calendar invite.</>}
-            confirmLabel="Move here"
+            confirmLabel="Move Here"
             onConfirm={move}
             onCancel={() => setMoving(false)}
             noHoursTitle={isSeller ? "You haven't set your call hours yet" : undefined}
@@ -262,7 +262,7 @@ export function CallRow({
               <div className="row-wrap">
                 <input type="datetime-local" className="input time-input" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="New call date and time" />
                 <button className="btn btn-soft btn-sm" disabled={!custom || !mover.reasonOk} onClick={async () => { const e = await move(new Date(custom).toISOString()); if (e) setErr(e); }}>
-                  Move to this time
+                  Move to This Time
                 </button>
               </div>
             </div>
@@ -286,7 +286,7 @@ export function PastCallOutcome({ booking, order, viewer }: { booking: any; orde
       <span className={`badge ${tone}`} style={{ alignSelf: "flex-start", whiteSpace: "normal" }}>{outcomeLabel(booking.outcome, viewer)}</span>
       {booking.outcome === "STUDENT_NO_SHOW" && viewer === "mentor" && order.conversationId && (
         <span className="small text-secondary">
-          Please <Link href={`/messages/${order.conversationId}`} className="link">message {firstName(order.buyer?.name) || "the student"}</Link> so there&apos;s a record.
+          Please <Link href={`/messages/${order.conversationId}`} className="link">Message {firstName(order.buyer?.name) || "The Student"}</Link> so there&apos;s a record.
         </span>
       )}
     </div>

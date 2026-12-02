@@ -28,7 +28,7 @@ export function TimeZoneSelect({ value, onChange, id }: { value: string; onChang
   }, [value]);
   return (
     <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)} style={{ marginBottom: 0, maxWidth: 360 }}>
-      {!value && <option value="">Choose your time zone</option>}
+      {!value && <option value="">Choose Your Time Zone</option>}
       {zones.map((z) => (
         <option key={z} value={z}>{zoneLabel(z)}</option>
       ))}
@@ -50,11 +50,11 @@ export function TimeZoneCard({ initial, onSaved }: { initial: string | null; onS
   }
   return (
     <div className="stack-sm">
-      <label className="field-label" htmlFor="tz-select">Your time zone</label>
+      <label className="field-label" htmlFor="tz-select">Your Time Zone</label>
       <span className="text-secondary small">Used for call reminders (8am on the day of a call) and the times in our emails. The site itself shows times in your device&apos;s time zone.</span>
       <div className="row-wrap">
         <TimeZoneSelect id="tz-select" value={tz} onChange={(v) => { setTz(v); setSave({ state: "idle" }); }} />
-        <button className="btn btn-primary btn-sm" disabled={!tz || tz === initial || save_.state === "saving"} onClick={() => save(tz)}>Save changes</button>
+        <button className="btn btn-primary btn-sm" disabled={!tz || tz === initial || save_.state === "saving"} onClick={() => save(tz)}>Save Changes</button>
         {detected && detected !== tz && (
           <button className="btn btn-ghost btn-sm" onClick={() => { setTz(detected); save(detected); }}>Use {zoneLabel(detected)}</button>
         )}
@@ -107,7 +107,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
   return (
     <SettingsSection
       id="call-hours"
-      title="Call hours"
+      title="Call Hours"
       description="When students can book calls with you: free 15-minute intro calls, and calls that use the hours in their packages. Every call happens in a private MentorsMD video room."
     >
       <div className="stack-sm">
@@ -120,7 +120,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
       </div>
 
       <div className="stack-sm">
-        <span className="field-label">Weekly hours</span>
+        <span className="field-label">Weekly Hours</span>
         <div>
           {WEEKDAY_NAMES.map((name, d) => {
             const windows = hours[String(d)] || [];
@@ -144,7 +144,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
                       </button>
                       {i === windows.length - 1 && windows.length < 4 && (
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDay(d, [...windows, [w[1] < "22:00" ? w[1] : "09:00", w[1] < "22:00" ? "23:00" : "10:00"]])}>
-                          + Add hours
+                          + Add Hours
                         </button>
                       )}
                     </div>
@@ -160,39 +160,39 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
         <div className="field" style={{ marginBottom: 0 }}>
           {/* The one time zone setting for mentors (User.timeZone): these
               hours, call reminders and the times in our emails. */}
-          <label className="field-label" htmlFor="avail-tz">Your time zone</label>
+          <label className="field-label" htmlFor="avail-tz">Your Time Zone</label>
           <TimeZoneSelect id="avail-tz" value={tz} onChange={setTz} />
           <span className="field-help">Also used for reminders and email times</span>
         </div>
         <div className="field" style={{ marginBottom: 0 }}>
-          <label className="field-label" htmlFor="avail-notice">Minimum notice</label>
+          <label className="field-label" htmlFor="avail-notice">Minimum Notice</label>
           <select id="avail-notice" className="input" value={notice} onChange={(e) => setNotice(Number(e.target.value))} style={{ marginBottom: 0 }}>
-            {NOTICE_OPTIONS.map((h) => <option key={h} value={h}>{h} hours ahead</option>)}
+            {NOTICE_OPTIONS.map((h) => <option key={h} value={h}>{h} Hours Ahead</option>)}
           </select>
           <span className="field-help">How far ahead students must book (intro calls too). Pick 2 or 4 hours to allow same-day calls.</span>
         </div>
         <div className="field" style={{ marginBottom: 0 }}>
-          <label className="field-label" htmlFor="avail-window">Furthest ahead students can book</label>
+          <label className="field-label" htmlFor="avail-window">Furthest Ahead Students Can Book</label>
           <select id="avail-window" className="input" value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))} style={{ marginBottom: 0 }}>
-            {BOOKING_WINDOW_OPTIONS.map((d) => <option key={d} value={d}>{bookingWindowLabel(d)} ahead</option>)}
+            {BOOKING_WINDOW_OPTIONS.map((d) => <option key={d} value={d}>{bookingWindowLabel(d)} Ahead</option>)}
           </select>
           <span className="field-help">Students can&apos;t pick a time further out than this (intro calls too). Calls already booked stay booked.</span>
         </div>
         <div className="field" style={{ marginBottom: 0 }}>
-          <label className="field-label" htmlFor="avail-buffer">Break between calls</label>
+          <label className="field-label" htmlFor="avail-buffer">Break Between Calls</label>
           <select id="avail-buffer" className="input" value={buffer} onChange={(e) => setBuffer(Number(e.target.value))} style={{ marginBottom: 0 }}>
-            {BUFFER_OPTIONS.map((m) => <option key={m} value={m}>{m === 0 ? "No break" : `${m} minutes`}</option>)}
+            {BUFFER_OPTIONS.map((m) => <option key={m} value={m}>{m === 0 ? "No Break" : `${m} Minutes`}</option>)}
           </select>
           <span className="field-help">Kept free before and after each call, so calls aren&apos;t back to back.</span>
         </div>
       </div>
 
       <div className="stack-sm">
-        <span className="field-label">Days off</span>
+        <span className="field-label">Days Off</span>
         <span className="text-secondary small">Single days with no calls (a holiday, an exam day). For a longer stretch, use Busy dates below.</span>
         <div className="row-wrap">
           <input type="date" className="input time-input" min={today} value={newOff} onChange={(e) => setNewOff(e.target.value)} aria-label="Day off" />
-          <button type="button" className="btn btn-sm" disabled={!newOff || daysOff.includes(newOff)} onClick={() => { setDaysOff((d) => [...d, newOff].sort()); setNewOff(""); }}>Add day off</button>
+          <button type="button" className="btn btn-sm" disabled={!newOff || daysOff.includes(newOff)} onClick={() => { setDaysOff((d) => [...d, newOff].sort()); setNewOff(""); }}>Add Day Off</button>
         </div>
         {daysOff.length > 0 && (
           <div className="row-wrap">
@@ -207,7 +207,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
       </div>
 
       <div className="settings-save">
-        <button className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : "Save changes"}</button>
+        <button className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : "Save Changes"}</button>
       </div>
       {msg && <Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>}
     </SettingsSection>
@@ -260,7 +260,7 @@ export function BusyDatesCard() {
   return (
     <SettingsSection
       id="busy-dates"
-      title="Busy dates"
+      title="Busy Dates"
       description={<>Exams, rotations, travel? Students can&apos;t book calls on these days. Your note is private: students only see that the times aren&apos;t available. Calls already booked stay booked.</>}
     >
       <div className="grid-2">
@@ -269,15 +269,15 @@ export function BusyDatesCard() {
           <input type="date" className="input" min={today} value={start} onChange={(e) => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} />
         </label>
         <label className="field" style={{ marginBottom: 0 }}>
-          <span className="field-label">To (same day for one day)</span>
+          <span className="field-label">To (Same Day for One Day)</span>
           <input type="date" className="input" min={start || today} value={end} onChange={(e) => setEnd(e.target.value)} />
         </label>
       </div>
       <label className="field" style={{ marginBottom: 0 }}>
-        <span className="field-label">Private note (optional)</span>
+        <span className="field-label">Private Note (Optional)</span>
         <input className="input" maxLength={200} placeholder="e.g. Step 1 exam week" value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={!start || saving} onClick={add}>{saving ? "Adding…" : "Add busy dates"}</button>
+      <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={!start || saving} onClick={add}>{saving ? "Adding…" : "Add Busy Dates"}</button>
       {msg && <Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>}
       {clashes && (
         <div role="alert" className="alert alert-warning stack-sm">
@@ -298,7 +298,7 @@ export function BusyDatesCard() {
                 <b style={{ fontSize: 15 }}>{fmtDayLabel(b.startDay)}{b.endDay !== b.startDay ? ` to ${fmtDayLabel(b.endDay)}` : ""}</b>
                 {b.note && <span className="text-muted">{b.note}</span>}
               </div>
-              <span className="badge badge-warning">No calls</span>
+              <span className="badge badge-warning">No Calls</span>
               <button className="btn btn-sm" onClick={() => remove(b.id)}>Remove</button>
             </div>
           ))}
@@ -379,7 +379,7 @@ export function ExternalCalendarCard({ profile, onChanged }: { profile: any; onC
       {dialog}
       <div className="between" style={{ flexWrap: "wrap", gap: 8 }}>
         <b className="row"><Icon d={ICONS.calendar} size={18} /> Block busy times from your own calendar</b>
-        {google || connected ? <span className="badge badge-success">Connected</span> : <span className="badge">Not connected</span>}
+        {google || connected ? <span className="badge badge-success">Connected</span> : <span className="badge">Not Connected</span>}
       </div>
       <span className="text-secondary small">
         We&apos;ll hide times you&apos;re busy from the slot picker (checked every 15 minutes). We only see when you&apos;re busy; event names aren&apos;t seen or stored, and nothing is added to your calendar.
@@ -393,7 +393,7 @@ export function ExternalCalendarCard({ profile, onChanged }: { profile: any; onC
           </span>
           <span className="text-secondary">{profile.externalBusyFetchedAt ? `Last synced ${shortTime(profile.externalBusyFetchedAt)}.` : "Not synced yet."}</span>
           <div className="row-wrap">
-            <button className="btn btn-sm" disabled={busy} onClick={() => call("POST", { refresh: true }, "Synced.")}>Sync now</button>
+            <button className="btn btn-sm" disabled={busy} onClick={() => call("POST", { refresh: true }, "Synced.")}>Sync Now</button>
             {profile.externalCalError && <a className="btn btn-sm" href="/api/calendar/google/start">Reconnect Google Calendar</a>}
           </div>
         </div>
@@ -407,7 +407,7 @@ export function ExternalCalendarCard({ profile, onChanged }: { profile: any; onC
       <Collapsible
         variant="inline"
         defaultOpen={everConnected || (!GOOGLE_CONNECT_ON && !google)}
-        title={GOOGLE_CONNECT_ON || google ? "Using Apple or Outlook? Paste a calendar link instead" : "Paste your calendar link (Google, Apple or Outlook)"}
+        title={GOOGLE_CONNECT_ON || google ? "Using Apple or Outlook? Paste a calendar link instead" : "Paste Your Calendar Link (Google, Apple or Outlook)"}
       >
           <span className="text-secondary small">
             Paste your calendar&apos;s secret address.{google ? " Busy times from it are added to the ones from Google Calendar." : ""}
@@ -422,9 +422,9 @@ export function ExternalCalendarCard({ profile, onChanged }: { profile: any; onC
             <div className="stack-sm small">
               <span>Reading from <b>{connected.host}</b>{profile.externalBusyFetchedAt ? `, last checked ${shortTime(profile.externalBusyFetchedAt)}` : ""}.</span>
               <div className="row-wrap">
-                <button className="btn btn-sm" disabled={busy} onClick={() => call("POST", { refresh: true })}>Check now</button>
+                <button className="btn btn-sm" disabled={busy} onClick={() => call("POST", { refresh: true })}>Check Now</button>
                 <button className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} disabled={busy}
-                  onClick={async () => (await confirm({ title: "Disconnect this calendar link?", body: "Times from it will no longer be hidden from students.", confirmLabel: "Disconnect", danger: true })) && call("DELETE", undefined, "Disconnected.")}>
+                  onClick={async () => (await confirm({ title: "Disconnect This Calendar Link?", body: "Times from it will no longer be hidden from students.", confirmLabel: "Disconnect", danger: true })) && call("DELETE", undefined, "Disconnected.")}>
                   Disconnect
                 </button>
               </div>

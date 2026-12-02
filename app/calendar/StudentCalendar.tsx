@@ -66,10 +66,10 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
 
   async function cancel() {
     const ok = await confirm({
-      title: intro ? `Cancel your intro call with ${first}?` : `Cancel this call with ${first}?`,
+      title: intro ? `Cancel your intro call with ${first}?` : `Cancel This Call with ${first}?`,
       body: intro ? "You can book a new time from their profile." : "You'll both get an email, and the hours go back to your package.",
-      confirmLabel: "Cancel the call",
-      cancelLabel: "Keep it",
+      confirmLabel: "Cancel the Call",
+      cancelLabel: "Keep It",
       danger: true,
     });
     if (!ok) return;
@@ -97,7 +97,7 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
       <div className="stack-sm grow" style={{ gap: 2, minWidth: 200 }}>
         <span className="row-wrap" style={{ gap: 8 }}>
           <b>{intro ? "Intro call" : "Call"} with {c.withName} · {mins} min</b>
-          {intro && <span className="badge badge-blue">Free intro call</span>}
+          {intro && <span className="badge badge-blue">Free Intro Call</span>}
         </span>
         <span className="text-secondary small">
           {fmtTime(c.startTime)} to {fmtTime(c.endTime, { zone: true })} · {intro ? "No package yet" : c.title}
@@ -117,7 +117,7 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
         {err && <Alert tone="danger" className="small">{err}</Alert>}
       </div>
       <div className="row-wrap" style={{ gap: 6 }}>
-        <Link href={`/calls/${c.id}`} className={`btn btn-sm ${state === "open" ? "btn-primary" : ""}`}>{state === "open" ? "Join call" : "Call page"}</Link>
+        <Link href={`/calls/${c.id}`} className={`btn btn-sm ${state === "open" ? "btn-primary" : ""}`}>{state === "open" ? "Join Call" : "Call Page"}</Link>
         {(changeable || late) && !intro && !c.disputed && c.orderId && (
           <button className="btn btn-sm toggle-btn" aria-expanded={moving} aria-controls={`move-${c.id}`} onClick={() => setMoving((m) => !m)}>Reschedule</button>
         )}
@@ -132,9 +132,9 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
             framed
             slotsUrl={`/api/orders/${c.orderId}/slots?exclude=${encodeURIComponent(c.id)}`}
             mentor={{ id: c.withId, name: c.withName || "Your mentor", photoUrl: c.withPhotoUrl }}
-            title="Reschedule the call"
+            title="Reschedule the Call"
             description={<>Now: {fmtDateTime(c.startTime)}. Pick a new time; you&apos;ll both get an email with the updated calendar invite.</>}
-            confirmLabel="Move here"
+            confirmLabel="Move Here"
             onConfirm={mover.move}
             onCancel={() => setMoving(false)}
             emptyHint={<>Message {first} to agree a time.</>}
@@ -168,11 +168,11 @@ export function StudentCalendar({ data, reload }: { data: any; reload: () => voi
             </div>
             {upcoming.length === 0 ? (
               <EmptyState
-                title="Nothing coming up"
+                title="Nothing Coming Up"
                 action={
                   <span className="row-wrap" style={{ justifyContent: "center" }}>
-                    <Link href="/orders" className="btn btn-sm">My packages</Link>
-                    <Link href="/mentors" className="btn btn-sm btn-ghost">Find a mentor</Link>
+                    <Link href="/orders" className="btn btn-sm">My Packages</Link>
+                    <Link href="/mentors" className="btn btn-sm btn-ghost">Find a Mentor</Link>
                   </span>
                 }
               >
@@ -184,7 +184,7 @@ export function StudentCalendar({ data, reload }: { data: any; reload: () => voi
           </section>
 
           {past.length > 0 && (
-            <Collapsible title="Past calls" count={past.length} bodyClassName="past-calls">
+            <Collapsible title="Past Calls" count={past.length} bodyClassName="past-calls">
               {past.map((c: any) => (
                 <Link key={c.id} href={c.orderId ? `/orders/${c.orderId}` : `/calls/${c.id}`} className="list-row">
                   <span className="grow stack-sm" style={{ gap: 0 }}>
@@ -206,10 +206,10 @@ export function StudentCalendar({ data, reload }: { data: any; reload: () => voi
             <span className="text-secondary small">
               We email you at 8am on the day of a call, in your time zone{data.timeZone ? ` (${String(data.timeZone).replace(/_/g, " ")})` : ""}, and again 1 hour before.
             </span>
-            <Link href="/account#time-zone" className="link small">Change time zone in Settings</Link>
+            <Link href="/account#time-zone" className="link small">Change Time Zone in Settings</Link>
           </section>
           <section className="mentor-box" style={{ gap: 6 }}>
-            <div className="mentor-box-head"><h2>About calls</h2></div>
+            <div className="mentor-box-head"><h2>About Calls</h2></div>
             <span className="text-secondary small">Calls happen in a private MentorsMD video room. {RECORDING_NOTICE}</span>
           </section>
         </div>

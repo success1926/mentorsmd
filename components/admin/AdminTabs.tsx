@@ -38,7 +38,7 @@ export function PeopleTabs({ role, counts }: { role?: "SELLER" | "BUYER"; counts
       tabs={[
         { href: "/admin/people?role=SELLER", label: "Mentors", perm: "people", count: counts?.mentors, selected: role === "SELLER" },
         { href: "/admin/people?role=BUYER", label: "Students", perm: "people", count: counts?.students, selected: role === "BUYER" },
-        { href: "/admin/mentors", label: "Mentor invites", perm: "mentors" },
+        { href: "/admin/mentors", label: "Mentor Invites", perm: "mentors" },
       ]}
     />
   );
@@ -52,7 +52,7 @@ export function EmailTabs() {
       label="Emails"
       tabs={[
         { href: "/admin/emails", label: "Templates", perm: "emails" },
-        { href: "/admin/email-log", label: "Sent log", perm: "emails" },
+        { href: "/admin/email-log", label: "Sent Log", perm: "emails" },
         { href: "/admin/outbox", label: "Outbox", perm: "emails" },
       ]}
     />

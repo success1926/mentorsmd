@@ -88,7 +88,7 @@ export function AdminShell({ me, nav, sitePages = [], tools = [], children }: { 
     <AdminMeContext.Provider value={me}>
       <AreaFrame
         id="admin"
-        label="Admin sections"
+        label="Admin Sections"
         crumbs={["Admin", currentLabel]}
         mainClassName="adm-main"
         top={<AccountMenu me={me} />}
@@ -134,7 +134,7 @@ export function AdminShell({ me, nav, sitePages = [], tools = [], children }: { 
                           <span>{t.label}</span>
                           <span className="adm-tool-note">
                             {t.note} <span aria-hidden="true">↗</span>
-                            <span className="sr-only"> (opens in a new tab)</span>
+                            <span className="sr-only"> (Opens in a New Tab)</span>
                           </span>
                         </a>
                       ))}
@@ -159,7 +159,7 @@ const adminInitials = (me: AdminMe) =>
 // role, Account & Security, View the Website and Log Out.
 function AccountMenu({ me }: { me: AdminMe }) {
   return (
-    <AreaMenu label={`Account menu for ${me.name || me.email}`} button={<span className="area-avatar" aria-hidden="true">{adminInitials(me)}</span>}>
+    <AreaMenu label={`Account Menu for ${me.name || me.email}`} button={<span className="area-avatar" aria-hidden="true">{adminInitials(me)}</span>}>
       <div className="area-me-head">
         <b>{me.name || me.email}</b>
         <span>{me.email}</span>

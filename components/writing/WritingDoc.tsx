@@ -200,7 +200,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
     <div className="stack-lg" style={{ gap: 16 }}>
       {dialog}
       <div className="small text-muted">
-        <Link className="link" href={backHref}>← {viewer === "student" ? "Writing Room" : "Student writing"}</Link>
+        <Link className="link" href={backHref}>← {viewer === "student" ? "Writing Room" : "Student Writing"}</Link>
         {viewer === "student" ? ` · ${folderLabel(doc.folder)}${doc.school ? ` › ${doc.school}` : ""}` : ` · ${doc.student.name}`}
       </div>
       <div className="wr-head">
@@ -210,9 +210,9 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
         </div>
         {viewer === "student" && (
           <div className="row-wrap" style={{ gap: 8 }}>
-            {editable && <button className="btn btn-sm" onClick={async () => { await flush(); const d = await post(`/api/writing/${docId}/drafts`, { fromDraftId: draft.id }); setDraftId(d.id); await load(); setToast("Copied into a new draft"); }}>+ New draft</button>}
-            {!isMain && <button className="btn btn-sm" onClick={async () => { await flush(); await post(`/api/writing/${docId}/drafts/${draft.id}`, { isMain: true }, "PATCH"); await load(); setToast(`${draft.name} is now the main draft`); }}>★ Make main draft</button>}
-            {!isMain && <button className="btn btn-sm btn-ghost" onClick={async () => { if (await confirm({ title: `Delete ${draft.name}?`, body: "This draft is deleted for good. Your other drafts stay.", confirmLabel: "Delete draft", danger: true })) { await post(`/api/writing/${docId}/drafts/${draft.id}`, {}, "DELETE"); setDraftId(null); await load(); } }}>Delete draft</button>}
+            {editable && <button className="btn btn-sm" onClick={async () => { await flush(); const d = await post(`/api/writing/${docId}/drafts`, { fromDraftId: draft.id }); setDraftId(d.id); await load(); setToast("Copied into a new draft"); }}>+ New Draft</button>}
+            {!isMain && <button className="btn btn-sm" onClick={async () => { await flush(); await post(`/api/writing/${docId}/drafts/${draft.id}`, { isMain: true }, "PATCH"); await load(); setToast(`${draft.name} is now the main draft`); }}>★ Make Main Draft</button>}
+            {!isMain && <button className="btn btn-sm btn-ghost" onClick={async () => { if (await confirm({ title: `Delete ${draft.name}?`, body: "This draft is deleted for good. Your other drafts stay.", confirmLabel: "Delete Draft", danger: true })) { await post(`/api/writing/${docId}/drafts/${draft.id}`, {}, "DELETE"); setDraftId(null); await load(); } }}>Delete Draft</button>}
             <button className="btn btn-sm btn-ghost" onClick={() => setModal("details")}>Details</button>
           </div>
         )}
@@ -295,16 +295,16 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
                 <div key={r.id} className="small text-muted">
                   Asked {first(r.mentorName)} {when(r.createdAt)} · about {minutesLabel(r.estMinutes)}
                   {" · "}
-                  <button className="btn-link link small" onClick={async () => { try { await post(`/api/writing/${docId}/remind`, { mentorId: r.mentorId }); setToast(`Reminder emailed to ${r.mentorName}`); load(); } catch (e: any) { setToast(e.message); } }}>Send reminder</button>
+                  <button className="btn-link link small" onClick={async () => { try { await post(`/api/writing/${docId}/remind`, { mentorId: r.mentorId }); setToast(`Reminder emailed to ${r.mentorName}`); load(); } catch (e: any) { setToast(e.message); } }}>Send Reminder</button>
                 </div>
               ))}
               <div className="row-wrap" style={{ gap: 6, marginTop: 4 }}>
                 {doc.status !== "FINAL" && <button className="btn btn-sm" onClick={() => setModal("share")}>Share…</button>}
                 {doc.status !== "FINAL" && doc.shares.some((s) => !data.requests.some((r) => r.mentorId === s.mentorId)) && (
-                  <button className="btn btn-sm btn-primary" onClick={() => setModal("ask")}>Ask for a review</button>
+                  <button className="btn btn-sm btn-primary" onClick={() => setModal("ask")}>Ask for a Review</button>
                 )}
                 {doc.status !== "FINAL" ? (
-                  <button className="btn btn-sm btn-ghost" onClick={async () => { if (await confirm({ title: "Mark this final?", body: "Editing locks until you reopen it, and any open review requests are closed.", confirmLabel: "Mark final" })) { await flush(); await post(api, { status: "FINAL" }, "PATCH"); load(); } }}>Mark final</button>
+                  <button className="btn btn-sm btn-ghost" onClick={async () => { if (await confirm({ title: "Mark This Final?", body: "Editing locks until you reopen it, and any open review requests are closed.", confirmLabel: "Mark Final" })) { await flush(); await post(api, { status: "FINAL" }, "PATCH"); load(); } }}>Mark Final</button>
                 ) : (
                   <button className="btn btn-sm btn-ghost" onClick={async () => { await post(api, { status: "DRAFTING" }, "PATCH"); load(); }}>Reopen</button>
                 )}
@@ -328,7 +328,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
               )}
               {data.canComment && (
                 <div className="row-wrap" style={{ gap: 6, marginTop: 4 }}>
-                  <button className="btn btn-sm btn-primary" onClick={() => setModal("back")}>Log time and send back</button>
+                  <button className="btn btn-sm btn-primary" onClick={() => setModal("back")}>Log Time and Send Back</button>
                 </div>
               )}
             </div>
@@ -354,7 +354,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
             </div>
           )}
 
-          <h4>Open comments ({isMain ? open.length : 0})</h4>
+          <h4>Open Comments ({isMain ? open.length : 0})</h4>
           {!isMain ? (
             <p className="small text-muted">Switch to the ★ main draft to see comments.</p>
           ) : open.length === 0 ? (
@@ -371,7 +371,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
 
           {data.hours.length > 0 && (
             <>
-              <h4>Time logged</h4>
+              <h4>Time Logged</h4>
               {data.hours.map((h) => <div key={h.id} className="wr-hist"><b>{minutesLabel(h.minutes)}</b> by {h.mentorName} <span>· {when(h.createdAt)}</span></div>)}
             </>
           )}
@@ -500,11 +500,11 @@ function AskModal({ data, onClose, onSend }: { data: Payload; onClose: () => voi
   return (
     <Modal open onClose={onClose} label="Ask for a review">
       <div className="stack-sm">
-        <h2 className="modal-title">Ask for a review</h2>
+        <h2 className="modal-title">Ask for a Review</h2>
         <p className="text-secondary small">Your mentor gets an email and a note in your messages. The time they spend comes out of your hours with them.</p>
         <label className="small" htmlFor="ask-mentor"><b>Mentor</b></label>
         <select id="ask-mentor" className="input" value={mentorId} onChange={(e) => setMentorId(e.target.value)}>
-          {options.map((s) => <option key={s.mentorId} value={s.mentorId}>{s.name} · {minutesLabel(data.hoursLeft[s.mentorId] || 0)} left</option>)}
+          {options.map((s) => <option key={s.mentorId} value={s.mentorId}>{s.name} · {minutesLabel(data.hoursLeft[s.mentorId] || 0)} Left</option>)}
         </select>
         <label className="small" htmlFor="ask-est"><b>How long should it take?</b></label>
         <select id="ask-est" className="input" value={est} onChange={(e) => setEst(Number(e.target.value))}>
@@ -514,7 +514,7 @@ function AskModal({ data, onClose, onSend }: { data: Payload; onClose: () => voi
         <textarea id="ask-note" className="input" rows={3} maxLength={1000} placeholder="What should they focus on?" value={note} onChange={(e) => setNote(e.target.value)} />
         <p className="small text-muted">Written work is logged in 30- or 60-minute blocks. If it needs more than your estimate, your mentor will ask in messages.</p>
         {error && <Alert tone="danger">{error}</Alert>}
-        <ModalButtons onClose={onClose} busy={busy} label="Send request" disabled={!mentorId} onClick={() => run(() => onSend({ mentorId, estMinutes: est, note }))} />
+        <ModalButtons onClose={onClose} busy={busy} label="Send Request" disabled={!mentorId} onClick={() => run(() => onSend({ mentorId, estMinutes: est, note }))} />
       </div>
     </Modal>
   );
@@ -528,18 +528,18 @@ function BackModal({ data, openCount, onClose, onSend }: { data: Payload; openCo
   return (
     <Modal open onClose={onClose} label="Log time and send back">
       <div className="stack-sm">
-        <h2 className="modal-title">Log time and send back</h2>
+        <h2 className="modal-title">Log Time and Send Back</h2>
         <p className="text-secondary small">The time comes out of {first(data.doc.student.name)}&apos;s hours with you ({minutesLabel(left)} left) and shows in the package&apos;s hours log with this document&apos;s name. They get an email that you&apos;re done ({openCount} open comment{openCount === 1 ? "" : "s"}).</p>
         <label className="small" htmlFor="back-min"><b>Time spent</b></label>
         <select id="back-min" className="input" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
           {LOG_OPTIONS.map((m) => <option key={m} value={m} disabled={m > left}>{minutesLabel(m)}</option>)}
-          <option value={0}>Don&apos;t log time</option>
+          <option value={0}>Don&apos;t Log Time</option>
         </select>
         <label className="small" htmlFor="back-note"><b>Note to {first(data.doc.student.name)}</b> <span className="text-muted">(optional)</span></label>
         <textarea id="back-note" className="input" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
         <p className="small text-muted">Like any written work, the student can raise a problem with logged time from the package page.</p>
         {error && <Alert tone="danger">{error}</Alert>}
-        <ModalButtons onClose={onClose} busy={busy} label="Send back" onClick={() => run(() => onSend({ minutes, note }))} />
+        <ModalButtons onClose={onClose} busy={busy} label="Send Back" onClick={() => run(() => onSend({ minutes, note }))} />
       </div>
     </Modal>
   );
@@ -567,11 +567,11 @@ function DetailsModal({ data, onClose, onSave, onDelete }: { data: Payload; onCl
         <label className="small" htmlFor="dt-limit"><b>Limit</b> <span className="text-muted">(optional)</span></label>
         <div className="row" style={{ gap: 8 }}>
           <input id="dt-limit" className="input" inputMode="numeric" style={{ maxWidth: 140 }} value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ""))} />
-          <select className="input" aria-label="Limit unit" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="CHARS">characters</option><option value="WORDS">words</option></select>
+          <select className="input" aria-label="Limit unit" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="CHARS">Characters</option><option value="WORDS">Words</option></select>
         </div>
         {error && <Alert tone="danger">{error}</Alert>}
         <div className="row" style={{ justifyContent: "space-between", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
-          <button className="btn btn-ghost" style={{ color: "var(--danger)" }} onClick={onDelete}>Delete document</button>
+          <button className="btn btn-ghost" style={{ color: "var(--danger)" }} onClick={onDelete}>Delete Document</button>
           <div className="row" style={{ gap: 8 }}>
             <button className="btn" onClick={onClose}>Cancel</button>
             <button className="btn btn-primary" disabled={busy} onClick={() => run(() => onSave({ title, folder, school, limitCount: limit ? Number(limit) : null, limitUnit: unit }))}>Save</button>

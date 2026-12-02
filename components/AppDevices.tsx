@@ -40,7 +40,7 @@ export function AppDevices({ admin = false }: { admin?: boolean }) {
             <span className="text-muted"> · signed in {fmtDay(p.createdAt)} · last used {fmtDay(p.lastUsedAt)}</span>
           </span>
           <button type="button" className="btn btn-sm" disabled={busy === p.id} onClick={() => signOut(p.id)}>
-            {busy === p.id ? "Signing out…" : "Sign out"}
+            {busy === p.id ? "Signing Out…" : "Sign Out"}
           </button>
         </div>
       ))}
@@ -52,14 +52,14 @@ export function AppDevices({ admin = false }: { admin?: boolean }) {
   if (admin) {
     return (
       <section className="card stack-sm">
-        <h2 className="adm-card-title">Phones signed in to the app</h2>
+        <h2 className="adm-card-title">Phones Signed in to the App</h2>
         <span className="text-secondary">{description}</span>
         {list}
       </section>
     );
   }
   return (
-    <SettingsSection title="Phones signed in to the app" description={description}>
+    <SettingsSection title="Phones Signed in to the App" description={description}>
       {list}
     </SettingsSection>
   );

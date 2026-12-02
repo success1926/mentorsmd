@@ -88,15 +88,15 @@ export function ChangePasswordModal({ open, onClose, email }: { open: boolean; o
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
           </span>
-          <h2 className="modal-title" style={{ paddingRight: 0 }}>Your password has been changed</h2>
+          <h2 className="modal-title" style={{ paddingRight: 0 }}>Your Password Has Been Changed</h2>
           <p className="text-secondary">You&apos;re still logged in here. Other devices will be logged out within a few minutes.</p>
           <button className="btn btn-primary" onClick={close} style={{ minWidth: 140 }}>Done</button>
         </div>
       ) : (
         <form onSubmit={submit} className="stack" style={{ gap: 4 }}>
-          <h2 className="modal-title" style={{ marginBottom: 12 }}>Change password</h2>
-          <PasswordInput id="pw-current" label="Current password" value={currentPw} onChange={setCurrentPw} autoComplete="current-password" />
-          <PasswordInput id="pw-new" label="New password" value={newPw} onChange={setNewPw} autoComplete="new-password" />
+          <h2 className="modal-title" style={{ marginBottom: 12 }}>Change Password</h2>
+          <PasswordInput id="pw-current" label="Current Password" value={currentPw} onChange={setCurrentPw} autoComplete="current-password" />
+          <PasswordInput id="pw-new" label="New Password" value={newPw} onChange={setNewPw} autoComplete="new-password" />
           {newPw && (
             <div style={{ marginTop: -6, marginBottom: 10 }}>
               <div className="strength" data-level={level} aria-hidden="true">
@@ -110,11 +110,11 @@ export function ChangePasswordModal({ open, onClose, email }: { open: boolean; o
               </span>
             </div>
           )}
-          <PasswordInput id="pw-confirm" label="Confirm new password" value={confirmPw} onChange={setConfirmPw} autoComplete="new-password" />
+          <PasswordInput id="pw-confirm" label="Confirm New Password" value={confirmPw} onChange={setConfirmPw} autoComplete="new-password" />
           {error && <div role="alert" className="alert alert-danger" style={{ marginBottom: 10 }}>{error}</div>}
           <div className="row-wrap" style={{ marginTop: 6 }}>
-            <button className="btn btn-primary" disabled={saving || !currentPw || !newPw || !confirmPw}>{saving ? "Saving…" : "Change password"}</button>
-            <Link href="/forgot-password" className="link small">Forgot your current password?</Link>
+            <button className="btn btn-primary" disabled={saving || !currentPw || !newPw || !confirmPw}>{saving ? "Saving…" : "Change Password"}</button>
+            <Link href="/forgot-password" className="link small">Forgot Your Current Password?</Link>
           </div>
         </form>
       )}

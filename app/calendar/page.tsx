@@ -17,7 +17,7 @@ export default async function CalendarPage() {
   if (user.role !== "BUYER") {
     return (
       <div className="page-narrow">
-        <div className="alert">Calendar is for student accounts. <Link href="/" className="link">Go home</Link></div>
+        <div className="alert">Calendar is for student accounts. <Link href="/" className="link">Go Home</Link></div>
       </div>
     );
   }

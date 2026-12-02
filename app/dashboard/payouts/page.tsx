@@ -70,9 +70,9 @@ export default function PayoutsPage() {
 
       <div className="card stack">
         <div className="between">
-          <b className="card-title">Bank account</b>
+          <b className="card-title">Bank Account</b>
           {!checking && status?.connected && <span className="badge badge-success">✓ Connected</span>}
-          {!checking && status && !status.connected && <span className="badge badge-warning">{status.started ? "Setup not finished" : "Not connected"}</span>}
+          {!checking && status && !status.connected && <span className="badge badge-warning">{status.started ? "Setup Not Finished" : "Not Connected"}</span>}
         </div>
         {checking ? (
           <span className="text-muted">Checking status…</span>
@@ -94,14 +94,14 @@ export default function PayoutsPage() {
               </div>
             )}
             <button onClick={handleConnect} disabled={connecting} className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
-              {connecting ? "Opening Stripe…" : status?.started ? "Finish setup" : "Connect bank account"}
+              {connecting ? "Opening Stripe…" : status?.started ? "Finish Setup" : "Connect Bank Account"}
             </button>
             {error && <Alert tone="danger">{error}</Alert>}
           </>
         )}
         {!checking && (
           <button onClick={loadStatus} className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start", color: "var(--muted)" }}>
-            Refresh status
+            Refresh Status
           </button>
         )}
       </div>
@@ -130,7 +130,7 @@ export default function PayoutsPage() {
       </div>
 
       {past.length > 0 && (
-        <Collapsible title="Payout history" count={past.length} defaultOpen>
+        <Collapsible title="Payout History" count={past.length} defaultOpen>
           {past.map((p) => (
             <div key={p.id} className="list-row">
               <span className="grow">{periodLabel(p.period)} · {shortHours(p.minutes)}</span>

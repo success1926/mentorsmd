@@ -56,7 +56,7 @@ export function MentorShell({ showReviews = false, children }: { showReviews?: b
   return (
     <AreaShell
       id="mentor"
-      label="Mentor area"
+      label="Mentor Area"
       area="Mentor"
       role="Mentor Workspace"
       siteLinks={[
@@ -74,7 +74,7 @@ export function MentorShell({ showReviews = false, children }: { showReviews?: b
       nav={MENTOR_NAV}
       isActive={isMentorNavActive}
       badge={(n) => {
-        if (n.key === "students" && mentor && mentor.activePackages > 0) return <CountBadge n={mentor.activePackages} label="active" />;
+        if (n.key === "students" && mentor && mentor.activePackages > 0) return <CountBadge n={mentor.activePackages} label="Active" />;
         if (n.key === "messages" && data && data.unread > 0) return <UnreadBadge n={data.unread} />;
         if (n.key === "profile" && mentor && !mentor.progress.complete) return <span className="mentor-nav-pill">{mentor.progress.done} of {mentor.progress.total}</span>;
         return null;

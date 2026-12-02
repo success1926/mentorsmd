@@ -97,7 +97,7 @@ export function PhotoCropper({ file, onCancel, onDone, busy }: { file: File; onC
   return (
     <Modal open onClose={onCancel} label="Position your photo">
       <div className="stack" style={{ gap: 14, alignItems: "center" }}>
-        <h2 className="modal-title" style={{ alignSelf: "flex-start" }}>Position your photo</h2>
+        <h2 className="modal-title" style={{ alignSelf: "flex-start" }}>Position Your Photo</h2>
         <span className="text-secondary small" style={{ alignSelf: "flex-start" }}>Drag to move it and use the slider to zoom. The circle is how it shows on your profile and in messages.</span>
         {error ? (
           <div role="alert" className="alert alert-danger">{error}</div>
@@ -126,7 +126,7 @@ export function PhotoCropper({ file, onCancel, onDone, busy }: { file: File; onC
           <input type="range" min={1} max={MAX_ZOOM} step={0.01} value={zoom} onChange={(e) => changeZoom(Number(e.target.value))} className="grow" aria-label="Zoom" disabled={!nat} />
         </label>
         <div className="row-wrap" style={{ alignSelf: "flex-start" }}>
-          <button type="button" className="btn btn-primary" disabled={!nat || busy} onClick={done}>{busy ? "Saving…" : "Use this photo"}</button>
+          <button type="button" className="btn btn-primary" disabled={!nat || busy} onClick={done}>{busy ? "Saving…" : "Use This Photo"}</button>
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancel}>Cancel</button>
         </div>
       </div>

@@ -72,13 +72,13 @@ export default function AccountPage() {
       <div className="page-narrow">
         <div className="card-narrow stack">
           <span className="text-secondary">Log in to see your account.</span>
-          <Link href="/login" className="btn btn-primary btn-block">Log in</Link>
+          <Link href="/login" className="btn btn-primary btn-block">Log In</Link>
         </div>
       </div>
     );
   }
-  if (isSeller) return <div className="page-mid"><LoadingBlock lines={2} label="Opening your mentor settings…" /></div>;
-  if (loadError) return <div className="page-mid"><Alert tone="danger">Your session has ended. <Link href="/login" className="link">Log in again</Link>.</Alert></div>;
+  if (isSeller) return <div className="page-mid"><LoadingBlock lines={2} label="Opening Your Mentor Settings…" /></div>;
+  if (loadError) return <div className="page-mid"><Alert tone="danger">Your session has ended. <Link href="/login" className="link">Log In Again</Link>.</Alert></div>;
   if (!profile) return <div className="page-mid"><LoadingBlock lines={3} cards={3} /></div>;
   return <AccountSettings profile={profile} isStudent={isStudent} onReload={loadProfile} />;
 }
@@ -96,22 +96,22 @@ function NameSection({ profile, onSaved, signIn, onChangePassword }: { profile: 
     if (res.ok) onSaved();
   }
   return (
-    <SettingsSection id="profile" title={signIn ? "Name & sign-in" : "Your name"}>
+    <SettingsSection id="profile" title={signIn ? "Name & Sign-in" : "Your Name"}>
       <form onSubmit={submit} className="stack-sm">
         <label className="field" style={{ marginBottom: 0 }}>
           <span className="field-label">Name</span>
           <input className="input" value={name} maxLength={LIMITS.name} onChange={(e) => { setName(e.target.value); setSave({ state: "idle" }); }} />
         </label>
         <div className="settings-save">
-          <button className="btn btn-primary" disabled={save.state === "saving" || !name.trim() || name.trim() === profile.name}>Save changes</button>
+          <button className="btn btn-primary" disabled={save.state === "saving" || !name.trim() || name.trim() === profile.name}>Save Changes</button>
           <SaveStatus state={save.state} error={save.error} />
         </div>
       </form>
       {signIn && (
         <>
-          <SettingsRow label="Login email"><b>{profile.email}</b></SettingsRow>
+          <SettingsRow label="Login Email"><b>{profile.email}</b></SettingsRow>
           {profile.hasPassword ? (
-            <SettingsRow label="Password" action={<button type="button" className="btn btn-sm" onClick={onChangePassword}>Change password</button>}>
+            <SettingsRow label="Password" action={<button type="button" className="btn btn-sm" onClick={onChangePassword}>Change Password</button>}>
               <b aria-label="Password hidden" style={{ letterSpacing: 2 }}>••••••••</b>
             </SettingsRow>
           ) : (
@@ -143,10 +143,10 @@ function AccountSettings({ profile, isStudent, onReload }: { profile: any; isStu
 
       <SettingsSection
         id="time-zone"
-        title="Time zone"
+        title="Time Zone"
         description={
           isStudent ? (
-            <>To add your MentorsMD calls to your own calendar app, use <Link href="/calendar#calendar-sync" className="link">Calendar sync</Link> on your Calendar.</>
+            <>To add your MentorsMD calls to your own calendar app, use <Link href="/calendar#calendar-sync" className="link">Calendar Sync</Link> on your Calendar.</>
           ) : undefined
         }
       >
@@ -154,30 +154,30 @@ function AccountSettings({ profile, isStudent, onReload }: { profile: any; isStu
       </SettingsSection>
 
       {!isStudent && (
-        <SettingsSection id="calendar" title="Calendar sync" description="Add your MentorsMD calls to the calendar you already use.">
+        <SettingsSection id="calendar" title="Calendar Sync" description="Add your MentorsMD calls to the calendar you already use.">
           <CalendarSync showTitle={false} />
         </SettingsSection>
       )}
 
       {minor && (
-        <SettingsSection id="age" title="Age &amp; parent consent" badge={<span className="badge badge-warning">Under 18</span>}>
+        <SettingsSection id="age" title="Age &amp; Parent Consent" badge={<span className="badge badge-warning">Under 18</span>}>
           {profile.dateOfBirth && (
-            <SettingsRow label="Date of birth"><b>{fmtLong(profile.dateOfBirth)}</b></SettingsRow>
+            <SettingsRow label="Date of Birth"><b>{fmtLong(profile.dateOfBirth)}</b></SettingsRow>
           )}
           <SettingsRow
-            label="Parent or guardian consent"
+            label="Parent or Guardian Consent"
             action={
               profile.minorStatus === "CONSENTED" ? (
                 <span className="badge badge-success">Given{profile.parentConsentAt ? ` ${fmtDay(profile.parentConsentAt)}` : ""}</span>
               ) : profile.minorStatus === "PENDING" ? (
-                <span className="badge badge-warning">Waiting for your parent</span>
+                <span className="badge badge-warning">Waiting for Your Parent</span>
               ) : (
-                <span className="badge">Not given</span>
+                <span className="badge">Not Given</span>
               )
             }
           />
           <span className="text-muted small">
-            Your parent gets a receipt for every order and can see your orders and calls. <Link href="/parental-consent" className="link">How parent consent works</Link>
+            Your parent gets a receipt for every order and can see your orders and calls. <Link href="/parental-consent" className="link">How Parent Consent Works</Link>
           </span>
         </SettingsSection>
       )}
@@ -194,7 +194,7 @@ function AccountSettings({ profile, isStudent, onReload }: { profile: any; isStu
             </Link>
             <Link href="/credit" className="link-row">
               <span className="stack-sm" style={{ gap: 0 }}>
-                <b>MentorsMD credit</b>
+                <b>MentorsMD Credit</b>
                 <span className="text-secondary small">Your balance and history. Used automatically at checkout; it never expires.</span>
               </span>
               <span aria-hidden="true">→</span>
@@ -209,9 +209,9 @@ function AccountSettings({ profile, isStudent, onReload }: { profile: any; isStu
 
       {isStudent && (
         <SettingsSection
-          title="Log out"
+          title="Log Out"
           description="You'll be logged out on this device and any other open tabs."
-          aside={<button type="button" className="btn btn-sm" style={{ color: "var(--danger)" }} onClick={() => logOut()}>Log out</button>}
+          aside={<button type="button" className="btn btn-sm" style={{ color: "var(--danger)" }} onClick={() => logOut()}>Log Out</button>}
         />
       )}
       <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} email={profile.email} />

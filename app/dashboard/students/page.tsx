@@ -18,7 +18,7 @@ type Filter = "active" | "waiting" | "done";
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "active", label: "Active" },
-  { key: "waiting", label: "Waiting on student" },
+  { key: "waiting", label: "Waiting on Student" },
   { key: "done", label: "Completed" },
 ];
 
@@ -48,13 +48,13 @@ export default function StudentsAndPackagesPage() {
     return Object.fromEntries(FILTERS.map((f) => [f.key, list.filter((p) => inFilter(p, f.key)).length])) as Record<Filter, number>;
   }, [packages]);
 
-  if (session && role !== "SELLER") return <div className="page"><div className="alert">This page is for mentor accounts. <Link href="/orders" className="link">My packages</Link></div></div>;
+  if (session && role !== "SELLER") return <div className="page"><div className="alert">This page is for mentor accounts. <Link href="/orders" className="link">My Packages</Link></div></div>;
 
   const shown = (packages || []).filter((p) => inFilter(p, filter));
 
   return (
     <div className="page">
-      <PageHeader title="Students &amp; packages" lede="Every package students have bought from you, with the hours used and left." />
+      <PageHeader title="Students &amp; Packages" lede="Every package students have bought from you, with the hours used and left." />
 
       <div className="tabs" role="tablist" aria-label="Filter packages">
         {FILTERS.map((f) => (
@@ -73,7 +73,7 @@ export default function StudentsAndPackagesPage() {
       ) : (
         <div className="card pkg-entry-list">
           {shown.map((p) => (
-            <PackageRow key={p.id} p={p} audience="mentor" showCalls actions={<Link href={`/orders/${p.id}`} className="btn btn-sm btn-soft">Open package</Link>} />
+            <PackageRow key={p.id} p={p} audience="mentor" showCalls actions={<Link href={`/orders/${p.id}`} className="btn btn-sm btn-soft">Open Package</Link>} />
           ))}
         </div>
       )}

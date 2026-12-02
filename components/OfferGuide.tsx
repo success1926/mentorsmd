@@ -18,9 +18,9 @@ export type GuideValues = PageValues<"mentorGuide">;
 export type GuideTab = "packages" | "hourly" | "notes";
 
 const TABS: { value: GuideTab; label: string }[] = [
-  { value: "packages", label: "Package examples" },
-  { value: "hourly", label: "Hourly & bundles" },
-  { value: "notes", label: "Freelancing notes" },
+  { value: "packages", label: "Package Examples" },
+  { value: "hourly", label: "Hourly & Bundles" },
+  { value: "notes", label: "Freelancing Notes" },
 ];
 
 // Picked for easy math. Only used before the mentor has set a rate, and
@@ -87,7 +87,7 @@ export function OfferGuideBody({ values, rateCents, tab, onTab }: { values: Guid
             );
           })}
           <div className="stack-sm">
-            <h3 className="offer-guide-head">How packages work</h3>
+            <h3 className="offer-guide-head">How Packages Work</h3>
             <Points items={values.packageRules} />
           </div>
         </div>
@@ -116,7 +116,7 @@ export function OfferGuideBody({ values, rateCents, tab, onTab }: { values: Guid
             <span>Bundle: {priceMath(600, rate)}</span>
           </div>
           <div className="stack-sm">
-            <h3 className="offer-guide-head">Good to know</h3>
+            <h3 className="offer-guide-head">Good to Know</h3>
             <Points items={values.hourlyNotes} />
           </div>
         </div>
@@ -181,7 +181,7 @@ export function OfferGuideButton({ rateCents, tab = "packages", className = "btn
         ) : failed ? (
           <div className="stack" style={{ paddingRight: 36 }}>
             <div role="alert" className="alert alert-danger">Couldn&apos;t load the guide.</div>
-            <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={load}>Try again</button>
+            <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={load}>Try Again</button>
           </div>
         ) : (
           <LoadingBlock lines={4} />

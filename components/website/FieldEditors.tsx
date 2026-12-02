@@ -106,7 +106,7 @@ export function ListEditor({ def, value, live, onChange }: { def: ListDef; value
     <div className="stack" style={{ gap: 12 }}>
       <span className="field-label">
         {def.label}
-        {live && changedCount > 0 && <span className="text-secondary small" style={{ fontWeight: 400 }}> · live page has {live.length}</span>}
+        {live && changedCount > 0 && <span className="text-secondary small" style={{ fontWeight: 400 }}> · Live Page Has {live.length}</span>}
       </span>
       {def.help && <span className="field-help">{def.help}</span>}
       {value.length === 0 && <span className="text-muted small">None yet.</span>}
@@ -126,8 +126,8 @@ export function ListEditor({ def, value, live, onChange }: { def: ListDef; value
             meta={titleOf(item) || undefined}
           >
               <div className="row-wrap" style={{ gap: 8 }}>
-                <button type="button" className="btn btn-soft btn-sm" disabled={i === 0} onClick={() => move(i, -1)}>↑ Move up</button>
-                <button type="button" className="btn btn-soft btn-sm" disabled={i === value.length - 1} onClick={() => move(i, 1)}>↓ Move down</button>
+                <button type="button" className="btn btn-soft btn-sm" disabled={i === 0} onClick={() => move(i, -1)}>↑ Move Up</button>
+                <button type="button" className="btn btn-soft btn-sm" disabled={i === value.length - 1} onClick={() => move(i, 1)}>↓ Move Down</button>
                 <button
                   type="button"
                   className="btn btn-sm ws-layout-remove"

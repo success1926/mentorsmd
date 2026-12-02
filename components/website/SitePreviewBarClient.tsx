@@ -25,7 +25,7 @@ export function SitePreviewBarClient({ pageKey, pageLabel }: { pageKey: string |
     if (!pageKey) return;
     const ok =
       kind === "publish"
-        ? await confirmDialog({ title: `Publish the ${pageLabel} page?`, body: "Everyone will see the changes.", confirmLabel: "Publish" })
+        ? await confirmDialog({ title: `Publish the ${pageLabel} Page?`, body: "Everyone will see the changes.", confirmLabel: "Publish" })
         : await confirmDialog({ title: `Discard the unpublished changes to the ${pageLabel} page?`, body: "This can't be undone.", confirmLabel: "Discard", danger: true });
     if (!ok) return;
     setBusy(true);

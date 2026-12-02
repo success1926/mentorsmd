@@ -14,22 +14,22 @@ import { fmtDay as fmtDate } from "@/lib/format";
 
 const TABS = [
   { key: "overview", label: "Overview", lede: "Money collected (packages and added hours, net of credit), credit issued, fees, monthly payouts, refunds and new accounts." },
-  { key: "mentors", label: "Mentor leaderboard", lede: "Every mentor side by side. Click a column to sort." },
+  { key: "mentors", label: "Mentor Leaderboard", lede: "Every mentor side by side. Click a column to sort." },
   { key: "breakdowns", label: "Breakdowns", lede: "Sales and supply by school, MD/DO, stage, service, format, price and offer kind (hourly, bundle, specialized, pay-per-call)." },
   { key: "activity", label: "Activity", lede: "Who is using the site, messages, calls, no-shows and quiet mentors." },
   { key: "funnel", label: "Funnel", lede: "From first visit to approved work, site-wide and for each mentor." },
-  { key: "demand", label: "Student demand", lede: "What students search and filter for, and what they don't find." },
+  { key: "demand", label: "Student Demand", lede: "What students search and filter for, and what they don't find." },
   { key: "students", label: "Students", lede: "Top spenders, repeat orders and where students come from." },
-  { key: "log", label: "Activity log", lede: "Private log of visits, profile views, searches and signups. Only admins can see it." },
+  { key: "log", label: "Activity Log", lede: "Private log of visits, profile views, searches and signups. Only admins can see it." },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
 const PRESETS = [
-  { key: "7", label: "7 days", days: 7 },
-  { key: "30", label: "30 days", days: 30 },
-  { key: "90", label: "90 days", days: 90 },
-  { key: "365", label: "12 months", days: 365 },
-  { key: "ytd", label: "This year", days: 0 },
+  { key: "7", label: "7 Days", days: 7 },
+  { key: "30", label: "30 Days", days: 30 },
+  { key: "90", label: "90 Days", days: 90 },
+  { key: "365", label: "12 Months", days: 365 },
+  { key: "ytd", label: "This Year", days: 0 },
   { key: "custom", label: "Custom", days: 0 },
 ];
 
@@ -166,7 +166,7 @@ export default function InsightsPage() {
       {/* Section-specific filters */}
       {tab === "mentors" && (
         <div className="ins-filters">
-          <Select label="Medical school" value={filters.school || ""} onChange={(v) => setFilter("school", v)} options={opts.school || []} />
+          <Select label="Medical School" value={filters.school || ""} onChange={(v) => setFilter("school", v)} options={opts.school || []} />
           <Select label="MD / DO" value={filters.type || ""} onChange={(v) => setFilter("type", v)} options={opts.type || []} />
           <Select label="Stage" value={filters.stage || ""} onChange={(v) => setFilter("stage", v)} options={opts.stage || []} />
           <Select label="Service" value={filters.service || ""} onChange={(v) => setFilter("service", v)} options={opts.service || []} />
@@ -174,7 +174,7 @@ export default function InsightsPage() {
       )}
       {tab === "funnel" && (
         <div className="ins-filters">
-          <Select label="Funnel for one mentor" value={filters.mentor || ""} onChange={(v) => setFilter("mentor", v)} options={opts.mentor || []} empty="Pick a mentor" />
+          <Select label="Funnel for One Mentor" value={filters.mentor || ""} onChange={(v) => setFilter("mentor", v)} options={opts.mentor || []} empty="Pick a mentor" />
         </div>
       )}
       {tab === "log" && (
@@ -185,12 +185,12 @@ export default function InsightsPage() {
             onChange={(v) => setFilter("kind", v)}
             options={[
               { value: "VISIT", label: "Visits" },
-              { value: "PROFILE_VIEW", label: "Profile views" },
+              { value: "PROFILE_VIEW", label: "Profile Views" },
               { value: "SEARCH", label: "Searches" },
               { value: "SIGNUP", label: "Signups" },
             ]}
           />
-          <label className="field"><span className="field-label">Name, email or search words</span>
+          <label className="field"><span className="field-label">Name, Email or Search Words</span>
             <input className="input" type="search" value={filters.who || ""} onChange={(e) => setFilter("who", e.target.value)} placeholder="Filter the log" /></label>
         </div>
       )}

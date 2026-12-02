@@ -77,7 +77,7 @@ export default function AdminOutboxPage() {
   }, [isAdmin, load]);
 
   async function runNow() {
-    if (!(await confirm({ title: "Send every reminder that's due right now?", body: "Only reminders that are switched on are sent, and nobody gets the same reminder twice.", confirmLabel: "Send now" }))) return;
+    if (!(await confirm({ title: "Send every reminder that's due right now?", body: "Only reminders that are switched on are sent, and nobody gets the same reminder twice.", confirmLabel: "Send Now" }))) return;
     setRunning(true);
     setNotice(null);
     const res = await fetch("/api/admin/emails/outbox", { method: "POST" });
@@ -102,11 +102,11 @@ export default function AdminOutboxPage() {
 
       {notice && <div role="status" className={`alert ${notice.ok ? "alert-success" : "alert-danger"}`}>{notice.text}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
-      {!data && !error && <LoadingBlock lines={3} cards={2} title={false} label="Working out who's due…" />}
+      {!data && !error && <LoadingBlock lines={3} cards={2} title={false} label="Working Out Who's Due…" />}
 
       {data && data.canRun && (
         <div className="row-wrap">
-          <button type="button" className="btn" disabled={running} onClick={runNow}>{running ? "Sending…" : "Run now"}</button>
+          <button type="button" className="btn" disabled={running} onClick={runNow}>{running ? "Sending…" : "Run Now"}</button>
           <span className="text-muted">Sends what&apos;s due now, the same as the daily run (Owner only).</span>
         </div>
       )}
@@ -140,7 +140,7 @@ export default function AdminOutboxPage() {
 
       {data && (
         <section className="stack-sm">
-          <h2 className="block-title">Recently sent</h2>
+          <h2 className="block-title">Recently Sent</h2>
           <span className="text-muted">The last 50 reminders. Every email, with whether it was delivered, is in the <Link href="/admin/email-log">Sent log</Link>.</span>
           <div className="table-wrap">
             <table className="data-table">

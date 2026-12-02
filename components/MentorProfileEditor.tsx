@@ -106,9 +106,9 @@ export function ProfileStep({ id, num, title, help, status, open, onToggle, chil
             <span className="sr-only">Step {num}: </span>
             {title}
           </b>
-          {!open && <span className="small" style={{ color: done ? "var(--success-fg)" : "var(--muted)" }}>{done ? doneLabel || "Done" : status?.hint || "Not done"}</span>}
+          {!open && <span className="small" style={{ color: done ? "var(--success-fg)" : "var(--muted)" }}>{done ? doneLabel || "Done" : status?.hint || "Not Done"}</span>}
         </span>
-        {open && <span className={`badge ${done ? "badge-success" : "badge-warning"}`}>{done ? "Done" : "Not done"}</span>}
+        {open && <span className={`badge ${done ? "badge-success" : "badge-warning"}`}>{done ? "Done" : "Not Done"}</span>}
       </button>
       {open && (
         <div id={`${id}-body`} className="profile-step-body">
@@ -116,7 +116,7 @@ export function ProfileStep({ id, num, title, help, status, open, onToggle, chil
           {children}
           {onSave && (
             <div className="row-wrap">
-              <button type="button" className="btn btn-primary" disabled={saving} onClick={onSave}>{saving ? "Saving…" : nextLabel ? "Save and continue" : "Save changes"}</button>
+              <button type="button" className="btn btn-primary" disabled={saving} onClick={onSave}>{saving ? "Saving…" : nextLabel ? "Save and Continue" : "Save Changes"}</button>
               {nextLabel && <span className="text-muted small">Next: {nextLabel}</span>}
               {msg && <SaveStatus state={msg.ok ? "saved" : "error"} error={msg.text} />}
             </div>
@@ -278,7 +278,7 @@ export function MentorProfileEditor({
         )}
         {s.hasAdmissionsRoles === true && (
           <div className="stack-sm">
-            <span className="field-label">Your roles (at least one)</span>
+            <span className="field-label">Your Roles (at Least One)</span>
             {s.admissionsRoles.length === 0 && <span className="text-muted small">Add a committee, interviewer or screener role below.</span>}
             {s.admissionsRoles.map((r, i) => (
               <div key={i} className="row-wrap" style={{ alignItems: "flex-end", gap: 8, padding: 12, borderRadius: 12, background: "var(--tint-soft)" }}>
@@ -310,12 +310,12 @@ export function MentorProfileEditor({
               disabled={s.admissionsRoles.length >= R.rolesMax}
               onClick={() => set({ admissionsRoles: [...s.admissionsRoles, { ...NEW_ROLE }] })}
             >
-              + Add another role
+              + Add Another Role
             </button>
           </div>
         )}
         <div className="field" style={{ marginBottom: 0 }}>
-          <span className="field-label">Strongest stages (pick at least one)</span>
+          <span className="field-label">Strongest Stages (Pick at Least One)</span>
           <div className="seg" role="group" aria-label="Strongest stages">
             {STRONGEST_STAGES.map((o) => (
               <button type="button" key={o.value} className="seg-opt" aria-pressed={s.strongestStages.includes(o.value)} onClick={() => set({ strongestStages: toggle(s.strongestStages, o.value) })}>
@@ -326,11 +326,11 @@ export function MentorProfileEditor({
         </div>
         <div className="grid-2">
           <label className="field" style={{ marginBottom: 0 }}>
-            <span className="field-label">Years advising applicants (optional)</span>
+            <span className="field-label">Years Advising Applicants (Optional)</span>
             <input className="input" type="number" min={0} max={60} step={1} value={s.yearsAdvising} onChange={(e) => set({ yearsAdvising: e.target.value })} placeholder="3" />
           </label>
           <label className="field" style={{ marginBottom: 0 }}>
-            <span className="field-label">Applicants you&apos;ve helped, about (optional)</span>
+            <span className="field-label">Applicants You&apos;ve Helped, About (Optional)</span>
             <input className="input" type="number" min={0} step={1} value={s.applicantsSupported} onChange={(e) => set({ applicantsSupported: e.target.value })} placeholder="40" />
           </label>
         </div>
@@ -339,11 +339,11 @@ export function MentorProfileEditor({
 
       <ProfileStep {...sectionProps("clinical")} help="What you're drawn to clinically, and your research in 3 or 4 sentences: the questions, what you found, anything published or presented.">
         <label className="field" style={{ marginBottom: 0 }}>
-          <span className="field-label">Specialty interest</span>
+          <span className="field-label">Specialty Interest</span>
           <input className="input" maxLength={R.shortMax} value={s.specialtyInterest} onChange={(e) => set({ specialtyInterest: e.target.value })} placeholder="e.g. Pediatric cardiology" />
         </label>
         <label className="field" style={{ marginBottom: 0 }}>
-          <span className="field-label">Research interests and accomplishments</span>
+          <span className="field-label">Research Interests and Accomplishments</span>
           <textarea className="input" style={{ minHeight: 120 }} maxLength={R.textMax} value={s.researchSummary} onChange={(e) => set({ researchSummary: e.target.value })} />
           <Counter ok={researchWords >= R.researchMinWords}>{researchWords} / {R.researchMinWords} words minimum</Counter>
         </label>
@@ -359,7 +359,7 @@ export function MentorProfileEditor({
           ))}
         </div>
         <label className="field" style={{ marginBottom: 0, maxWidth: 420 }}>
-          <span className="field-label">Other (optional)</span>
+          <span className="field-label">Other (Optional)</span>
           <input className="input" maxLength={60} value={s.bestForOther} onChange={(e) => set({ bestForOther: e.target.value })} placeholder="e.g. Military applicants" />
         </label>
       </ProfileStep>
@@ -374,7 +374,7 @@ export function MentorProfileEditor({
             </div>
           ))}
           <div className="row-wrap">
-            <button type="button" className="btn btn-soft btn-sm" disabled={s.highlights.length >= R.highlightsMax} onClick={() => set({ highlights: [...s.highlights, ""] })}>+ Add a bullet</button>
+            <button type="button" className="btn btn-soft btn-sm" disabled={s.highlights.length >= R.highlightsMax} onClick={() => set({ highlights: [...s.highlights, ""] })}>+ Add a Bullet</button>
             <Counter ok={highlightCount >= R.highlightsMin && highlightCount <= R.highlightsMax}>{highlightCount} of {R.highlightsMin} to {R.highlightsMax} bullets</Counter>
           </div>
         </div>
@@ -414,14 +414,14 @@ export function MentorProfileEditor({
             </div>
           ))}
           <button type="button" className="btn btn-soft btn-sm" style={{ alignSelf: "flex-start" }} disabled={s.languages.length >= R.languagesMax} onClick={() => set({ languages: [...s.languages, { name: "", level: "FLUENT", canAdvise: true }] })}>
-            + Add a language
+            + Add a Language
           </button>
         </div>
       </ProfileStep>
 
       <ProfileStep {...sectionProps("fun-fact")} help="One or two sentences that make you human: a hobby, a hidden talent, the strangest job you've had.">
         <label className="field" style={{ marginBottom: 0 }}>
-          <span className="field-label">Fun fact</span>
+          <span className="field-label">Fun Fact</span>
           <textarea className="input" style={{ minHeight: 80 }} maxLength={R.funFactMax} value={s.funFact} onChange={(e) => set({ funFact: e.target.value })} />
           <span className="field-help">{s.funFact.length} / {R.funFactMax} characters</span>
         </label>
@@ -448,7 +448,7 @@ export function MentorProfileEditor({
             </div>
           ))}
           <button type="button" className="btn btn-soft btn-sm" style={{ alignSelf: "flex-start" }} disabled={s.clientSchools.length >= CLIENT_SCHOOLS_MAX} onClick={() => set({ clientSchools: [...s.clientSchools, ""] })}>
-            + Add a school
+            + Add a School
           </button>
         </div>
       </ProfileStep>

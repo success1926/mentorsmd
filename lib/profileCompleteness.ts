@@ -145,18 +145,18 @@ export function profileSections(u: ProfileFields): ProfileSection[] {
   ].filter(Boolean) as string[];
 
   return [
-    { key: "basics", label: "Photo & basics", done: basicsMissing.length === 0, hint: basicsMissing.length ? `Add your ${basicsMissing.join(", ")}` : "", href: `${PROFILE_PAGE}#basics` },
+    { key: "basics", label: "Photo & Basics", done: basicsMissing.length === 0, hint: basicsMissing.length ? `Add your ${basicsMissing.join(", ")}` : "", href: `${PROFILE_PAGE}#basics` },
     { key: "bio", label: "Bio", done: bioWords >= R.bioMinWords, hint: `${bioWords} of ${R.bioMinWords} words`, href: `${PROFILE_PAGE}#bio` },
-    { key: "admissions", label: "Admissions experience", done: admissionsMissing.length === 0, hint: admissionsMissing.join(" · "), href: `${PROFILE_PAGE}#admissions` },
-    { key: "clinical", label: "Clinical & research", done: clinicalMissing.length === 0, hint: clinicalMissing.length ? `Add ${clinicalMissing.join(", ")}` : "", href: `${PROFILE_PAGE}#clinical` },
-    { key: "bestFor", label: "Who you're best for", done: bestFor.length > 0, hint: "Pick at least one", href: `${PROFILE_PAGE}#best-for` },
-    { key: "highlights", label: "Credentials & highlights", done: highlights.length >= R.highlightsMin && highlights.length <= R.highlightsMax, hint: `${highlights.length} of ${R.highlightsMin} to ${R.highlightsMax} bullets`, href: `${PROFILE_PAGE}#highlights` },
-    { key: "knownFor", label: "Known for", done: knownFor.length === R.knownForCount, hint: `${knownFor.length} of ${R.knownForCount} bullets`, href: `${PROFILE_PAGE}#known-for` },
+    { key: "admissions", label: "Admissions Experience", done: admissionsMissing.length === 0, hint: admissionsMissing.join(" · "), href: `${PROFILE_PAGE}#admissions` },
+    { key: "clinical", label: "Clinical & Research", done: clinicalMissing.length === 0, hint: clinicalMissing.length ? `Add ${clinicalMissing.join(", ")}` : "", href: `${PROFILE_PAGE}#clinical` },
+    { key: "bestFor", label: "Who You're Best For", done: bestFor.length > 0, hint: "Pick at least one", href: `${PROFILE_PAGE}#best-for` },
+    { key: "highlights", label: "Credentials & Highlights", done: highlights.length >= R.highlightsMin && highlights.length <= R.highlightsMax, hint: `${highlights.length} of ${R.highlightsMin} to ${R.highlightsMax} bullets`, href: `${PROFILE_PAGE}#highlights` },
+    { key: "knownFor", label: "Known For", done: knownFor.length === R.knownForCount, hint: `${knownFor.length} of ${R.knownForCount} bullets`, href: `${PROFILE_PAGE}#known-for` },
     { key: "languages", label: "Languages", done: langs.length > 0, hint: "Add at least one language", href: `${PROFILE_PAGE}#languages` },
-    { key: "funFact", label: "Fun fact", done: filled(u.funFact), hint: "Add one or two sentences", href: `${PROFILE_PAGE}#fun-fact` },
-    { key: "rate", label: "Hourly rate", done: (u.hourlyRateCents ?? 0) >= RATE_MIN_CENTS, hint: "Set your hourly rate (at least $50)", href: "/dashboard/packages#rate" },
+    { key: "funFact", label: "Fun Fact", done: filled(u.funFact), hint: "Add one or two sentences", href: `${PROFILE_PAGE}#fun-fact` },
+    { key: "rate", label: "Hourly Rate", done: (u.hourlyRateCents ?? 0) >= RATE_MIN_CENTS, hint: "Set your hourly rate (at least $50)", href: "/dashboard/packages#rate" },
     ...(u.gigs !== undefined
-      ? [{ key: "offers", label: "Hourly & packages", done: !offersMissing(u.gigs), hint: offersMissing(u.gigs), href: "/dashboard/packages#packages" }]
+      ? [{ key: "offers", label: "Hourly & Packages", done: !offersMissing(u.gigs), hint: offersMissing(u.gigs), href: "/dashboard/packages#packages" }]
       : []),
   ];
 }

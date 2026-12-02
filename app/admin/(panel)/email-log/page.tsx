@@ -70,13 +70,13 @@ export default function AdminEmailLogPage() {
         }}
       >
         <div className="field">
-          <label className="field-label" htmlFor="log-q">Email address</label>
+          <label className="field-label" htmlFor="log-q">Email Address</label>
           <input id="log-q" className="input" type="search" placeholder="Search by email" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="log-key">Email</label>
           <select id="log-key" className="input" value={key} onChange={(e) => { setKey(e.target.value); setPage(1); }}>
-            <option value="">All emails</option>
+            <option value="">All Emails</option>
             {GROUP_ORDER.map((g) => (
               <optgroup key={g} label={GROUP_LABELS[g]}>
                 {EMAIL_LIST.filter((d) => d.group === g).map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
@@ -87,7 +87,7 @@ export default function AdminEmailLogPage() {
         <div className="field">
           <label className="field-label" htmlFor="log-status">Status</label>
           <select id="log-status" className="input" value={state} onChange={(e) => { setState(e.target.value); setPage(1); }}>
-            <option value="">Sent and failed</option>
+            <option value="">Sent and Failed</option>
             <option value="SENT">Sent</option>
             <option value="FAILED">Failed</option>
           </select>

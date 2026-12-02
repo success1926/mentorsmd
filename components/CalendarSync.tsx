@@ -41,7 +41,7 @@ export function CalendarSync({ showTitle = true }: { isMentor?: boolean; showTit
   }, []);
 
   async function calendarFeed(method: "POST" | "DELETE") {
-    if (method === "POST" && feedUrl && !(await confirm({ title: "Reset your calendar link?", body: "The old link stops working and you'll need to add the new one to your calendar.", confirmLabel: "Reset link" }))) return;
+    if (method === "POST" && feedUrl && !(await confirm({ title: "Reset Your Calendar Link?", body: "The old link stops working and you'll need to add the new one to your calendar.", confirmLabel: "Reset Link" }))) return;
     const res = await fetch("/api/profile/calendar", { method });
     const d = await res.json().catch(() => ({}));
     if (res.ok) setFeedUrl(d.feedUrl);
@@ -63,14 +63,14 @@ export function CalendarSync({ showTitle = true }: { isMentor?: boolean; showTit
             <a className="btn btn-sm" target="_blank" rel="noopener noreferrer" href={`https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feedUrl)}&name=MentorsMD`}>Add to Outlook</a>
             <a className="btn btn-sm" href={webcal}>Add to Apple Calendar</a>
           </div>
-          <CopyField label="Or copy the calendar link" value={feedUrl} />
+          <CopyField label="Or Copy the Calendar Link" value={feedUrl} />
           <div className="row-wrap">
-            <button className="btn btn-ghost btn-sm" onClick={() => calendarFeed("POST")}>Reset link</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => calendarFeed("POST")}>Reset Link</button>
             <button className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} onClick={() => calendarFeed("DELETE")}>Disconnect</button>
           </div>
         </>
       ) : (
-        <button className="btn btn-primary btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => calendarFeed("POST")}>Connect my calendar</button>
+        <button className="btn btn-primary btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => calendarFeed("POST")}>Connect My Calendar</button>
       )}
     </div>
   );

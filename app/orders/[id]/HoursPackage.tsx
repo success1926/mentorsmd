@@ -119,7 +119,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
   const takenSlot = order.kind === "PAY_PER_CALL" && order.requestedCallStart && !(order.callBookings || []).some((b: any) => b.status === "BOOKED");
 
   async function markComplete() {
-    const ok = await confirm({ title: `Mark ${title} complete?`, body: `${first(order.buyer?.name) || "The student"} then has 48 hours to approve it or ask for one last call or revision.`, confirmLabel: "Mark complete" });
+    const ok = await confirm({ title: `Mark ${title} Complete?`, body: `${first(order.buyer?.name) || "The student"} then has 48 hours to approve it or ask for one last call or revision.`, confirmLabel: "Mark Complete" });
     if (!ok) return;
     setBusy(true);
     setError("");
@@ -141,7 +141,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
     <div className="page-mid">
       {dialog}
       <PageHeader
-        back={isSeller ? { href: "/dashboard/students", label: "Students & packages" } : isAdmin && !isBuyer ? { href: "/admin/orders", label: "Orders & payouts" } : { href: "/orders", label: "My packages" }}
+        back={isSeller ? { href: "/dashboard/students", label: "Students & Packages" } : isAdmin && !isBuyer ? { href: "/admin/orders", label: "Orders & Payouts" } : { href: "/orders", label: "My Packages" }}
         eyebrow={`${KIND_LABEL[order.kind] || "Package"} · with ${isSeller ? order.buyer?.name : order.seller?.name}`}
         title={title}
         lede={
@@ -150,7 +150,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
             {isSeller && <MinorBadge person={order.buyer} />}
           </span>
         }
-        actions={canBook ? <button className="btn btn-primary" onClick={() => setBooking(true)}>Book a call</button> : undefined}
+        actions={canBook ? <button className="btn btn-primary" onClick={() => setBooking(true)}>Book a Call</button> : undefined}
       />
 
       <div className="order-grid">
@@ -174,7 +174,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
           {takenSlot && isBuyer && (
             <div className="alert alert-warning row-wrap" style={{ justifyContent: "space-between" }}>
               <span>Your call is paid for, but the time you picked ({fmtWhen(order.requestedCallStart)}) was taken while you were paying. Please pick another time.</span>
-              <button className="btn btn-sm" onClick={() => setBooking(true)}>Pick a new time</button>
+              <button className="btn btn-sm" onClick={() => setBooking(true)}>Pick a New Time</button>
             </div>
           )}
 
@@ -201,14 +201,14 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
             <HoursMeter order={order} />
             {isBuyer && phase === "WORKING" && (
               <div className="row-wrap">
-                <button className="btn btn-primary btn-sm" disabled={h.left < 30} onClick={() => setBooking(true)}>Book a call from your hours</button>
+                <button className="btn btn-primary btn-sm" disabled={h.left < 30} onClick={() => setBooking(true)}>Book a Call from Your Hours</button>
                 <span className="text-muted small">{h.left >= 30 ? "30 or 60 minutes, on your mentor's calendar. No payment needed." : "No hours left for a call."}</span>
               </div>
             )}
             {isBuyer && (phase === "WORKING" || phase === "AWAITING_STUDENT") && (
               <div className={`alert ${h.left <= LOW_HOURS_MINUTES ? "alert-warning" : "alert-blue"} row-wrap`} style={{ justifyContent: "space-between" }}>
                 <span>{h.left <= LOW_HOURS_MINUTES ? `Running low? You have ${shortHours(h.left)} left.` : "Need more time? Add hours at the same rate."}</span>
-                <button className="btn btn-sm" onClick={() => setAdding(true)}>Add hours</button>
+                <button className="btn btn-sm" onClick={() => setAdding(true)}>Add Hours</button>
               </div>
             )}
             {isSeller && showLowHours(order) && (
@@ -218,7 +218,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
             )}
             {isSeller && phase === "WORKING" && (
               <div className="row-wrap">
-                <button className="btn btn-sm" onClick={() => setSuggesting(true)}>Suggest more hours</button>
+                <button className="btn btn-sm" onClick={() => setSuggesting(true)}>Suggest More Hours</button>
                 <span className="text-muted small">If the work will take longer than the hours left. {first(order.buyer?.name) || "The student"} gets a message and a one-click Add hours button.</span>
               </div>
             )}
@@ -257,7 +257,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
           {/* Dispute thread */}
           {order.disputed && (
             <div className="card stack dispute-card">
-              <b className="card-title">Dispute: conversation with the MentorsMD team</b>
+              <b className="card-title">Dispute: Conversation with the MentorsMD Team</b>
               <span className="text-secondary">An admin reviews it and decides. Reply here if they ask for more details.</span>
               <div className="msg-thread ph-no-capture">
                 {disputeMessages.length === 0 && <LoadingBlock title={false} lines={2} />}
@@ -284,14 +284,14 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
           )}
 
           {/* Hours log */}
-          <Collapsible title="Hours log" count={(order.hourEntries || []).length}>
+          <Collapsible title="Hours Log" count={(order.hourEntries || []).length}>
             <HoursLog entries={order.hourEntries} />
           </Collapsible>
 
           {/* Review */}
           {isBuyer && phase === "APPROVED" && !order.review && (
             <div className="card stack">
-              <b className="card-title">Leave a review for {first(order.seller?.name)}</b>
+              <b className="card-title">Leave a Review for {first(order.seller?.name)}</b>
               <div className="row" style={{ gap: 4 }} role="radiogroup" aria-label="Rating">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button key={n} role="radio" aria-checked={reviewRating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setReviewRating(n)}
@@ -299,7 +299,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
                 ))}
               </div>
               <textarea className="input" style={{ marginBottom: 0 }} placeholder="What was it like working together? (optional)" value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
-              <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={!reviewRating || busy} onClick={review}>Submit review</button>
+              <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={!reviewRating || busy} onClick={review}>Submit Review</button>
             </div>
           )}
         </div>
@@ -325,7 +325,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
               <div className="between"><span className="text-secondary">Started</span><span>{fmtDay(order.paidAt || order.createdAt)}</span></div>
             </div>
             {order.packageDescription && (
-              <Collapsible title="What's included" variant="inline">
+              <Collapsible title="What's Included" variant="inline">
                 <p className="small text-secondary" style={{ whiteSpace: "pre-wrap" }}>{order.packageDescription}</p>
               </Collapsible>
             )}
@@ -375,7 +375,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
           {isSeller && (
             <div className="stack-sm">
               <button className="btn btn-ghost btn-sm" style={{ color: "var(--muted)", alignSelf: "flex-start" }} onClick={() => setReporting(true)}>
-                Report a problem with {first(order.buyer?.name) || "this student"}
+                Report a Problem with {first(order.buyer?.name) || "This Student"}
               </button>
               <span className="text-muted small">Asked to do something you&apos;re not comfortable with? Tell us privately. You can also block them, which stops messages and calls (you can cancel booked calls any time) until we&apos;ve looked into it.</span>
             </div>
@@ -383,7 +383,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
 
           {isSeller && phase === "WORKING" && (
             <div className="card stack-sm">
-              <button className="btn btn-primary btn-block" disabled={!!blocker || busy} onClick={markComplete}>Mark work complete</button>
+              <button className="btn btn-primary btn-block" disabled={!!blocker || busy} onClick={markComplete}>Mark Work Complete</button>
               <span className="text-muted small">{blocker || "When you're done (any time). The student then has 48 hours to approve, or to ask for one last call or revision."}</span>
             </div>
           )}

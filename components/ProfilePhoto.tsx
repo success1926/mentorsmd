@@ -97,7 +97,7 @@ export function ProfilePhoto({
         <div className="row-wrap">
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }} onChange={(e) => choose(e.target.files?.[0])} />
           <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => fileRef.current?.click()}>
-            {busy ? "Uploading…" : photoUrl ? "Change photo" : "Upload photo"}
+            {busy ? "Uploading…" : photoUrl ? "Change Photo" : "Upload Photo"}
           </button>
           {photoUrl && <button type="button" className="btn btn-sm" disabled={busy} onClick={removePhoto}>Remove</button>}
         </div>

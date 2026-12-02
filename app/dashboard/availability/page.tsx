@@ -54,27 +54,27 @@ export default function AvailabilityPage() {
     }
   }, [!!profile]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your account</Link></div></div>;
+  if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your Account</Link></div></div>;
   if (!profile && error) return <div className="page-mid"><Alert tone="danger">{error}</Alert></div>;
   if (!profile) return <div className="page-mid"><LoadingBlock lines={3} cards={3} /></div>;
   const past = calls?.past || [];
 
   return (
     <div className="page-mid stack-lg" style={{ gap: 24 }}>
-      <PageHeader title="Calendar &amp; availability" lede="When students can book calls, and the dates you're busy. Everything about time lives here." />
+      <PageHeader title="Calendar &amp; Availability" lede="When students can book calls, and the dates you're busy. Everything about time lives here." />
 
       <CallHoursCard key={JSON.stringify([profile.weeklyHours, profile.timeZone, profile.daysOff])} profile={profile} onSaved={loadProfile} />
 
       <section className="mentor-box">
         <div className="mentor-box-head">
-          <h2>Upcoming calls</h2>
+          <h2>Upcoming Calls</h2>
           <span className="text-muted small">Next 14 days</span>
         </div>
         <UpcomingCalls calls={calls ? calls.upcoming : null} empty="No calls in the next 14 days." />
       </section>
 
       {past.length > 0 && (
-        <Collapsible id="past-calls" title="Past calls" count={past.length} bodyClassName="past-calls">
+        <Collapsible id="past-calls" title="Past Calls" count={past.length} bodyClassName="past-calls">
           {past.map((c: any) => (
             <Link key={c.id} href={c.orderId ? `/orders/${c.orderId}` : `/calls/${c.id}`} className="list-row">
               <span className="grow stack-sm" style={{ gap: 0 }}>
@@ -90,7 +90,7 @@ export default function AvailabilityPage() {
 
       <SettingsSection
         id="calendar"
-        title="Connected calendars"
+        title="Connected Calendars"
         description="Block times you're busy in your own calendar, and add your MentorsMD calls to it."
       >
         <ExternalCalendarCard profile={profile} onChanged={loadProfile} />

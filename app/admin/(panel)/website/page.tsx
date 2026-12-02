@@ -50,7 +50,7 @@ export default function AdminWebsitePage() {
               </span>
             </span>
             <span className="row" style={{ gap: 10 }}>
-              {p.hasDraft ? <span className="badge badge-pink">Unpublished changes</span> : <span className="badge">Up to date</span>}
+              {p.hasDraft ? <span className="badge badge-pink">Unpublished Changes</span> : <span className="badge">Up to Date</span>}
               <span aria-hidden="true">→</span>
             </span>
           </Link>

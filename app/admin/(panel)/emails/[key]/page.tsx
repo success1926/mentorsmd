@@ -23,7 +23,7 @@ function ReminderSettings({ def, schedule, onSaved }: { def: EmailDef; schedule:
   const dirty = enabled !== schedule.enabled || timing.trim() !== schedule.timing;
 
   async function save() {
-    if (enabled && !schedule.enabled && !(await confirm({ title: `Turn on "${def.name}"?`, body: "It starts going out with the next daily run.", confirmLabel: "Turn on" }))) return;
+    if (enabled && !schedule.enabled && !(await confirm({ title: `Turn on "${def.name}"?`, body: "It starts going out with the next daily run.", confirmLabel: "Turn On" }))) return;
     setBusy(true);
     setNotice(null);
     const res = await fetch(`/api/admin/emails/${def.key}/schedule`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled, timing }) });
@@ -57,8 +57,8 @@ function ReminderSettings({ def, schedule, onSaved }: { def: EmailDef; schedule:
       </div>
       {notice && <div role="status" className={`alert ${notice.ok ? "alert-success" : "alert-danger"}`}>{notice.text}</div>}
       <div className="row-wrap">
-        <button type="button" className="btn btn-primary" disabled={busy || !!parsed.error || !dirty} onClick={save}>{busy ? "Saving…" : "Save timing"}</button>
-        <Link href="/admin/outbox" className="btn btn-ghost">See who&apos;s due</Link>
+        <button type="button" className="btn btn-primary" disabled={busy || !!parsed.error || !dirty} onClick={save}>{busy ? "Saving…" : "Save Timing"}</button>
+        <Link href="/admin/outbox" className="btn btn-ghost">See Who&apos;s Due</Link>
         {schedule.updatedAt && <span className="text-muted">Changed {fmtDateTime(schedule.updatedAt)}{schedule.updatedBy ? ` by ${schedule.updatedBy}` : ""}</span>}
       </div>
     </div>
@@ -149,7 +149,7 @@ export default function EditEmailPage({ params }: { params: { key: string } }) {
   }
 
   async function reset() {
-    if (!(await confirm({ title: "Go back to the standard wording for this email?", body: "Your edited version will be deleted.", confirmLabel: "Use standard wording", danger: true }))) return;
+    if (!(await confirm({ title: "Go back to the standard wording for this email?", body: "Your edited version will be deleted.", confirmLabel: "Use Standard Wording", danger: true }))) return;
     setBusy("reset");
     setNotice(null);
     const res = await fetch(`/api/admin/emails/${def!.key}`, { method: "DELETE" });
@@ -179,8 +179,8 @@ export default function EditEmailPage({ params }: { params: { key: string } }) {
         <PageHeader back={{ href: "/admin/emails", label: "Emails" }} title={def.name} lede={def.description} />
         <div className="row-wrap">
           <span className="badge">To: {GROUP_LABELS[def.group]}</span>
-          {saved ? <span className="badge badge-brand">Edited {fmtDateTime(saved.updatedAt)}{saved.updatedBy ? ` by ${saved.updatedBy}` : ""}</span> : <span className="badge">Standard wording</span>}
-          {dirty && <span className="badge badge-warning">Unsaved changes</span>}
+          {saved ? <span className="badge badge-brand">Edited {fmtDateTime(saved.updatedAt)}{saved.updatedBy ? ` By ${saved.updatedBy}` : ""}</span> : <span className="badge">Standard Wording</span>}
+          {dirty && <span className="badge badge-warning">Unsaved Changes</span>}
         </div>
       </div>
 
@@ -228,9 +228,9 @@ export default function EditEmailPage({ params }: { params: { key: string } }) {
 
           <div className="row-wrap">
             <button className="btn btn-primary" disabled={!!busy || errors.length > 0 || !dirty} onClick={save}>{busy === "save" ? "Saving…" : "Save"}</button>
-            <button className="btn" disabled={!!busy || errors.length > 0} onClick={sendTest}>{busy === "test" ? "Sending…" : "Send test to me"}</button>
-            {saved && <button className="btn btn-ghost" disabled={!!busy} onClick={reset}>{busy === "reset" ? "Resetting…" : "Reset to standard wording"}</button>}
-            {dirty && <button className="btn btn-ghost" disabled={!!busy} onClick={() => { setSubject(current!.subject); setBody(current!.body); }}>Undo changes</button>}
+            <button className="btn" disabled={!!busy || errors.length > 0} onClick={sendTest}>{busy === "test" ? "Sending…" : "Send Test to Me"}</button>
+            {saved && <button className="btn btn-ghost" disabled={!!busy} onClick={reset}>{busy === "reset" ? "Resetting…" : "Reset to Standard Wording"}</button>}
+            {dirty && <button className="btn btn-ghost" disabled={!!busy} onClick={() => { setSubject(current!.subject); setBody(current!.body); }}>Undo Changes</button>}
           </div>
           <span className="text-muted">The test goes only to your own email address, with sample data. Save is what changes real emails.</span>
 

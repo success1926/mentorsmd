@@ -26,7 +26,7 @@ export function StudentShell({ showReviews = false, children }: { showReviews?: 
   return (
     <AreaShell
       id="student"
-      label="Student area"
+      label="Student Area"
       area="Student"
       role="Student Account"
       siteLinks={[
@@ -43,9 +43,9 @@ export function StudentShell({ showReviews = false, children }: { showReviews?: 
       nav={STUDENT_NAV}
       isActive={isStudentNavActive}
       badge={(n) => {
-        if (n.key === "packages" && student && student.activePackages > 0) return <CountBadge n={student.activePackages} label="active" />;
+        if (n.key === "packages" && student && student.activePackages > 0) return <CountBadge n={student.activePackages} label="Active" />;
         if (n.key === "messages" && data && data.unread > 0) return <UnreadBadge n={data.unread} />;
-        if (n.key === "calendar" && student && student.upcomingCalls > 0) return <CountBadge n={student.upcomingCalls} label="upcoming" />;
+        if (n.key === "calendar" && student && student.upcomingCalls > 0) return <CountBadge n={student.upcomingCalls} label="Upcoming" />;
         if (n.key === "credit" && student && student.creditCents > 0) return <span className="mentor-nav-pill ok">{money(student.creditCents)}</span>;
         if (n.key === "profile" && student && !student.profileFilled) return <span className="mentor-nav-pill">Add</span>;
         if (n.key === "mentors") {

@@ -53,12 +53,12 @@ export function MyPackages() {
   return (
     <div className="page">
       <PageHeader
-        title="My packages"
+        title="My Packages"
         lede="Everything you've bought, with hours, calls, messages and files."
         actions={
           <>
-            {credit > 0 && <Link href="/credit" className="badge badge-brand" title="Applied automatically at checkout, with any mentor. Never expires.">MentorsMD credit: {money(credit)}</Link>}
-            <Link href="/mentors" className="btn btn-primary">Find a mentor</Link>
+            {credit > 0 && <Link href="/credit" className="badge badge-brand" title="Applied automatically at checkout, with any mentor. Never expires.">MentorsMD Credit: {money(credit)}</Link>}
+            <Link href="/mentors" className="btn btn-primary">Find a Mentor</Link>
           </>
         }
       />
@@ -66,7 +66,7 @@ export function MyPackages() {
       {packages === null ? (
         <LoadingBlock title={false} lines={2} cards={3} />
       ) : packages.length === 0 ? (
-        <EmptyState title="No packages yet" action={<Link href="/mentors" className="btn btn-primary">Browse mentors</Link>}>
+        <EmptyState title="No Packages Yet" action={<Link href="/mentors" className="btn btn-primary">Browse Mentors</Link>}>
           Message a mentor or book a free 15-minute intro call, then buy hours or a package from their profile.
         </EmptyState>
       ) : (

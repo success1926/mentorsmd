@@ -65,7 +65,7 @@ function StudentHome({ data, reload }: { data: StudentData; reload: () => void }
       <PageHeader
         title="Writing Room"
         lede="Write your essays here and share each one with the mentors you've booked. They highlight and comment; you do the editing. Time they spend reviewing comes out of your hours with them."
-        actions={<button className="btn btn-primary" onClick={() => setCreating(true)}>+ New document</button>}
+        actions={<button className="btn btn-primary" onClick={() => setCreating(true)}>+ New Document</button>}
       />
       <div className="wr-home">
         <nav className="wr-folders" aria-label="Folders">
@@ -75,13 +75,13 @@ function StudentHome({ data, reload }: { data: StudentData; reload: () => void }
             fbtn(f.key, f.label, n((d) => d.folder === f.key)),
             ...(f.key === "SECONDARIES" ? schools.map((s) => fbtn(`school:${s}`, s, n((d) => d.folder === "SECONDARIES" && d.school === s), true)) : []),
           ])}
-          {data.mentors.length > 0 && <h4>Shared with</h4>}
+          {data.mentors.length > 0 && <h4>Shared With</h4>}
           {data.mentors.map((m) => fbtn(`@${m.id}`, <><PersonAvatar person={m} size={20} fontSize={9} /> {m.name.split(" ")[0]}</>, n((d) => d.shares.some((s) => s.mentorId === m.id))))}
         </nav>
 
         <div style={{ minWidth: 0 }}>
           {data.docs.length === 0 ? (
-            <EmptyState title="Start your first document" action={<button className="btn btn-primary" onClick={() => setCreating(true)}>+ New document</button>}>
+            <EmptyState title="Start Your First Document" action={<button className="btn btn-primary" onClick={() => setCreating(true)}>+ New Document</button>}>
               Your personal statement, activities, secondaries or notes. Paste from Word or Google Docs, or start typing.
             </EmptyState>
           ) : (
@@ -109,7 +109,7 @@ function StudentHome({ data, reload }: { data: StudentData; reload: () => void }
             <div className="card stack-sm" style={{ padding: 16 }}>
               <b>No mentors to share with yet</b>
               <span className="small text-muted">Once you book hours with a mentor, you can share documents with them here.</span>
-              <Link href="/mentors" className="btn btn-sm">Find a mentor</Link>
+              <Link href="/mentors" className="btn btn-sm">Find a Mentor</Link>
             </div>
           )}
           {data.mentors.map((m) => (
@@ -171,7 +171,7 @@ function NewDocModal({ onClose }: { onClose: () => void; canShare: boolean }) {
     const r = await fetch("/api/writing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: kind === "SECONDARY" && school && !title ? `${school} essay` : title, kind, school, limitCount: limit ? Number(limit) : null, limitUnit: unit }),
+      body: JSON.stringify({ title: kind === "SECONDARY" && school && !title ? `${school} Essay` : title, kind, school, limitCount: limit ? Number(limit) : null, limitUnit: unit }),
     });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
@@ -181,7 +181,7 @@ function NewDocModal({ onClose }: { onClose: () => void; canShare: boolean }) {
   return (
     <Modal open onClose={onClose} label="New document">
       <div className="stack-sm">
-        <h2 className="modal-title">New document</h2>
+        <h2 className="modal-title">New Document</h2>
         <label className="small" htmlFor="nd-kind"><b>What is it?</b></label>
         <select id="nd-kind" className="input" value={kind} onChange={(e) => pickKind(e.target.value)}>
           {WRITING_KINDS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
@@ -192,7 +192,7 @@ function NewDocModal({ onClose }: { onClose: () => void; canShare: boolean }) {
         <label className="small" htmlFor="nd-limit"><b>Limit</b> <span className="text-muted">(optional; the count turns red when you go over)</span></label>
         <div className="row" style={{ gap: 8 }}>
           <input id="nd-limit" className="input" inputMode="numeric" style={{ maxWidth: 140 }} value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ""))} />
-          <select className="input" aria-label="Limit unit" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="CHARS">characters</option><option value="WORDS">words</option></select>
+          <select className="input" aria-label="Limit unit" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="CHARS">Characters</option><option value="WORDS">Words</option></select>
         </div>
         {error && <Alert tone="danger">{error}</Alert>}
         <div className="row" style={{ justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
@@ -210,13 +210,13 @@ function MentorHome({ data }: { data: MentorData }) {
   const list = tab === "asked" ? asked : data.docs;
   return (
     <div className="stack-lg" style={{ gap: 20 }}>
-      <PageHeader title="Student writing" lede="Documents your students shared with you. Highlight words to comment; you can't edit their writing. Log your time when you send it back, and it comes out of the student's hours." />
+      <PageHeader title="Student Writing" lede="Documents your students shared with you. Highlight words to comment; you can't edit their writing. Log your time when you send it back, and it comes out of the student's hours." />
       <div className="wr-tabs" role="group" aria-label="Show">
-        <button className="wr-tab" aria-pressed={tab === "asked"} onClick={() => setTab("asked")}>Asked to review ({asked.length})</button>
-        <button className="wr-tab" aria-pressed={tab === "all"} onClick={() => setTab("all")}>All shared with me ({data.docs.length})</button>
+        <button className="wr-tab" aria-pressed={tab === "asked"} onClick={() => setTab("asked")}>Asked to Review ({asked.length})</button>
+        <button className="wr-tab" aria-pressed={tab === "all"} onClick={() => setTab("all")}>All Shared with Me ({data.docs.length})</button>
       </div>
       {list.length === 0 ? (
-        <EmptyState title={tab === "asked" ? "No one is waiting on you" : "Nothing shared with you yet"}>
+        <EmptyState title={tab === "asked" ? "No One Is Waiting on You" : "Nothing Shared with You Yet"}>
           {tab === "asked" ? "When a student asks you to review something, it shows up here and you get an email." : "Students with an active package can share their essays with you from their Writing Room."}
         </EmptyState>
       ) : (

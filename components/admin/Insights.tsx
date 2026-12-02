@@ -60,7 +60,7 @@ export function StatCards({ cards, csvHref }: { cards: CardData[]; csvHref?: str
       </div>
       {csvHref && (
         <div>
-          <CsvLink href={csvHref} label="Download these numbers (CSV)" />
+          <CsvLink href={csvHref} label="Download These Numbers (CSV)" />
         </div>
       )}
     </div>

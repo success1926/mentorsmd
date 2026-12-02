@@ -3,20 +3,20 @@
 // The server side (who can see what, saving, emails) is lib/writing.ts.
 
 export const WRITING_KINDS = [
-  { key: "PERSONAL_STATEMENT", label: "Personal statement", folder: "PRIMARY", limit: 5300, unit: "CHARS" },
-  { key: "ACTIVITY", label: "Work and activities entry", folder: "PRIMARY", limit: 700, unit: "CHARS" },
-  { key: "SECONDARY", label: "Secondary essay", folder: "SECONDARIES", limit: null, unit: "WORDS" },
-  { key: "INTERVIEW", label: "Interview practice", folder: "INTERVIEWS", limit: null, unit: null },
+  { key: "PERSONAL_STATEMENT", label: "Personal Statement", folder: "PRIMARY", limit: 5300, unit: "CHARS" },
+  { key: "ACTIVITY", label: "Work and Activities Entry", folder: "PRIMARY", limit: 700, unit: "CHARS" },
+  { key: "SECONDARY", label: "Secondary Essay", folder: "SECONDARIES", limit: null, unit: "WORDS" },
+  { key: "INTERVIEW", label: "Interview Practice", folder: "INTERVIEWS", limit: null, unit: null },
   { key: "NOTES", label: "Notes", folder: "NOTES", limit: null, unit: null },
-  { key: "OTHER", label: "Other writing", folder: "OTHER", limit: null, unit: null },
+  { key: "OTHER", label: "Other Writing", folder: "OTHER", limit: null, unit: null },
 ] as const;
 export type WritingKind = (typeof WRITING_KINDS)[number]["key"];
 
 export const WRITING_FOLDERS = [
-  { key: "PRIMARY", label: "Primary application" },
+  { key: "PRIMARY", label: "Primary Application" },
   { key: "SECONDARIES", label: "Secondaries" },
   { key: "INTERVIEWS", label: "Interviews" },
-  { key: "NOTES", label: "My notes" },
+  { key: "NOTES", label: "My Notes" },
   { key: "OTHER", label: "Other" },
 ] as const;
 export type WritingFolder = (typeof WRITING_FOLDERS)[number]["key"];

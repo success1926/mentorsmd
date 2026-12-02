@@ -11,7 +11,7 @@ export const LEAD_KIND_LABEL: Record<LeadKind, string> = {
 // Status for contact messages and waitlist signups.
 export const LEAD_STATUSES = [
   { value: "NEW", label: "New" },
-  { value: "IN_PROGRESS", label: "In progress" },
+  { value: "IN_PROGRESS", label: "In Progress" },
   { value: "DONE", label: "Done" },
 ] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number]["value"];
@@ -30,8 +30,8 @@ export const APPLICATION_STATUS_LABEL: Record<string, string> = { PENDING: "Pend
 
 // Contact form
 export const CONTACT_TOPICS = [
-  { value: "STUDENT", label: "Student question", formLabel: "I'm a student" },
-  { value: "MENTOR", label: "Mentor question", formLabel: "I'm a mentor or want to be one" },
+  { value: "STUDENT", label: "Student Question", formLabel: "I'm a student" },
+  { value: "MENTOR", label: "Mentor Question", formLabel: "I'm a mentor or want to be one" },
   { value: "PARENT", label: "Parent", formLabel: "I'm a parent or guardian" },
   { value: "PRESS", label: "Press", formLabel: "Press" },
   { value: "OTHER", label: "Other", formLabel: "Something else" },

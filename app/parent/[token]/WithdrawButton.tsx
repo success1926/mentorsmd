@@ -11,7 +11,7 @@ export function WithdrawButton({ token, name }: { token: string; name: string })
   const { confirm, dialog } = useConfirm();
 
   async function withdraw() {
-    if (!(await confirm({ title: "Withdraw your consent?", body: `${name}'s account will be paused right away.`, confirmLabel: "Withdraw consent", danger: true }))) return;
+    if (!(await confirm({ title: "Withdraw Your Consent?", body: `${name}'s account will be paused right away.`, confirmLabel: "Withdraw Consent", danger: true }))) return;
     setBusy(true);
     setError("");
     const res = await fetch(`/api/parent/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "withdraw" }) });
@@ -25,7 +25,7 @@ export function WithdrawButton({ token, name }: { token: string; name: string })
   return (
     <div className="stack-sm">
       {error && <Alert tone="danger">{error}</Alert>}
-      <button className="btn btn-danger" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={withdraw}>{busy ? "Withdrawing…" : "Withdraw consent"}</button>
+      <button className="btn btn-danger" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={withdraw}>{busy ? "Withdrawing…" : "Withdraw Consent"}</button>
       {dialog}
     </div>
   );
