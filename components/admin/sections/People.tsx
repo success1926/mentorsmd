@@ -222,8 +222,8 @@ function PersonDetail({ id }: { id: string }) {
       <DrawerSection title={isMentor ? "Profile" : "Details"}>
         <div className="row-wrap small text-secondary">
           {isMentor && usesOwnSchool(u.mentorStage) && <span><b>{ownSchoolLabel(u.mentorStage)}:</b> {u.undergradSchool || "not added yet"}</span>}
-          {isMentor && <span><b>Medical school:</b> {u.medicalSchool || (usesOwnSchool(u.mentorStage) ? "not given (optional)" : "not added yet")}</span>}
-          <span><b>Signup source:</b> {u.signupSource ? `${u.signupSource}${u.signupDetail ? ` (${u.signupDetail})` : ""}` : "unknown"}</span>
+          {isMentor && <span><b>Medical School:</b> {u.medicalSchool || (usesOwnSchool(u.mentorStage) ? "not given (optional)" : "not added yet")}</span>}
+          <span><b>Signup Source:</b> {u.signupSource ? `${u.signupSource}${u.signupDetail ? ` (${u.signupDetail})` : ""}` : "unknown"}</span>
         </div>
         {isMentor && (
           <>
@@ -384,7 +384,7 @@ function StudentCredit({ userId }: { userId: string }) {
         ))}
         {canAdjust ? (
           <div className="stack-sm" style={{ paddingTop: 6 }}>
-            <b className="small">Adjust credit</b>
+            <b className="small">Adjust Credit</b>
             <div className="row-wrap">
               <select className="input" style={{ marginBottom: 0, width: "auto" }} value={sign} onChange={(e) => setSign(Number(e.target.value) as 1 | -1)} aria-label="Add or remove">
                 <option value={1}>Add</option>

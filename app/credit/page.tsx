@@ -39,7 +39,7 @@ export default async function CreditPage() {
 
       <section className="card row-wrap" style={{ background: "var(--tint-soft)", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
         <div className="stack-sm" style={{ gap: 4 }}>
-          <span className="text-secondary">Your balance</span>
+          <span className="text-secondary">Your Balance</span>
           <span className="stat-num">{money(balance)}</span>
         </div>
         <Link href="/mentors" className="btn btn-primary btn-sm">{balance > 0 ? "Use It with a Mentor" : "Find a Mentor"}</Link>

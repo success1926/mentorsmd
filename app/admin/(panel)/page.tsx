@@ -158,7 +158,7 @@ export default async function AdminOverviewPage() {
       key: `app-${a.id}`,
       at: a.createdAt,
       title: a.name,
-      sub: "Mentor application",
+      sub: "Mentor Application",
       isNew: a.status === "PENDING",
       href: appsHref(a.id),
     })),

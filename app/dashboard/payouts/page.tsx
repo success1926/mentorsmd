@@ -87,7 +87,7 @@ export default function PayoutsPage() {
             </span>
             {status?.outstandingItems && status.outstandingItems.length > 0 && (
               <div className="alert alert-warning">
-                <b>Stripe still needs:</b>
+                <b>Stripe Still Needs:</b>
                 <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                   {status.outstandingItems.map((item, i) => <li key={i}>{readable(item)}</li>)}
                 </ul>
@@ -113,7 +113,7 @@ export default function PayoutsPage() {
           <span className="text-muted">{earnings ? `Next payout: ${payoutDayLabel(earnings.nextPayoutDay)}` : ""}{earnings?.heldCents > 0 ? ` · ${money(earnings.heldCents)} held by a dispute` : ""}</span>
         </div>
         <div className="stat-card">
-          <span className="text-secondary">Paid to you</span>
+          <span className="text-secondary">Paid to You</span>
           {earnings ? <PaidTotal cents={paidTotal} paidIds={past.filter((p) => p.status === "PAID").map((p) => String(p.id))} /> : <span className="stat-num">…</span>}
           <span className="text-muted">{past.filter((p) => p.status === "PAID").length} monthly payout{past.filter((p) => p.status === "PAID").length === 1 ? "" : "s"}, after the {PLATFORM_FEE_PERCENT}% fee</span>
         </div>

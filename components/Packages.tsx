@@ -145,7 +145,7 @@ export function BookCallModal({
   ) : info === null ? null : fitting.length > 1 ? (
     <>
       <label className="stack-sm small">
-        <span className="text-secondary">Use the hours from</span>
+        <span className="text-secondary">Use the Hours From</span>
         <select className="input" value={chosen} onChange={(e) => setPick(e.target.value)} style={{ marginBottom: 0 }}>
           {fitting.map((p) => <option key={p.id} value={p.id}>{p.title} ({shortHours(p.left)} Left)</option>)}
         </select>

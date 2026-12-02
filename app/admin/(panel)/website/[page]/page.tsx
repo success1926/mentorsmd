@@ -1,5 +1,6 @@
 "use client";
 
+import { titleCase } from "@/lib/titleCase";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -185,7 +186,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
         const b = builtins.find((x) => x.id === item.id);
         if (!b) continue;
         b.fields.forEach((n) => used.add(n));
-        out.push({ key: b.id, title: b.label, names: b.fields.filter((n) => n in fields), hidden: item.hidden, editOn: b.editOn });
+        out.push({ key: b.id, title: titleCase(b.label), names: b.fields.filter((n) => n in fields), hidden: item.hidden, editOn: b.editOn });
       }
       const rest = Object.keys(fields).filter((n) => !used.has(n));
       if (rest.length) out.push({ key: "other", title: "Other", names: rest });
@@ -318,7 +319,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
         <div className="stack-lg" style={{ gap: 28, minWidth: 0, maxWidth: showPanel ? undefined : 980 }}>
           <PageHeader
             back={{ href: "/admin/website", label: "All Website Pages" }}
-            title={data.page.label}
+            title={titleCase(data.page.label)}
             lede={
               <>
                 {data.page.about ? data.page.about : <>The page at <a className="link" href={data.page.path} target="_blank" rel="noreferrer">{data.page.path}</a>.</>}{" "}

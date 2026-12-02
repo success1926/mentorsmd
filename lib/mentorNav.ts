@@ -18,7 +18,7 @@ export const MENTOR_NAV: MentorNavItem[] = [
   { key: "students", label: "Students & Packages", href: "/dashboard/students", also: ["/orders"] },
   { key: "messages", label: "Messages", href: "/messages" },
   { key: "writing", label: "Student Writing", href: "/dashboard/writing" },
-  { key: "calendar", label: "Calendar & Availability", href: "/dashboard/availability", also: ["/calendar"] },
+  { key: "calendar", label: "Calendar & Availability", href: "/dashboard/availability", also: ["/calendar", "/calls"] },
   { key: "profile", label: "My Profile", href: "/dashboard/profile" },
   { key: "rates", label: "Rates & Packages", href: "/dashboard/packages" },
   { key: "payouts", label: "Payouts", href: "/dashboard/payouts" },

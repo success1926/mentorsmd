@@ -107,7 +107,7 @@ function StudentHome({ data, reload }: { data: StudentData; reload: () => void }
         <div className="wr-side">
           {data.mentors.length === 0 && (
             <div className="card stack-sm" style={{ padding: 16 }}>
-              <b>No mentors to share with yet</b>
+              <b>No Mentors to Share with Yet</b>
               <span className="small text-muted">Once you book hours with a mentor, you can share documents with them here.</span>
               <Link href="/mentors" className="btn btn-sm">Find a Mentor</Link>
             </div>
@@ -138,7 +138,7 @@ function ParentSwitch({ on, reload }: { on: boolean; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="card stack-sm" style={{ padding: 16 }}>
-      <b>Parent access</b>
+      <b>Parent Access</b>
       <span className="small text-muted">Let the parent who gave consent read your writing and your mentors&apos; comments on their parent page. They can&apos;t edit or comment, and documents only you can see stay hidden.</span>
       <label className="row" style={{ gap: 8 }}>
         <input type="checkbox" checked={on} disabled={busy} onChange={async (e) => { setBusy(true); await fetch("/api/me/writing-parent", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: e.target.checked }) }); setBusy(false); reload(); }} />
@@ -182,7 +182,7 @@ function NewDocModal({ onClose }: { onClose: () => void; canShare: boolean }) {
     <Modal open onClose={onClose} label="New document">
       <div className="stack-sm">
         <h2 className="modal-title">New Document</h2>
-        <label className="small" htmlFor="nd-kind"><b>What is it?</b></label>
+        <label className="small" htmlFor="nd-kind"><b>What Is It?</b></label>
         <select id="nd-kind" className="input" value={kind} onChange={(e) => pickKind(e.target.value)}>
           {WRITING_KINDS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
         </select>

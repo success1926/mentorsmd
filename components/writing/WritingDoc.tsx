@@ -506,7 +506,7 @@ function AskModal({ data, onClose, onSend }: { data: Payload; onClose: () => voi
         <select id="ask-mentor" className="input" value={mentorId} onChange={(e) => setMentorId(e.target.value)}>
           {options.map((s) => <option key={s.mentorId} value={s.mentorId}>{s.name} · {minutesLabel(data.hoursLeft[s.mentorId] || 0)} Left</option>)}
         </select>
-        <label className="small" htmlFor="ask-est"><b>How long should it take?</b></label>
+        <label className="small" htmlFor="ask-est"><b>How Long Should It Take?</b></label>
         <select id="ask-est" className="input" value={est} onChange={(e) => setEst(Number(e.target.value))}>
           {ESTIMATE_OPTIONS.map((m) => <option key={m} value={m}>About {minutesLabel(m)}</option>)}
         </select>
@@ -530,7 +530,7 @@ function BackModal({ data, openCount, onClose, onSend }: { data: Payload; openCo
       <div className="stack-sm">
         <h2 className="modal-title">Log Time and Send Back</h2>
         <p className="text-secondary small">The time comes out of {first(data.doc.student.name)}&apos;s hours with you ({minutesLabel(left)} left) and shows in the package&apos;s hours log with this document&apos;s name. They get an email that you&apos;re done ({openCount} open comment{openCount === 1 ? "" : "s"}).</p>
-        <label className="small" htmlFor="back-min"><b>Time spent</b></label>
+        <label className="small" htmlFor="back-min"><b>Time Spent</b></label>
         <select id="back-min" className="input" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
           {LOG_OPTIONS.map((m) => <option key={m} value={m} disabled={m > left}>{minutesLabel(m)}</option>)}
           <option value={0}>Don&apos;t Log Time</option>

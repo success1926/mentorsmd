@@ -224,7 +224,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
             )}
             {isSeller && phase === "WORKING" && (
               <div className="stack-sm">
-                <b className="small">Log written work</b>
+                <b className="small">Log Written Work</b>
                 <LogWrittenWork order={order} onLogged={reload} />
               </div>
             )}
@@ -239,7 +239,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
               ))}
               {past.length > 0 && (
                 <div className="stack-sm">
-                  <b className="small">Past calls</b>
+                  <b className="small">Past Calls</b>
                   {past.map((b: any) => (
                     <div key={b.id} className="stack-sm" style={{ gap: 4 }}>
                       <span className="small">{fmtWhen(b.startTime)} · {Math.round((new Date(b.endTime).getTime() - new Date(b.startTime).getTime()) / 60000)} min</span>
@@ -320,7 +320,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
               {(order.topUps || []).map((t: any) => (
                 <div key={t.id} className="between"><span className="text-secondary">Hours added {t.paidAt ? fmtDay(t.paidAt) : ""}</span><span>{hoursLabel(t.minutes)} · {money(t.amountCents)}</span></div>
               ))}
-              {order.creditAppliedCents > 0 && <div className="between"><span className="text-secondary">Credit applied</span><span>{money(order.creditAppliedCents)}</span></div>}
+              {order.creditAppliedCents > 0 && <div className="between"><span className="text-secondary">Credit Applied</span><span>{money(order.creditAppliedCents)}</span></div>}
               {order.format && <div className="between"><span className="text-secondary">Format</span><span>{labelFor(FORMATS, order.format)}</span></div>}
               <div className="between"><span className="text-secondary">Started</span><span>{fmtDay(order.paidAt || order.createdAt)}</span></div>
             </div>
@@ -333,18 +333,18 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
 
           {isAdmin && !isBuyer && !isSeller && (
             <div className="card stack" style={{ gap: 10 }}>
-              <b>For admins</b>
+              <b>For Admins</b>
               <div className="stack-sm small">
                 <div className="between"><span className="text-secondary">Kind</span><span>{KIND_LABEL[order.kind] || order.kind}</span></div>
                 <div className="between"><span className="text-secondary">Status</span><span>{ADMIN_PHASE[phase] || phase}{phase === "AWAITING_STUDENT" && order.responseDeadline ? ` (until ${fmtWhen(order.responseDeadline)})` : ""}</span></div>
-                <div className="between"><span className="text-secondary">Hours bought</span><span>{shortHours(h.purchased)} at {money(order.rateCents || 0)}/hr</span></div>
+                <div className="between"><span className="text-secondary">Hours Bought</span><span>{shortHours(h.purchased)} at {money(order.rateCents || 0)}/hr</span></div>
                 <div className="between"><span className="text-secondary">Used / reserved / left</span><span>{shortHours(h.used)} / {shortHours(h.reserved)} / {shortHours(h.left)}</span></div>
-                <div className="between"><span className="text-secondary">Added hours</span><span>{money((order.topUps || []).reduce((s: number, t: any) => s + t.amountCents, 0))}</span></div>
-                <div className="between"><span className="text-secondary">Credit applied</span><span>{money((order.creditAppliedCents || 0) + (order.topUps || []).reduce((s: number, t: any) => s + (t.creditAppliedCents || 0), 0))}</span></div>
-                {order.refundedCreditCents > 0 && <div className="between"><span className="text-secondary">Refunded as credit</span><span>{money(order.refundedCreditCents)}</span></div>}
-                {(order.lastCallUsedAt || order.lastRevisionUsedAt) && <div className="between"><span className="text-secondary">Last request</span><span>{order.lastCallUsedAt ? "One last call" : "One last revision"}</span></div>}
+                <div className="between"><span className="text-secondary">Added Hours</span><span>{money((order.topUps || []).reduce((s: number, t: any) => s + t.amountCents, 0))}</span></div>
+                <div className="between"><span className="text-secondary">Credit Applied</span><span>{money((order.creditAppliedCents || 0) + (order.topUps || []).reduce((s: number, t: any) => s + (t.creditAppliedCents || 0), 0))}</span></div>
+                {order.refundedCreditCents > 0 && <div className="between"><span className="text-secondary">Refunded as Credit</span><span>{money(order.refundedCreditCents)}</span></div>}
+                {(order.lastCallUsedAt || order.lastRevisionUsedAt) && <div className="between"><span className="text-secondary">Last Request</span><span>{order.lastCallUsedAt ? "One last call" : "One last revision"}</span></div>}
                 {order.approvedAt && <div className="between"><span className="text-secondary">Approved</span><span>{fmtDay(order.approvedAt)}{order.autoApproved ? " (automatically)" : ""}</span></div>}
-                <div className="between"><span className="text-secondary">Hours paid to mentor</span><span>{shortHours((order.hourEntries || []).filter((e: any) => !e.voidedAt && e.payoutId).reduce((s: number, e: any) => s + e.minutes, 0) + (order.payout ? order.unusedMinutesPaid || 0 : 0))}</span></div>
+                <div className="between"><span className="text-secondary">Hours Paid to Mentor</span><span>{shortHours((order.hourEntries || []).filter((e: any) => !e.voidedAt && e.payoutId).reduce((s: number, e: any) => s + e.minutes, 0) + (order.payout ? order.unusedMinutesPaid || 0 : 0))}</span></div>
                 <div className="between"><span className="text-secondary">Payout</span><span>{order.payout ? `${periodLabel(order.payout.period)} · ${PAYOUT_STATUS_LABEL[order.payout.status] || order.payout.status}` : order.status === "COMPLETED" ? `Next payout, ${payoutDayLabel(nextPayoutDay())}` : "Not settled yet"}</span></div>
               </div>
             </div>
@@ -355,12 +355,12 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
 
           {isSeller && (
             <div className="card stack" style={{ gap: 10 }}>
-              <b>Your totals</b>
+              <b>Your Totals</b>
               <div className="stack-sm small">
-                <div className="between"><span className="text-secondary">Hours used</span><b>{shortHours(h.used)}</b></div>
-                <div className="between"><span className="text-secondary">Hours left</span><b>{shortHours(h.left)}</b></div>
-                <div className="between"><span className="text-secondary">Calls held</span><b>{h.callsHeld}</b></div>
-                <div className="between"><span className="text-secondary">Earned so far</span><b>{money(earnedCents)}</b></div>
+                <div className="between"><span className="text-secondary">Hours Used</span><b>{shortHours(h.used)}</b></div>
+                <div className="between"><span className="text-secondary">Hours Left</span><b>{shortHours(h.left)}</b></div>
+                <div className="between"><span className="text-secondary">Calls Held</span><b>{h.callsHeld}</b></div>
+                <div className="between"><span className="text-secondary">Earned So Far</span><b>{money(earnedCents)}</b></div>
                 {h.left > 0 && phase !== "CLOSED" && <div className="between"><span className="text-secondary">Unused hours, paid on approval</span><span>{money(unusedCents)}</span></div>}
               </div>
               <span className="text-muted small">
@@ -390,7 +390,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
 
           {(isBuyer || isSeller) && (
             <div className="card stack-sm">
-              <b>Shared files</b>
+              <b>Shared Files</b>
               <SharedFiles files={order.files} viewerId={viewer.id} workEntries={order.hourEntries} />
             </div>
           )}

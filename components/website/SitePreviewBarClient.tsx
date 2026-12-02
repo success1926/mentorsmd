@@ -45,7 +45,7 @@ export function SitePreviewBarClient({ pageKey, pageLabel }: { pageKey: string |
       style={{ position: "relative", zIndex: 60, background: "#1B1834", color: "#fff", padding: "10px 16px", fontSize: 15, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "center" }}
     >
       <span>
-        <b>Previewing unpublished changes</b>
+        <b>Previewing Unpublished Changes</b>
         {pageLabel ? ` (${pageLabel})` : ""}. Only admins can see this.
       </span>
       {msg && <span style={{ color: "#DDD5FF" }}>{msg}</span>}

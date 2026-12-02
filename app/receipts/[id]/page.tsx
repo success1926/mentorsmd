@@ -66,12 +66,12 @@ export default async function ReceiptPage({ params, searchParams }: { params: { 
 
         <div className="row-wrap" style={{ gap: 32, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
           <div className="stack-sm" style={{ gap: 2 }}>
-            <span className="text-muted small">Sold by</span>
+            <span className="text-muted small">Sold By</span>
             <b>MentorsMD</b>
             <span className="small text-secondary">Mentor: {r.mentorName}</span>
           </div>
           <div className="stack-sm" style={{ gap: 2 }}>
-            <span className="text-muted small">Billed to</span>
+            <span className="text-muted small">Billed To</span>
             <b>{me?.name}</b>
             <span className="small text-secondary">{me?.email}</span>
           </div>

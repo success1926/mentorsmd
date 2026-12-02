@@ -142,7 +142,7 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
     next.push({
       key: "about",
       tone: "",
-      title: <b>Tell mentors a bit about you</b>,
+      title: <b>Tell Mentors a Bit About You</b>,
       sub: "When you apply, your stage and what you want help with. 1 minute, only your mentors see it.",
       actions: <Link href="/about-you" className="btn btn-sm">Add</Link>,
     });

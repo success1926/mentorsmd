@@ -348,7 +348,7 @@ function LeadRow({
         </div>
 
         <div className="stack-sm" style={{ gap: 8 }}>
-          <b>Internal notes</b>
+          <b>Internal Notes</b>
           {r.notes.length === 0 && <span className="text-muted">No notes yet. Only the admin team sees these.</span>}
           {r.notes.map((n) => (
             <div key={n.id} className="card card-tint" style={{ padding: "10px 14px" }}>
@@ -411,7 +411,7 @@ function NotifyWaitlist({ toNotify, onDone, setNotice }: { toNotify: number; onD
 
   return (
     <div className="card card-tint stack-sm">
-      <b>Email everyone on the waitlist</b>
+      <b>Email Everyone on the Waitlist</b>
       {dialog}
       {step === "idle" && (
         <>

@@ -74,8 +74,8 @@ export default function CallPage() {
     <div className="page-narrow">
       {dialog}
       <PageHeader
-        back={{ href: call.backHref || `/orders/${call.orderId}`, label: String(call.backLabel || "Back to the package").replace(/^←\s*/, "") }}
-        eyebrow="Video call"
+        back={{ href: call.backHref || `/orders/${call.orderId}`, label: String(call.backLabel || "Back to the Package").replace(/^←\s*/, "") }}
+        eyebrow="Video Call"
         title={`Call with ${call.otherName}`}
         lede={call.title}
       />
@@ -101,7 +101,7 @@ export default function CallPage() {
         ) : (
           <>
             <div className="alert alert-blue stack-sm">
-              <b>Before you join</b>
+              <b>Before You Join</b>
               <span>Use a quiet spot with good internet. Your browser will ask to use your camera and microphone; choose Allow.</span>
               <span>{RECORDING_NOTICE}</span>
             </div>

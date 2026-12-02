@@ -15,7 +15,7 @@ import { finishPhase } from "@/lib/finishing";
 type Filter = "active" | "waiting" | "done";
 const TABS: [Filter, string][] = [
   ["active", "Active"],
-  ["waiting", "Waiting on you"],
+  ["waiting", "Waiting on You"],
   ["done", "Completed"],
 ];
 

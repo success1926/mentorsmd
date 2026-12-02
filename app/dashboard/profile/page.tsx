@@ -135,7 +135,7 @@ export default function MyProfilePage() {
           {/* The rate is set in Rates & packages; here it's a link. */}
           <section id="rate" className="card stack-sm profile-rate-card">
             <div className="between" style={{ gap: 12, flexWrap: "wrap" }}>
-              <b>Hourly rate</b>
+              <b>Hourly Rate</b>
               <span className={`badge ${statusOf("rate")?.done ? "badge-success" : "badge-warning"}`}>{rateCents ? `${money(rateCents)}/hr` : "Not Set"}</span>
             </div>
             <span className="text-secondary">
@@ -151,20 +151,20 @@ export default function MyProfilePage() {
         </div>
 
         <aside className="profile-side">
-          <b>How students see you</b>
+          <b>How Students See You</b>
           <PreviewCard profile={profile} basics={basics} photoUrl={photoUrl} draft={draft} rateCents={rateCents} />
           <span className="text-muted small">Updates as you edit. The roles line only shows if you answered Yes.</span>
           <div className="card stack-sm" style={{ padding: 16 }}>
             {!progress.complete ? (
               <>
-                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Hidden until all required steps are done</b></span>
+                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Hidden Until All Required Steps Are Done</b></span>
                 <span className="text-secondary small">
                   {left.length} step{left.length === 1 ? "" : "s"} left: {left.map((s) => s.label).join(", ")}.
                 </span>
               </>
             ) : status?.mentor && !status.mentor.listed ? (
               <>
-                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Complete, but hidden from Browse</b></span>
+                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Complete, but Hidden from Browse</b></span>
                 <span className="text-secondary small">
                   {status.mentor.removed || status.mentor.safetyHold || status.mentor.paused ? (
                     <>

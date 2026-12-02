@@ -34,7 +34,7 @@ export default function AdminLegalPage() {
     <div className="page stack-lg" style={{ gap: 32 }}>
       <PageHeader title="Legal" lede="Terms, Privacy, the Mentor Agreement, Community Guidelines and the Parental Consent form." />
       <div className="card card-tint stack-sm small">
-        <b>How this works</b>
+        <b>How This Works</b>
         <span className="text-secondary">
           Until version 1 of a document is published, the site shows its built-in placeholder text and nobody is asked to accept anything new.
           Publishing version 1 switches the requirement on: everyone who needs that document sees a screen asking them to accept it before they continue.
@@ -104,7 +104,7 @@ function DocCard({ k, onChanged, setNotice }: { k: any; onChanged: () => void; s
               title={<RowTitle title={`Version ${v.version}: ${v.title}`} sub={`Published ${fmtDateTime(v.publishedAt)}${v.createdBy?.name ? ` · drafted by ${v.createdBy.name}` : ""} · ${v.acceptances} accepted`} />}
               meta={<span className={`badge ${v.changeType === "MAJOR" ? "badge-pink" : ""}`}>{v.changeType === "MAJOR" ? "Must Re-Accept" : "Minor Change"}</span>}
             >
-              {v.changeNote && <span className="small text-secondary"><b>What changed:</b> {v.changeNote}</span>}
+              {v.changeNote && <span className="small text-secondary"><b>What Changed:</b> {v.changeNote}</span>}
               <div className="adm-legal-body">
                 <LegalBody body={v.body} />
               </div>

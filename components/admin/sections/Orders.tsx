@@ -44,7 +44,7 @@ const dollars = (cents: number) => (cents / 100).toFixed(2);
 // The Paid packages filter tabs.
 type OrderFilter = "ALL" | "ACTIVE" | "WAITING" | "PAID" | "REFUNDED" | "GIFT";
 // Labels match the status badges (lib/statusLabels, audience "admin").
-const ORDER_FILTERS: readonly (readonly [OrderFilter, string])[] = [["ALL", "All"], ["ACTIVE", "Active"], ["WAITING", "Approved, paid on the 24th"], ["PAID", "Paid to mentor"], ["REFUNDED", "Refunded as credit"], ["GIFT", "Gift / parent purchase"]];
+const ORDER_FILTERS: readonly (readonly [OrderFilter, string])[] = [["ALL", "All"], ["ACTIVE", "Active"], ["WAITING", "Approved, Paid on the 24th"], ["PAID", "Paid to Mentor"], ["REFUNDED", "Refunded as Credit"], ["GIFT", "Gift / Parent Purchase"]];
 // Packages shown at first; "Show more" adds this many again.
 const PAGE = 50;
 function inFilter(o: any, filter: OrderFilter) {
@@ -130,15 +130,15 @@ export function Orders() {
       {earnings?.salesCents !== undefined && (
         <div className="stat-cards">
           {[
-            ["Sales (packages + added hours)", earnings.salesCents, "var(--tint-soft)"],
-            ["Paid with credit", earnings.creditUsedCents, "var(--tint-soft)"],
-            ["Collected by card", earnings.collectedCents, "var(--blue)"],
-            [`Your ${PLATFORM_FEE_PERCENT}% fee (on payouts sent)`, earnings.platformCutCents, "var(--pink-soft)"],
-            ["Paid to mentors", earnings.paidToSellersCents, "var(--blue)"],
-            ["Not yet paid out", earnings.notPaidOutCents, "var(--tint-soft)"],
-            ["Credit issued", earnings.creditIssuedCents, "var(--pink-soft)"],
-            ["Credit students still have", earnings.creditOutstandingCents, "var(--tint-soft)"],
-            ["Gift credit sold (parents)", earnings.giftCreditSoldCents, "var(--blue)"],
+            ["Sales (Packages + Added Hours)", earnings.salesCents, "var(--tint-soft)"],
+            ["Paid with Credit", earnings.creditUsedCents, "var(--tint-soft)"],
+            ["Collected by Card", earnings.collectedCents, "var(--blue)"],
+            [`Your ${PLATFORM_FEE_PERCENT}% Fee (on Payouts Sent)`, earnings.platformCutCents, "var(--pink-soft)"],
+            ["Paid to Mentors", earnings.paidToSellersCents, "var(--blue)"],
+            ["Not Yet Paid Out", earnings.notPaidOutCents, "var(--tint-soft)"],
+            ["Credit Issued", earnings.creditIssuedCents, "var(--pink-soft)"],
+            ["Credit Students Still Have", earnings.creditOutstandingCents, "var(--tint-soft)"],
+            ["Gift Credit Sold (Parents)", earnings.giftCreditSoldCents, "var(--blue)"],
           ].map(([label, cents, bg]: any) => (
             <div key={label} className="stat-card" style={{ background: bg }}>
               <span className="text-secondary">{label}</span>

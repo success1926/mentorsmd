@@ -130,15 +130,15 @@ export function ProfileStep({ id, num, title, help, status, open, onToggle, chil
 // The editor's steps in order: [anchor id, checklist key, title].
 export const EDITOR_STEPS: [string, string, string][] = [
   ["bio", "bio", "Bio"],
-  ["admissions", "admissions", "Admissions experience"],
-  ["clinical", "clinical", "Clinical & research"],
-  ["best-for", "bestFor", "Who you're best for"],
-  ["highlights", "highlights", "Credentials & highlights"],
-  ["known-for", "knownFor", "Known for"],
+  ["admissions", "admissions", "Admissions Experience"],
+  ["clinical", "clinical", "Clinical & Research"],
+  ["best-for", "bestFor", "Who You're Best For"],
+  ["highlights", "highlights", "Credentials & Highlights"],
+  ["known-for", "knownFor", "Known For"],
   ["languages", "languages", "Languages"],
-  ["fun-fact", "funFact", "Fun fact"],
+  ["fun-fact", "funFact", "Fun Fact"],
   // Optional (Nov 2026): not part of the checklist, so never "Not done".
-  ["client-schools", "clientSchools", "Schools your students got into (optional)"],
+  ["client-schools", "clientSchools", "Schools Your Students Got Into (Optional)"],
 ];
 
 export function MentorProfileEditor({

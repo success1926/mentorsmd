@@ -92,7 +92,7 @@ export default async function ReceiptsPage() {
       )}
 
       <div className="card stack-sm" style={{ background: "var(--tint-soft)" }}>
-        <b>Need help with a payment?</b>
+        <b>Need Help with a Payment?</b>
         <span className="text-secondary small">Message your mentor first, or <Link href="/contact" className="link">Contact Us</Link>.</span>
       </div>
     </div>

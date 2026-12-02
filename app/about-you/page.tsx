@@ -121,7 +121,7 @@ function AboutYou() {
         )}
 
         <div className="stack-sm">
-          <b>When are you applying?</b>
+          <b>When Are You Applying?</b>
           <Choice options={APPLY_YEARS} value={p.applyYear} onChange={(v) => set({ applyYear: v })} label="When You're Applying" />
         </div>
 
@@ -131,7 +131,7 @@ function AboutYou() {
         </div>
 
         <div className="stack-sm">
-          <b>Applying to</b>
+          <b>Applying To</b>
           <Choice options={STUDENT_DEGREES} value={p.degree} onChange={(v) => set({ degree: v })} label="MD, DO or Both" />
         </div>
 

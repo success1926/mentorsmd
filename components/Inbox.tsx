@@ -127,7 +127,7 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
           <div className="thread" style={{ alignItems: "center", justifyContent: "center", padding: 40 }}>
             <div className="stack-sm" style={{ alignItems: "center", textAlign: "center" }}>
               <span className="icon-dot"><Icon d={ICONS.chat} /></span>
-              <b>Pick a conversation</b>
+              <b>Pick a Conversation</b>
               <span className="text-secondary">Your messages with {role === "SELLER" ? "students" : "mentors"} show up here.</span>
             </div>
           </div>
@@ -418,7 +418,7 @@ function Thread({ conversationId }: { conversationId: string }) {
         {/* Mentors: the student's "About you" (lib/studentProfile.ts). */}
         {role === "SELLER" && <StudentCard key={convo.buyerId} studentId={convo.buyerId} title="About Them" hideName />}
 
-        {activeOrders.length > 0 && <b>Active packages</b>}
+        {activeOrders.length > 0 && <b>Active Packages</b>}
         {activeOrders.map((o) => {
           const next = hoursSummary(o).upcoming[0];
           return (

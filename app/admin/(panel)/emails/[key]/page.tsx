@@ -38,7 +38,7 @@ function ReminderSettings({ def, schedule, onSaved }: { def: EmailDef; schedule:
     <div className="card stack" style={{ gap: 12 }}>
       {dialog}
       <div className="row-wrap" style={{ justifyContent: "space-between" }}>
-        <b>Reminder timing</b>
+        <b>Reminder Timing</b>
         {schedule.enabled ? <span className="badge badge-success">On</span> : <span className="badge">Off</span>}
       </div>
       <span className="text-secondary" style={{ fontSize: 14 }}>
@@ -264,7 +264,7 @@ export default function EditEmailPage({ params }: { params: { key: string } }) {
         </section>
 
         <section className="stack-sm" style={{ position: "sticky", top: 16 }}>
-          <b>Preview with sample data</b>
+          <b>Preview with Sample Data</b>
           <div className="card" style={{ padding: 0, overflow: "hidden" }}>
             <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--line)" }}>
               <span className="text-muted">Subject</span>

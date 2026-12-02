@@ -52,7 +52,7 @@ export function CalendarSync({ showTitle = true }: { isMentor?: boolean; showTit
   return (
     <div className="stack">
       {dialog}
-      {showTitle && <b>Sync to your calendar</b>}
+      {showTitle && <b>Sync to Your Calendar</b>}
       <span className="text-secondary small">
         Your booked calls appear in your calendar and update on their own. This link is private, so don&apos;t share it.
       </span>

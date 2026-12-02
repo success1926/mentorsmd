@@ -79,7 +79,7 @@ export function TwoStepSettings() {
 
       <div className="between" style={{ gap: 12, flexWrap: "wrap" }}>
         <span>
-          {info.method === "TOTP" ? <b>On: authenticator app</b> : info.method === "EMAIL" ? <b>On: code emailed to {info.email}</b> : <b>Off</b>}
+          {info.method === "TOTP" ? <b>On: Authenticator App</b> : info.method === "EMAIL" ? <b>On: code emailed to {info.email}</b> : <b>Off</b>}
         </span>
         <div className="row-wrap" style={{ gap: 8 }}>
           {!on && <button type="button" className="btn btn-sm btn-primary" onClick={useEmail} disabled={busy}>Turn on (Email Me a Code)</button>}

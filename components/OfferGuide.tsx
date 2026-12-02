@@ -81,7 +81,7 @@ export function OfferGuideBody({ values, rateCents, tab, onTab }: { values: Guid
                   {ex.topic && <span className="badge badge-brand">{ex.topic}</span>}
                 </div>
                 <span className="text-secondary">{ex.included}</span>
-                {minutes && <span className="small"><b>Example price:</b> {priceMath(minutes, rate)}</span>}
+                {minutes && <span className="small"><b>Example Price:</b> {priceMath(minutes, rate)}</span>}
                 {ex.note && <span className="text-muted small">{ex.note}</span>}
               </div>
             );
@@ -102,14 +102,14 @@ export function OfferGuideBody({ values, rateCents, tab, onTab }: { values: Guid
               <span className="text-secondary">{o.what}</span>
               {o.fits.length > 0 && (
                 <div className="stack-sm">
-                  <b className="small">When it fits</b>
+                  <b className="small">When It Fits</b>
                   <Points items={o.fits} />
                 </div>
               )}
             </div>
           ))}
           <div className="alert alert-blue stack-sm small">
-            <b>The math, as an example</b>
+            <b>The Math, as an Example</b>
             <span>{rateNote}</span>
             <span>Single hour: {priceMath(60, rate)}</span>
             <span>Bundle: {priceMath(180, rate)}</span>
@@ -132,7 +132,7 @@ export function OfferGuideBody({ values, rateCents, tab, onTab }: { values: Guid
             </div>
           ))}
           <div className="alert alert-blue stack-sm small">
-            <b>The split, as an example</b>
+            <b>The Split, as an Example</b>
             <span>{rateNote}</span>
             <span>A package of {priceMath(360, rate)}. You earn {money(mentorShare(packagePrice))} ({100 - PLATFORM_FEE_PERCENT}%) and MentorsMD keeps {money(fee)} ({PLATFORM_FEE_PERCENT}%).</span>
           </div>

@@ -3,8 +3,8 @@
 export const LEAD_KINDS = ["APPLICATION", "CONTACT", "WAITLIST"] as const;
 export type LeadKind = (typeof LEAD_KINDS)[number];
 export const LEAD_KIND_LABEL: Record<LeadKind, string> = {
-  APPLICATION: "Mentor applications",
-  CONTACT: "Contact messages",
+  APPLICATION: "Mentor Applications",
+  CONTACT: "Contact Messages",
   WAITLIST: "Waitlist",
 };
 

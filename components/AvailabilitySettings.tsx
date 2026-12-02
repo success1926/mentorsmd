@@ -1,5 +1,6 @@
 "use client";
 
+import { titleCase } from "@/lib/titleCase";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Alert, Collapsible, Icon, ICONS, SaveStatus } from "@/components/ui";
@@ -112,7 +113,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
     >
       <div className="stack-sm">
         <div className="alert alert-blue small stack-sm" style={{ gap: 4 }}>
-          <b>How booking works</b>
+          <b>How Booking Works</b>
           <span>Students only see times inside your weekly hours, from your minimum notice ({notice} hours) up to {bookingWindowLabel(windowDays)} ahead, with your break kept free around each call.</span>
           <span>In the last {CANCEL_CUTOFF_HOURS} hours before a call, neither of you can cancel it on the site, and moving it needs a short reason, which is sent to the other person as a message.</span>
           <span>You can always add a call at a time you&apos;ve agreed with a student, from their package page.</span>
@@ -174,7 +175,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
         <div className="field" style={{ marginBottom: 0 }}>
           <label className="field-label" htmlFor="avail-window">Furthest Ahead Students Can Book</label>
           <select id="avail-window" className="input" value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))} style={{ marginBottom: 0 }}>
-            {BOOKING_WINDOW_OPTIONS.map((d) => <option key={d} value={d}>{bookingWindowLabel(d)} Ahead</option>)}
+            {BOOKING_WINDOW_OPTIONS.map((d) => <option key={d} value={d}>{titleCase(bookingWindowLabel(d))} Ahead</option>)}
           </select>
           <span className="field-help">Students can&apos;t pick a time further out than this (intro calls too). Calls already booked stay booked.</span>
         </div>
