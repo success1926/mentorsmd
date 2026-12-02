@@ -90,7 +90,7 @@ function fromCard(c: Card, logos: Record<string, string>): Mentor {
     id: c.id, name: c.name, init: initialsOf(c.name), photo: c.photoUrl, live: true,
     stage: (c.mentorStage && RANKS[c.mentorStage]) || c.credential || "",
     school: c.medicalSchool || "",
-    rate: dollars(c.fromRateCents ?? c.hourlyRateCents),
+    rate: dollars(c.hourlyRateCents ?? c.fromRateCents),
     rating: c.avgRating, reviews: c.reviewCount,
     specialties: c.specialties || [], best: (c.bestFor || []).map((b) => BEST[b] || b), bg: [], roles: [],
     langs: (c.languages || []).join(", "), fun: "", reply: "", clients: c.clientSchools || [], bio: c.bio || "", summary: c.summary || undefined, bundles: [], pkgs: [],
