@@ -7,7 +7,7 @@ import { useOverlay } from "../../lib/overlay";
 import { useColors } from "../../lib/theme";
 
 // Same list as the website's lib/cycleResults.ts.
-const STATUSES: [string, string][] = [["APPLIED", "Applied"], ["SECONDARY", "Secondary received"], ["INTERVIEW_INVITE", "Interview invite"], ["INTERVIEWED", "Interviewed"], ["WAITLISTED", "Waitlisted"], ["ACCEPTED", "Accepted"], ["REJECTED", "Rejected"], ["WITHDRAWN", "Withdrawn"], ["MATRICULATING", "Matriculating"]];
+const STATUSES: [string, string][] = [["APPLIED", "Applied"], ["SECONDARY", "Secondary Received"], ["INTERVIEW_INVITE", "Interview Invite"], ["INTERVIEWED", "Interviewed"], ["WAITLISTED", "Waitlisted"], ["ACCEPTED", "Accepted"], ["REJECTED", "Rejected"], ["WITHDRAWN", "Withdrawn"], ["MATRICULATING", "Matriculating"]];
 const statusLabel = (v: string) => STATUSES.find((s) => s[0] === v)?.[1] || v;
 const tone = (v: string) => (v === "ACCEPTED" || v === "MATRICULATING" ? "ok" : v === "REJECTED" || v === "WITHDRAWN" ? "gray" : v === "WAITLISTED" ? "warn" : "plain");
 type Result = { id: string; cycle: number; school: string; status: string; note: string | null; mentorIds: string[]; appliedOn?: string | null; interviewOn?: string | null; decisionOn?: string | null };
@@ -35,7 +35,7 @@ export default function Results() {
               {rows.map((r, i) => <Row key={r.id} tt={r.school} ss={`${r.cycle} cycle${r.note ? ` · ${r.note}` : ""}`} rr={<Chip label={statusLabel(r.status)} tone={tone(r.status)} />} onPress={() => edit(r)} last={i === rows.length - 1} />)}
             </View>
           ) : <Note>No schools yet.</Note>}
-          <Btn kind="line" label="Add a school" onPress={() => edit()} />
+          <Btn kind="line" label="Add a School" onPress={() => edit()} />
         </>
       ) : null}
     </Screen>
@@ -71,13 +71,13 @@ function ResultSheet({ r, onSaved }: { r?: Result; onSaved: () => void }) {
   return (
     <>
       <H>{r ? "Edit School" : "Add a School"}</H>
-      <Select label="Cycle (the year you’d start medical school)" options={cycles} value={cycle} onChange={setCycle} />
-      <Field label="Medical school" value={school} onChange={setSchool} />
+      <Select label="Cycle (the Year You’d Start Medical School)" options={cycles} value={cycle} onChange={setCycle} />
+      <Field label="Medical School" value={school} onChange={setSchool} />
       <Select label="Status" options={STATUSES.map((s) => s[1])} value={statusLabel(status)} onChange={(l) => setStatus(STATUSES.find((s) => s[1] === l)?.[0] || "APPLIED")} />
-      <Field label="Note (optional)" value={note} onChange={setNote} multiline />
+      <Field label="Note (Optional)" value={note} onChange={setNote} multiline />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
       <Btn kind="dark" label={busy ? "Saving…" : "Save"} disabled={busy || !school.trim()} onPress={save} />
-      {r ? <Link red label="Remove this school" onPress={() => run(() => api(`/api/me/cycle-results?id=${encodeURIComponent(r.id)}`, { method: "DELETE" }), "Removed")} /> : null}
+      {r ? <Link red label="Remove This School" onPress={() => run(() => api(`/api/me/cycle-results?id=${encodeURIComponent(r.id)}`, { method: "DELETE" }), "Removed")} /> : null}
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );

@@ -27,15 +27,15 @@ export default function Receipt() {
     <Screen>
       <Hdr title="Receipt" sub={fmtDay(top ? top.paidAt : o.paidAt || o.createdAt)} />
       <Card>
-        <KV k={top ? `${hoursLabel(top.minutes)} more: ${pkgTitle(o)}` : pkgTitle(o)} v={dollars(total)} />
+        <KV k={top ? `${hoursLabel(top.minutes)} More: ${pkgTitle(o)}` : pkgTitle(o)} v={dollars(total)} />
         <KV k="Mentor" v={o.seller?.name || ""} />
         {!top && o.rateCents ? <KV k="Hours" v={`${hoursLabel(o.minutesPurchased - (o.topUps || []).reduce((s, x) => s + x.minutes, 0))} at ${dollars(o.rateCents)}/hr`} /> : null}
-        {credit ? <KV k="MentorsMD credit" v={`−${dollars(credit)}`} /> : null}
-        <KV k="Paid by card" v={dollars(Math.max(0, total - credit))} total />
-        {refunded ? <KV k="Refunded as MentorsMD credit" v={dollars(refunded)} /> : null}
+        {credit ? <KV k="MentorsMD Credit" v={`−${dollars(credit)}`} /> : null}
+        <KV k="Paid by Card" v={dollars(Math.max(0, total - credit))} total />
+        {refunded ? <KV k="Refunded as MentorsMD Credit" v={dollars(refunded)} /> : null}
         {o.status === "REFUNDED" && !refunded ? <KV k="Status" v="Refunded" /> : null}
       </Card>
-      <Btn kind="line" label="Open the full receipt on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/receipts/${receiptId}`)} />
+      <Btn kind="line" label="Open the Full Receipt on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/receipts/${receiptId}`)} />
       <Small>MentorsMD, not the mentor, took this payment. Packages are refunded as MentorsMD credit, never to the card.</Small>
     </Screen>
   );

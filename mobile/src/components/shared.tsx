@@ -12,36 +12,6 @@ import { useAuth } from "../lib/auth";
 import { WarningsCard, warningsOf, type Warning } from "./mentorSheets";
 import { callMinutes, canChangeOnline, dayNum, dow, hoursSummary, JOIN_OPENS_MINUTES_BEFORE, joinState, pkgTitle, shortHours, splitCredit, type Pkg } from "../lib/orders";
 import { fmtDateTime, fmtDay, fmtTime, initialsOf, money } from "../lib/format";
-import { type Mentor } from "../lib/live";
-
-// A mentor in a list: photo, rank, school, specialties, "Successful clients at" logos, price and rating.
-export function MentorCard({ m }: { m: Mentor }) {
-  const c = useColors();
-  const router = useRouter();
-  return (
-    <Card onPress={() => router.push(`/profile/${m.id}`)} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 14 }}>
-      <Av init={m.init} photo={m.photo} />
-      <Grow gap={4}>
-        <TT>{m.name}</TT>
-        {m.stage ? <SS style={{ color: c.ink, fontFamily: fonts.bodySemi }}>{m.stage}</SS> : null}
-        {m.school ? <RowV gap={8}><SchoolLogo name={m.school} size={20} logo={m.logos?.[m.school]} /><SS style={{ flexShrink: 1 }}>{m.school}</SS></RowV> : null}
-        {m.specialties.length ? <View style={{ marginTop: 4 }}><Chips>{m.specialties.slice(0, 2).map((s) => <Chip key={s} label={s} />)}</Chips></View> : null}
-        {m.clients.length ? (
-          <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 8, marginTop: 6, gap: 5 }}>
-            <Text style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: c.muted }}>Successful clients at:</Text>
-            <RowV gap={5} style={{ flexWrap: "wrap" }}>{m.clients.slice(0, 5).map((s) => <SchoolLogo key={s} name={s} logo={m.logos?.[s]} />)}</RowV>
-          </View>
-        ) : null}
-      </Grow>
-      <View style={{ alignItems: "flex-end", gap: 4 }}>
-        <Small>From</Small>
-        <Price>{money(m.rate)}/hr</Price>
-        {m.rating != null && m.reviews ? <Stars>★ {m.rating.toFixed(1)}</Stars> : <Small>New</Small>}
-        {m.reviews ? <Small>{m.reviews} {m.reviews === 1 ? "review" : "reviews"}</Small> : null}
-      </View>
-    </Card>
-  );
-}
 
 // One of the student's packages (from /api/packages), with hours left.
 export function PkgCard({ p }: { p: Pkg }) {
@@ -195,7 +165,7 @@ function PaySheet({ item }: { item: PayItem }) {
         </RowV>
       </Card>
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="dark" label={busy ? "Opening…" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with credit"} disabled={busy || (credit.loading && !credit.data)} onPress={pay} />
+      <Btn kind="dark" label={busy ? "Opening…" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with Credit"} disabled={busy || (credit.loading && !credit.data)} onPress={pay} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
       <Small>You pay MentorsMD, not the mentor. MentorsMD credit is used first. Unused hours aren’t refunded if you finish early; every hour used is logged on your package page.</Small>
     </>
@@ -211,7 +181,7 @@ export function SlotPicker({ slots, value, onChange }: { slots: string[]; value:
   const [day, setDay] = useState(days[0] || "");
   const cur = days.includes(day) ? day : days[0];
   const times = slots.filter((s) => dayKey(s) === cur);
-  const pick = (on: boolean) => ({ borderWidth: 1, borderColor: on ? c.primary : c.line, backgroundColor: on ? c.primary : c.surface });
+  const pick = (on: boolean) => ({ borderWidth: 1, borderColor: on ? c.primary : c.edge, backgroundColor: on ? c.primary : c.surface });
   if (!slots.length) return null;
   return (
     <>
@@ -221,9 +191,9 @@ export function SlotPicker({ slots, value, onChange }: { slots: string[]; value:
           const on = d === cur;
           return (
             <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} onPress={() => setDay(d)}
-              style={[{ width: 56, borderRadius: 12, paddingVertical: 8, alignItems: "center" }, pick(on)]}>
-              <Text style={{ fontFamily: fonts.mono, fontSize: 10.5, color: on ? c.onPrimary : c.muted }}>{dt.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}</Text>
-              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 18, color: on ? c.onPrimary : c.ink }}>{dt.getDate()}</Text>
+              style={[{ width: 58, borderRadius: 9, paddingVertical: 8, alignItems: "center" }, pick(on)]}>
+              <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 12, color: on ? c.onPrimary : c.muted }}>{dt.toLocaleDateString("en-US", { weekday: "short" })}</Text>
+              <Text style={{ fontFamily: fonts.display, fontSize: 22, color: on ? c.onPrimary : c.ink }}>{dt.getDate()}</Text>
               <Text style={{ fontFamily: fonts.body, fontSize: 10.5, color: on ? c.onPrimary : c.muted }}>{dt.toLocaleDateString("en-US", { month: "short" })}</Text>
             </Pressable>
           );
@@ -234,7 +204,7 @@ export function SlotPicker({ slots, value, onChange }: { slots: string[]; value:
           const on = value === t;
           return (
             <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(t)}
-              style={[{ width: "31.5%", borderRadius: 10, paddingVertical: 10, alignItems: "center" }, pick(on)]}>
+              style={[{ width: "31.5%", borderRadius: 9, paddingVertical: 12, alignItems: "center" }, pick(on)]}>
               <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: on ? c.onPrimary : c.ink }}>{fmtTime(t)}</Text>
             </Pressable>
           );
@@ -320,17 +290,17 @@ export function MoveSheet({ call, onChanged }: { call?: MoveCall; onChanged?: ()
         <>
           <Note>{early ? "It’s more than 24 hours away, so no reason is needed." : "It’s less than 24 hours away: say why you need to move it. Your reason is sent as a message."}</Note>
           {slots.loading && !slots.data ? <Loading label="Loading open times" /> : slots.error ? (
-            <Card tone="warn"><Note>{slots.error}</Note><Btn kind="line" sm label="Try again" onPress={slots.reload} /></Card>
+            <Card tone="warn"><Note>{slots.error}</Note><Btn kind="line" sm label="Try Again" onPress={slots.reload} /></Card>
           ) : slots.data && !slots.data.slots.length ? <Note>No open times right now. Message the other person to find one.</Note> : slots.data ? (
             <SlotPicker slots={slots.data.slots} value={pick} onChange={setPick} />
           ) : null}
-          {!early ? <Field label="Why do you need to move it?" value={reason} onChange={setReason} multiline /> : null}
+          {!early ? <Field label="Why Do You Need to Move It?" value={reason} onChange={setReason} multiline /> : null}
           {warnings ? <WarningsCard warnings={warnings} busy={busy} onEdit={() => setWarnings(null)} onSendAnyway={() => move(true)} /> : null}
-          <Btn kind="dark" label={busy ? "Saving…" : pick ? `Move to ${fmtDateTime(pick)}` : "Pick a new time"} disabled={busy || !pick} onPress={() => move(false)} />
+          <Btn kind="dark" label={busy ? "Saving…" : pick ? `Move to ${fmtDateTime(pick)}` : "Pick a New Time"} disabled={busy || !pick} onPress={() => move(false)} />
         </>
       )}
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      {early ? <Link red label={intro ? "Cancel the intro call" : "Cancel the call"} onPress={busy ? undefined : cancel} /> : !intro ? <Small>Calls can’t be cancelled in the app within 24 hours of the start.</Small> : null}
+      {early ? <Link red label={intro ? "Cancel the Intro Call" : "Cancel the Call"} onPress={busy ? undefined : cancel} /> : !intro ? <Small>Calls can’t be cancelled in the app within 24 hours of the start.</Small> : null}
       <Btn kind="line" label="Close" onPress={closeSheet} />
     </>
   );
@@ -375,11 +345,11 @@ function DeleteSheet() {
         <>
           <Note>This happens right away and can’t be undone.</Note>
           <Card tone="warn"><Note style={{ color: c.warnFg }}>{d.creditCents ? `Your ${dollars(d.creditCents)} MentorsMD credit will be lost. ` : ""}Messages you sent will show as “Deleted user”. Receipts are kept for tax records.</Note></Card>
-          {d.hasPassword ? <Field label="Your password" value={pw} onChange={setPw} secure /> : null}
-          <Field label="Type DELETE to confirm" value={v} onChange={setV} placeholder="DELETE" />
+          {d.hasPassword ? <Field label="Your Password" value={pw} onChange={setPw} secure /> : null}
+          <Field label="Type DELETE to Confirm" value={v} onChange={setV} placeholder="DELETE" />
           {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-          <Btn kind="red" label={busy ? "Deleting…" : "Delete my account"} disabled={busy} onPress={go} />
-          <Btn kind="line" label="Keep my account" onPress={closeSheet} />
+          <Btn kind="red" label={busy ? "Deleting…" : "Delete My Account"} disabled={busy} onPress={go} />
+          <Btn kind="line" label="Keep My Account" onPress={closeSheet} />
         </>
       ) : null}
     </>
@@ -416,25 +386,25 @@ export function SettingsBody({ role }: { role: "student" | "mentor" }) {
     <>
       <Card row><Av init={initialsOf(name)} /><Grow><TT>{name}</TT><SS>{user?.email}</SS></Grow></Card>
       <Sec>
-        <Eyebrow>Sign-in and security</Eyebrow>
+        <Eyebrow>Sign-In and Security</Eyebrow>
         <View>
-          <Row tt="Change password" ss="Opens mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(settingsUrl)} />
-          <Row tt="2-step sign-in" ss="Set it up or change it on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(settingsUrl)} last />
+          <Row tt="Change Password" ss="Opens mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(settingsUrl)} />
+          <Row tt="2-Step Sign-In" ss="Set it up or change it on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(settingsUrl)} last />
         </View>
       </Sec>
       <Sec>
-        <Eyebrow>Phones signed in</Eyebrow>
+        <Eyebrow>Phones Signed In</Eyebrow>
         {phones.loading && !phones.data ? <Loading /> : (
           <View>
             {rows.map((d, i) => (
-              <Row key={d.id} tt={d.deviceName || (d.platform === "ANDROID" ? "Android phone" : "iPhone")} ss={d.current ? "This phone" : `Last used ${fmtDay(d.lastUsedAt)}`} chevron={false} last={i === rows.length - 1}
-                rr={!d.current ? <Link red label="Sign out" onPress={() => endPhone(d.id)} /> : undefined} />
+              <Row key={d.id} tt={d.deviceName || (d.platform === "ANDROID" ? "Android Phone" : "iPhone")} ss={d.current ? "This phone" : `Last used ${fmtDay(d.lastUsedAt)}`} chevron={false} last={i === rows.length - 1}
+                rr={!d.current ? <Link red label="Sign Out" onPress={() => endPhone(d.id)} /> : undefined} />
             ))}
           </View>
         )}
       </Sec>
-      <Btn kind="line" label="Sign out" onPress={out} />
-      <Link red style={{ alignSelf: "center" }} label="Delete my account" onPress={() => openSheet(() => <DeleteSheet />)} />
+      <Btn kind="line" label="Sign Out" onPress={out} />
+      <Link red style={{ alignSelf: "center" }} label="Delete My Account" onPress={() => openSheet(() => <DeleteSheet />)} />
       <RowV style={{ justifyContent: "center", gap: 16 }}>
         <Link label="Terms" onPress={() => WebBrowser.openBrowserAsync(SITE + "/terms")} />
         <Link label="Privacy" onPress={() => WebBrowser.openBrowserAsync(SITE + "/privacy")} />

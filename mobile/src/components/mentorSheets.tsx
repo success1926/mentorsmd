@@ -68,11 +68,11 @@ export function WarningsCard({ warnings, busy, onEdit, onSendAnyway }: { warning
   const c = useColors();
   return (
     <Card tone="warn">
-      <TT style={{ color: c.warnFg }}>Please read this before sending</TT>
+      <TT style={{ color: c.warnFg }}>Please Read This Before Sending</TT>
       {warnings.map((w) => <Note key={w.kind} style={{ color: c.warnFg }}>{w.text}</Note>)}
       <RowV>
-        <Btn sm kind="line" label="Edit message" onPress={onEdit} />
-        <Btn sm label={busy ? "Sending…" : "Send anyway"} disabled={busy} onPress={onSendAnyway} />
+        <Btn sm kind="line" label="Edit Message" onPress={onEdit} />
+        <Btn sm label={busy ? "Sending…" : "Send Anyway"} disabled={busy} onPress={onSendAnyway} />
       </RowV>
     </Card>
   );
@@ -85,9 +85,9 @@ export function MessageBox({ placeholder, value, onChange, onSend, disabled, bus
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.faint} accessibilityLabel={placeholder} multiline editable={!disabled}
-        style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
+        style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 9, borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
       <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: off }} disabled={off} onPress={onSend}
-        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.primary, opacity: off ? 0.5 : 1, alignItems: "center", justifyContent: "center" }}>
+        style={{ width: 46, height: 46, borderRadius: 9, backgroundColor: c.primary, opacity: off ? 0.5 : 1, alignItems: "center", justifyContent: "center" }}>
         <Icon name="send" size={18} color={c.onPrimary} />
       </Pressable>
     </View>
@@ -143,7 +143,7 @@ export function DayGrid({ start, end, onChange, range, minDay }: { start: string
           return (
             <Pressable key={i} disabled={off} accessibilityRole="button" accessibilityState={{ selected: on, disabled: off }} accessibilityLabel={d.toDateString()} onPress={() => pick(s)}
               style={{ width: `${100 / 7}%`, height: 40, alignItems: "center", justifyContent: "center" }}>
-              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primary : "transparent" }}>
+              <View style={{ width: 34, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primary : "transparent" }}>
                 <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: off ? c.line : on ? c.onPrimary : c.ink }}>{d.getDate()}</Text>
               </View>
             </Pressable>
@@ -179,7 +179,7 @@ function ConfirmSheet({ title, body, confirmLabel, cancelLabel, danger, onConfir
       <H>{title}</H>
       <Note>{body}</Note>
       <ErrText>{error}</ErrText>
-      <Btn kind={danger ? "red" : "dark"} label={busy ? "One moment…" : confirmLabel} disabled={busy} onPress={go} />
+      <Btn kind={danger ? "red" : "dark"} label={busy ? "One Moment…" : confirmLabel} disabled={busy} onPress={go} />
       <Btn kind="line" label={cancelLabel || "Cancel"} onPress={close} />
     </>
   );
@@ -281,12 +281,12 @@ export function CallSheet({ call, onChanged }: { call: CallRowData; onChanged: (
           <View style={{ gap: 6 }}>
             <Small>Why do you need to move it? (sent to {who})</Small>
             <TextInput value={reason} onChangeText={setReason} multiline placeholder="At least 20 characters" placeholderTextColor={c.faint}
-              style={{ borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, borderRadius: 12, padding: 12, minHeight: 80, fontFamily: fonts.body, fontSize: 15, color: c.ink, textAlignVertical: "top" }} />
+              style={{ borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, borderRadius: 9, padding: 14, minHeight: 80, fontFamily: fonts.body, fontSize: 15, color: c.ink, textAlignVertical: "top" }} />
           </View>
         ) : null}
         {warnings ? <WarningsCard warnings={warnings} busy={busy} onEdit={() => setWarnings(null)} onSendAnyway={() => move(true)} /> : null}
         <ErrText>{error}</ErrText>
-        <Btn kind="dark" label={busy ? "Moving…" : picked ? `Move to ${fmtDateTime(picked)}` : "Move the call"} disabled={busy || !picked} onPress={() => move(false)} />
+        <Btn kind="dark" label={busy ? "Moving…" : picked ? `Move to ${fmtDateTime(picked)}` : "Move the Call"} disabled={busy || !picked} onPress={() => move(false)} />
         <Btn kind="line" label="Back" onPress={() => setMode("menu")} />
       </>
     );
@@ -304,7 +304,7 @@ export function CallSheet({ call, onChanged }: { call: CallRowData; onChanged: (
         <>
           {!intro && (changeable || late) ? <Btn kind="dark" label="Reschedule" onPress={() => setMode("move")} /> : null}
           {changeable ? (
-            <Btn kind="line" label={busy ? "Cancelling…" : "Cancel the call"} disabled={busy} onPress={cancel} />
+            <Btn kind="line" label={busy ? "Cancelling…" : "Cancel the Call"} disabled={busy} onPress={cancel} />
           ) : (
             <Note>Less than {CANCEL_CUTOFF_HOURS} hours to go: the call can’t be cancelled on the site{intro ? "" : ", and moving it needs a short reason that’s sent to " + who}. Contact us if something comes up.</Note>
           )}

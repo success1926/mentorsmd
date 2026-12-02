@@ -30,7 +30,7 @@ export default function Calendar() {
             )) : <Note>No calls booked. Book one from a package, or a free intro call from a mentor’s profile.</Note>}
           </Sec>
           {d.past.length ? (
-            <Collapsible title="Past calls" count={d.past.length}>
+            <Collapsible title="Past Calls" count={d.past.length}>
               <View>
                 {d.past.map((x, i) => (
                   <Row key={x.id} tt={`${x.withName} · ${x.kind === "INTRO" ? "Free intro call" : x.title}`} ss={`${fmtDay(x.startTime)} · ${fmtTime(x.startTime)} · ${callMinutes(x)} min`} chevron={false} last={i === d.past.length - 1} />
@@ -40,9 +40,9 @@ export default function Calendar() {
           ) : null}
           <Card tone="tint" row>
             <Grow>
-              <TT>Calendar sync</TT>
+              <TT>Calendar Sync</TT>
               <SS>{d.feedConnected ? "Your MentorsMD calls show in your own calendar." : "Add your MentorsMD calls to Apple or Google Calendar."}</SS>
-              {!d.feedConnected ? <Link label="Set it up on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/account`)} /> : null}
+              {!d.feedConnected ? <Link label="Set It Up on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/account`)} /> : null}
             </Grow>
             {d.feedConnected ? <Chip label="On" tone="ok" /> : null}
           </Card>

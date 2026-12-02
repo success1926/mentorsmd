@@ -153,6 +153,6 @@ export const LATE_REASON_MIN = 20;
 export const RECORDING_NOTICE = "Calls may be recorded for safety and quality. Only the mentor on the call and the MentorsMD team can watch a recording; the team only looks if there's a problem with an order.";
 
 // ---------- date boxes ----------
-// "MON" and "24" for the little date box on a call card.
-export const dow = (d: DateLike) => new Date(d as string).toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+// "Mon" and "24" for the little date box on a call card.
+export const dow = (d: DateLike) => new Date(d as string).toLocaleDateString("en-US", { weekday: "short" });
 export const dayNum = (d: DateLike) => String(new Date(d as string).getDate());

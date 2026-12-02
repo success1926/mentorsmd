@@ -52,8 +52,8 @@ export default function Payouts() {
 
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Grow><TT>Bank account</TT></Grow>
-          {s ? <Chip label={s.connected ? "Connected" : s.started ? "Setup not finished" : "Not connected"} tone={s.connected ? "ok" : "warn"} /> : null}
+          <Grow><TT>Bank Account</TT></Grow>
+          {s ? <Chip label={s.connected ? "Connected" : s.started ? "Setup Not Finished" : "Not Connected"} tone={s.connected ? "ok" : "warn"} /> : null}
         </View>
         {st.loading && !s ? <SS>Checking status…</SS> : st.error && !s ? <LoadError error={st.error} onRetry={st.reload} /> : s?.connected ? (
           <Note>You’re set. Your monthly payout goes to your bank automatically on the 24th.</Note>
@@ -66,23 +66,23 @@ export default function Payouts() {
                 {s.outstandingItems.map((it, i) => <Note key={i} style={{ color: c.warnFg }}>• {readable(it)}</Note>)}
               </Card>
             ) : null}
-            <Btn kind="dark" label={opening ? "Opening Stripe…" : s.started ? "Finish setup" : "Connect bank account"} disabled={opening} onPress={connect} />
+            <Btn kind="dark" label={opening ? "Opening Stripe…" : s.started ? "Finish Setup" : "Connect Bank Account"} disabled={opening} onPress={connect} />
           </>
         ) : null}
         <ErrText>{error}</ErrText>
-        <Link label="Refresh status" onPress={st.reload} />
+        <Link label="Refresh Status" onPress={st.reload} />
       </Card>
 
       {pay.loading && !p ? <Loading /> : !p ? <LoadError error={pay.error || "Couldn’t load your earnings"} onRetry={pay.reload} /> : (
         <>
           <Stats>
-            <Stat label="Earned, not yet paid" value={dollars(p.unpaidCents)} />
-            <Stat label="Paid to you" value={dollars(paid.reduce((a, x) => a + x.amountCents, 0))} />
+            <Stat label="Earned, Not Yet Paid" value={dollars(p.unpaidCents)} />
+            <Stat label="Paid to You" value={dollars(paid.reduce((a, x) => a + x.amountCents, 0))} />
           </Stats>
           <SS>Next payout: {payoutDayLabel(p.nextPayoutDay)}{p.heldCents > 0 ? ` · ${dollars(p.heldCents)} held by a dispute` : ""} · {paid.length} monthly payout{paid.length === 1 ? "" : "s"} so far, after the {PLATFORM_FEE_PERCENT}% fee</SS>
 
           <Card tone="tint">
-            <TT>How payouts work</TT>
+            <TT>How Payouts Work</TT>
             <Note ink>1. Students pay MentorsMD for hours at your rate.</Note>
             <Note ink>2. Each call held and each block of written work you log is added to your earnings ({100 - PLATFORM_FEE_PERCENT}% of the hour).</Note>
             <Note ink>3. When a package is approved (by the student, or automatically after 48 hours), its unused hours are added too.</Note>
@@ -90,7 +90,7 @@ export default function Payouts() {
           </Card>
 
           {p.past.length ? (
-            <Collapsible title="Payout history" count={p.past.length} defaultOpen>
+            <Collapsible title="Payout History" count={p.past.length} defaultOpen>
               <View>
                 {p.past.map((x) => (
                   <KV key={x.id} kInk line k={`${periodLabel(x.period)} · ${shortHours(x.minutes)}`}

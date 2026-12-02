@@ -7,7 +7,7 @@ import { BEST_LABEL, SERVICE_OPTIONS, hasService, useCompare } from "../lib/matc
 import { fonts, useColors } from "../lib/theme";
 import { firstName, money } from "../lib/format";
 
-const ROLE: Record<string, string> = { COMMITTEE: "Admissions committee", INTERVIEWER: "Interviewer", SCREENER: "Application screener" };
+const ROLE: Record<string, string> = { COMMITTEE: "Admissions Committee", INTERVIEWER: "Interviewer", SCREENER: "Application Screener" };
 
 // Compare up to three mentors side by side (the website's compare tray).
 export default function Compare() {
@@ -60,16 +60,16 @@ export default function Compare() {
             <View style={{ gap: 3 }}>
               <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: c.ink }}>{money(m.rate)}/hr</Text>
               {r < m.rate ? <Small>from {money(r)}/hr with bundles</Small> : null}
-              {r === lowest ? <View style={{ alignSelf: "flex-start", backgroundColor: c.pinkSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: c.ink }}>Lowest</Text></View> : null}
+              {r === lowest ? <View style={{ alignSelf: "flex-start", backgroundColor: c.pinkSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: c.ink }}>Lowest</Text></View> : null}
             </View>
           );
         })} />
         <Row label="School" cells={ms.map((m) => m.school || "—")} />
         <Row label="Packages" cells={ms.map((m) => (m.match.packageCount ? `${m.match.packageCount} ${m.match.packageCount === 1 ? "package" : "packages"}` : "Hours only"))} />
-        <Row label="Best for" cells={ms.map((m) => m.match.best.map((b) => BEST_LABEL[b] || b).join(", ") || "—")} />
+        <Row label="Best For" cells={ms.map((m) => m.match.best.map((b) => BEST_LABEL[b] || b).join(", ") || "—")} />
         {services.map(([v, l]) => <Row key={v} label={l} cells={ms.map((m) => (hasService(m, v) ? yes : no))} />)}
-        <Row label="Admissions roles" cells={ms.map((m) => [...new Set(m.match.roleTypes.map((r) => ROLE[r] || r))].join(" · ") || "—")} />
-        <Row label="Known for" cells={ms.map((m) => (m.knownFor?.[0] ? <Text style={{ fontFamily: fonts.displayRegular, fontStyle: "italic", fontSize: 14, color: c.ink }}>“{m.knownFor[0]}”</Text> : "—"))} />
+        <Row label="Admissions Roles" cells={ms.map((m) => [...new Set(m.match.roleTypes.map((r) => ROLE[r] || r))].join(" · ") || "—")} />
+        <Row label="Known For" cells={ms.map((m) => (m.knownFor?.[0] ? <Text style={{ fontFamily: fonts.displayRegular, fontStyle: "italic", fontSize: 14, color: c.ink }}>“{m.knownFor[0]}”</Text> : "—"))} />
         <Row label="Languages" cells={ms.map((m) => m.match.languages.join(", ") || "—")} />
         <Row label="Reviews" cells={ms.map((m) => (m.reviews ? `★ ${(m.rating ?? 0).toFixed(1)} · ${m.reviews}` : "New to MentorsMD"))} />
       </View>

@@ -62,37 +62,37 @@ export default function MentorSettings() {
           {status !== "REMOVED" ? (
             <Sec>
               <View>
-                <Toggle tt="Pause my profile" ss="Students won’t see you on Browse and can’t book you. Orders you already have keep going, and you can still message students." value={pausedNow}
+                <Toggle tt="Pause My Profile" ss="Students won’t see you on Browse and can’t book you. Orders you already have keep going, and you can still message students." value={pausedNow}
                   onChange={(v) => { if (!busy) availability(v ? { action: "pause" } : { action: "unpause" }, v ? "Paused. You’re hidden from search." : "You’re visible again."); }} />
-                <Toggle tt="Work with students under 18" ss="Students aged 13 to 17 can use MentorsMD with a parent or guardian’s consent. Turn this off to only work with students 18 and over (orders you already have aren’t affected)." value={minorsOn}
+                <Toggle tt="Work with Students Under 18" ss="Students aged 13 to 17 can use MentorsMD with a parent or guardian’s consent. Turn this off to only work with students 18 and over (orders you already have aren’t affected)." value={minorsOn}
                   onChange={(v) => { if (!busy) setMinors(v); }} last />
               </View>
               {pausedNow ? (
                 <Card tone="tint">
                   <TT>{p.pausedUntil ? `Back on ${fmtDay(p.pausedUntil)}` : "Paused until you switch it off"}</TT>
                   {p.awayNote ? <Note ink>“{p.awayNote}”</Note> : null}
-                  <Link label="Set a return date or note" onPress={() => openSheet(() => <PauseSheet p={p} onSaved={q.reload} />)} />
+                  <Link label="Set a Return Date or Note" onPress={() => openSheet(() => <PauseSheet p={p} onSaved={q.reload} />)} />
                   <Small>Your profile comes back automatically on the date you pick, or when you switch this off.</Small>
                 </Card>
               ) : null}
             </Sec>
           ) : (
             <Card tone="warn">
-              <TT>Your profile is removed</TT>
+              <TT>Your Profile Is Removed</TT>
               <Note>Your profile and packages are off the site. You can still finish active orders and get paid for them.</Note>
-              {!p.removedByAdmin ? <Btn kind="dark" label="Restore my profile" disabled={busy} onPress={() => availability({ action: "restore" }, "Welcome back. Your profile is live again.")} /> : <Note>Your profile was removed by MentorsMD. Contact us to discuss it.</Note>}
+              {!p.removedByAdmin ? <Btn kind="dark" label="Restore My Profile" disabled={busy} onPress={() => availability({ action: "restore" }, "Welcome back. Your profile is live again.")} /> : <Note>Your profile was removed by MentorsMD. Contact us to discuss it.</Note>}
             </Card>
           )}
 
           <Card row onPress={() => router.push("/mentor/payouts")}>
-            <Grow><TT>Stripe account</TT><SS>Bank details are managed on Stripe.</SS></Grow>
-            {st.data ? <Chip label={st.data.connected ? "Connected" : st.data.started ? "Not finished" : "Not connected"} tone={st.data.connected ? "ok" : "warn"} /> : <SS>Checking…</SS>}
+            <Grow><TT>Stripe Account</TT><SS>Bank details are managed on Stripe.</SS></Grow>
+            {st.data ? <Chip label={st.data.connected ? "Connected" : st.data.started ? "Not Finished" : "Not Connected"} tone={st.data.connected ? "ok" : "warn"} /> : <SS>Checking…</SS>}
           </Card>
 
           {status !== "REMOVED" ? (
             <Sec>
               <Eyebrow>Leaving MentorsMD?</Eyebrow>
-              <Link red label="Remove my profile" onPress={() => openSheet(() => <RemoveSheet onDone={q.reload} />)} />
+              <Link red label="Remove My Profile" onPress={() => openSheet(() => <RemoveSheet onDone={q.reload} />)} />
               <Small>Your profile and packages come off the site. If you only need a break, pausing is easier to undo.</Small>
             </Sec>
           ) : null}
@@ -128,7 +128,7 @@ function PauseSheet({ p, onSaved }: { p: Profile; onSaved: () => void }) {
       <Small>Back on (optional)</Small>
       <DayGrid start={day} minDay={dayString(new Date(Date.now() + 86400000))} onChange={(s) => setDay(s === day ? null : s)} />
       <SS>{day ? `Back on ${fmtDayString(day)}. Tap it again to clear.` : "No return date: you come back when you switch Pause off."}</SS>
-      <Field label="Note on your profile (optional)" value={note} onChange={setNote} placeholder="On rotations until November, back soon!" />
+      <Field label="Note on Your Profile (Optional)" value={note} onChange={setNote} placeholder="On rotations until November, back soon!" />
       <ErrText>{error}</ErrText>
       <Btn kind="dark" label={busy ? "Saving…" : "Save"} disabled={busy} onPress={save} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
@@ -158,10 +158,10 @@ function RemoveSheet({ onDone }: { onDone: () => void }) {
     <>
       <H>Remove My Profile?</H>
       <Note>Are you sure? If you only need a break, pausing is easier to undo. Your messages and order history stay available, and you still finish active orders and get paid for them.</Note>
-      <Field label="Anything we should know? (optional)" value={reason} onChange={setReason} multiline />
+      <Field label="Anything We Should Know? (Optional)" value={reason} onChange={setReason} multiline />
       <ErrText>{error}</ErrText>
-      <Btn kind="red" label="Yes, remove my profile" disabled={busy} onPress={() => go({ action: "remove", reason: reason.trim() }, "Your profile has been removed.")} />
-      <Btn kind="dark" label="Pause instead" disabled={busy} onPress={() => go({ action: "pause" }, "Paused instead. You’re hidden from search.")} />
+      <Btn kind="red" label="Yes, Remove My Profile" disabled={busy} onPress={() => go({ action: "remove", reason: reason.trim() }, "Your profile has been removed.")} />
+      <Btn kind="dark" label="Pause Instead" disabled={busy} onPress={() => go({ action: "pause" }, "Paused instead. You’re hidden from search.")} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );

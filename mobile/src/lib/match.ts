@@ -12,12 +12,12 @@ export const emptyPicks = (): Picks => ({ best: [], service: [], price: [] });
 export const pickCount = (p: Picks) => p.best.length + p.service.length + p.price.length;
 
 export const BEST_OPTIONS = [
-  ["TRADITIONAL_MD", "Traditional MD"], ["DO", "DO"], ["MD_PHD", "MD-PhD"], ["NONTRADITIONAL", "Nontraditional / career changers"], ["REAPPLICANT", "Reapplicants"],
-  ["LOW_GPA", "Low GPA / upward trend"], ["INTERNATIONAL", "International"], ["BS_MD", "BS/MD"], ["RESIDENCY", "Residency / ERAS"],
+  ["TRADITIONAL_MD", "Traditional MD"], ["DO", "DO"], ["MD_PHD", "MD-PhD"], ["NONTRADITIONAL", "Nontraditional / Career Changers"], ["REAPPLICANT", "Reapplicants"],
+  ["LOW_GPA", "Low GPA / Upward Trend"], ["INTERNATIONAL", "International"], ["BS_MD", "BS/MD"], ["RESIDENCY", "Residency / ERAS"],
 ] as const;
 export const SERVICE_OPTIONS = [
-  ["PERSONAL_STATEMENT", "Personal statement"], ["SECONDARIES", "Secondaries"], ["ACTIVITIES", "Activities & experiences"], ["MMI", "MMI prep"],
-  ["TRADITIONAL_INTERVIEW", "Traditional interview prep"], ["SCHOOL_LIST", "School list & strategy"], ["MCAT", "MCAT tutoring"], ["REAPPLICANT", "Reapplicant review"],
+  ["PERSONAL_STATEMENT", "Personal Statement"], ["SECONDARIES", "Secondaries"], ["ACTIVITIES", "Activities & Experiences"], ["MMI", "MMI Prep"],
+  ["TRADITIONAL_INTERVIEW", "Traditional Interview Prep"], ["SCHOOL_LIST", "School List & Strategy"], ["MCAT", "MCAT Tutoring"], ["REAPPLICANT", "Reapplicant Review"],
 ] as const;
 // Prices in cents; max is exclusive (same bands as the website).
 export const PRICE_BANDS = [
@@ -25,9 +25,9 @@ export const PRICE_BANDS = [
 ] as const;
 
 export const GROUPS: { key: GuidedKey; title: string; short: string; options: readonly (readonly [string, string, ...unknown[]])[] }[] = [
-  { key: "best", title: "You're applying as", short: "who you are", options: BEST_OPTIONS },
-  { key: "service", title: "You need help with", short: "what you need", options: SERVICE_OPTIONS },
-  { key: "price", title: "Your budget", short: "budget", options: PRICE_BANDS },
+  { key: "best", title: "You're Applying As", short: "who you are", options: BEST_OPTIONS },
+  { key: "service", title: "You Need Help With", short: "what you need", options: SERVICE_OPTIONS },
+  { key: "price", title: "Your Budget", short: "budget", options: PRICE_BANDS },
 ];
 
 export const labelOf = (key: GuidedKey, value: string) => GROUPS.find((g) => g.key === key)?.options.find((o) => o[0] === value)?.[1] || value;
