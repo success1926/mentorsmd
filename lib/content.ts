@@ -38,7 +38,7 @@ export type TeamMember = { name: string; title: string; school?: string; creds?:
 export const SENIOR_TEAM: TeamMember[] = [
   {
     name: "Shwetabh Tarun",
-    title: "Co-founder",
+    title: "Co-Founder",
     school: "University of Pittsburgh School of Medicine",
     creds: "Admissions committee interviewer, University of Pittsburgh School of Medicine",
     photo: "/images/team/shwetabh.jpg",
@@ -52,7 +52,7 @@ export const SENIOR_TEAM: TeamMember[] = [
   },
   {
     name: "Stephen Frederico",
-    title: "Co-founder",
+    title: "Co-Founder",
     school: "University of Pittsburgh School of Medicine",
     creds: "Four years on the University of Pittsburgh School of Medicine admissions committee",
     photo: "/images/team/stephen.jpg",
