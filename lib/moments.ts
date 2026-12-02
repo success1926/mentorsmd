@@ -39,7 +39,7 @@ export const MOMENTS = {
   publicPageFade: true,
   // 17. Buttons and cards lift a little on hover, card photos zoom slightly, and menu links get a sliding underline.
   hoverLift: true,
-  // 18. First visit to the homepage (once per browser): mentor circles drift in around the logo, lines link them, the
+  // 18. Every time the homepage is opened or reloaded (not when moving to it from another page of the site): mentor circles drift in around the logo, lines link them, the
   //     line "Find the mentor who just got in" appears, then they spread out and the hero rises in. A click, tap or
   //     key press skips it. Never shown to search engines, link previews or people who ask for reduced motion.
   //     Code: components/FirstVisitIntro.tsx.
@@ -59,14 +59,14 @@ export function momentHtmlClasses() {
 }
 
 // Runs in <head> before the page paints (app/layout.tsx), so the intro (18) and the sign-in welcome (19) cover the
-// page from the first frame instead of showing it for a moment first. Adds "mm-intro" to <html> on a first visit to
-// the homepage and "mm-welcome-cover" right after a sign-in. Skipped for reduced motion and for bots/link previews.
+// page from the first frame instead of showing it for a moment first. Adds "mm-intro" to <html> when someone opens or reloads
+// the homepage and "mm-welcome-cover" right after a sign-in. Skipped for reduced motion, bots and link previews; the intro also skips the admin editor preview.
 export function momentHeadScript() {
   return `(function(){try{var d=document.documentElement,p=location.pathname;
 if(matchMedia("(prefers-reduced-motion: reduce)").matches||navigator.webdriver||/bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|embedly/i.test(navigator.userAgent))return;
 var w=+sessionStorage.getItem("mm-welcome")||0;
 if(${MOMENTS.signInWelcome}&&w&&Date.now()-w<6e5&&!${WELCOME_SKIP.toString()}.test(p)){d.classList.add("mm-welcome-cover");return;}
-if(${MOMENTS.firstVisitIntro}&&p==="/"&&!localStorage.getItem("mm-intro-seen"))d.classList.add("mm-intro");
+if(${MOMENTS.firstVisitIntro}&&p==="/"&&self===top)d.classList.add("mm-intro");
 }catch(e){}})();`;
 }
 

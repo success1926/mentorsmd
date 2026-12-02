@@ -51,7 +51,7 @@ const MENTOR_SCHOOLS_STRIP: BuiltinSection = {
   editOn: { page: "siteSettings", section: "mentorSchoolsTitle", label: "Site settings page" },
 };
 
-// "Where our students have been accepted" (Nov 2026), also on Reviews.
+// "Where our students have been accepted": the scrolling strip on Reviews.
 const ACCEPTED_STRIP: BuiltinSection = {
   id: "accepted",
   label: "Where our students have been accepted (scrolling strip)",
@@ -59,17 +59,21 @@ const ACCEPTED_STRIP: BuiltinSection = {
   editOn: { page: "siteSettings", section: "acceptedTitle", label: "Site settings page" },
 };
 
+// The homepage's two-column list of the same schools (Dec 2026). A new id, so a layout saved with the old "accepted"
+// strip drops it and gets this in its built-in place, above How it works.
+const ACCEPTED_LIST: BuiltinSection = { ...ACCEPTED_STRIP, id: "acceptedList", label: "Where our students have been accepted (two columns)" };
+
 export const PAGE_SECTIONS: Record<string, BuiltinSection[]> = {
   home: [
     { id: "hero", label: "Top of the page (headline, search, schools)", fields: HOME_FIELDS.hero },
     MENTOR_SCHOOLS_STRIP,
-    // Order since Nov 2026 (owner's call): How it works above the mentors,
-    // then where students got in, testimonials, and how we vet mentors near
+    // Order since Dec 2026 (owner's call): where students got in, How it
+    // works, then the mentors, testimonials, and how we vet mentors near
     // the bottom.
     { id: "paths", label: "Getting into med school is hard", fields: ["pathsTitle", "pathsText", "paths"] },
+    ACCEPTED_LIST,
     { id: "features", label: "How it works (rows with a picture)", fields: ["featuresTitle", "features", "featuresButton", "featuresMoreLink"] },
     { id: "featured", label: "Featured mentors", fields: ["featuredTitle", "featuredLink"] },
-    ACCEPTED_STRIP,
     { id: "testimonials", label: "Testimonials", fields: ["testimonialsEyebrow", "testimonialsTitle", "testimonials"] },
     // Vetting and questions are shown in full on How it works; the
     // homepage links there from the How it works rows instead (Nov 2026

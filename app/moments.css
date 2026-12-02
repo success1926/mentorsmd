@@ -145,7 +145,7 @@
   .mm-hover-on .nav-links a { text-decoration: none !important; background: linear-gradient(var(--primary), var(--primary)) left calc(100% + 0px) / 0 2px no-repeat; padding-bottom: 6px; margin-bottom: -6px; transition: background-size .25s cubic-bezier(.2, .8, .2, 1); }
   .mm-hover-on .nav-links a:hover, .mm-hover-on .nav-links a[aria-current="page"] { background-size: 100% 2px; }
 }
-/* 18. First-visit intro (components/FirstVisitIntro.tsx). Hidden unless the <head> script added "mm-intro"; hides
+/* 18. Homepage intro (components/FirstVisitIntro.tsx). Hidden unless the <head> script added "mm-intro"; hides
    itself after 6s even if the page's script never runs. */
 .mm-intro-ov { display: none; }
 html.mm-intro body { overflow: hidden; }

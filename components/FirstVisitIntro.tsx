@@ -3,9 +3,9 @@
 import { useEffect, useRef } from "react";
 import { LogoMark } from "@/components/TopNav";
 
-// Moment 18 (lib/moments.ts): the first time someone opens the homepage, mentor circles drift in around the logo,
+// Moment 18 (lib/moments.ts): each time the homepage is opened or reloaded, mentor circles drift in around the logo,
 // lines link them to it, "Find the mentor who just got in" appears, then the circles spread out and fade to show the homepage.
-// The overlay is in the page's HTML but hidden unless the <head> script put "mm-intro" on <html> (first visit, not a
+// The overlay is in the page's HTML but hidden unless the <head> script put "mm-intro" on <html> (homepage, not the editor preview, not a
 // bot, not reduced motion), so it covers the page from the first frame. If this script never runs, app/moments.css hides the overlay after a few seconds anyway.
 
 type Person = { id: string; name: string; photoUrl?: string | null };
@@ -25,7 +25,6 @@ export function FirstVisitIntro({ mentors }: { mentors: Person[] }) {
     const html = document.documentElement, el = ov.current;
     if (started.current || !el || !html.classList.contains("mm-intro")) return;
     started.current = true;
-    try { localStorage.setItem("mm-intro-seen", "1"); } catch {}
     let over = false;
     const anims: Animation[] = [];
     const A = (t: Element, k: Keyframe[], o: KeyframeAnimationOptions) => { const a = t.animate(k, { fill: "both", ...o }); anims.push(a); return a.finished.catch(() => {}); };
@@ -43,6 +42,8 @@ export function FirstVisitIntro({ mentors }: { mentors: Person[] }) {
       el.style.display = "none";
     };
     const skip = () => finish(true);
+    // Never block the page for long, even where the browser runs animations slowly or not at all.
+    setTimeout(() => { finish(true); setTimeout(() => { el.style.display = "none"; }, 400); }, 5000);
     window.addEventListener("pointerdown", skip, { once: true });
     window.addEventListener("keydown", skip, { once: true });
 
