@@ -1,13 +1,14 @@
-import { Callout, Icon, ICONS, SectionHead, Vetted } from "@/components/ui";
+import { Vetted } from "@/components/ui";
+import { PageTop } from "@/components/PageTop";
+import { PaintPicture } from "@/components/PaintFrame";
+import { paragraphs } from "@/lib/siteContent";
 import { Steps } from "@/components/Steps";
 import { MentorApplicationForm } from "@/components/MentorApplicationForm";
 import { getSiteContent } from "@/lib/siteContentStore";
 import { PageSections } from "@/components/website/PageSections";
 import { SchoolMarquee } from "@/components/SchoolMarquee";
 
-export const metadata = { alternates: { canonical: "/become-a-mentor" }, title: "Become a mentor", description: "Med students, residents, gap-year students and BS/MD undergrads: mentor the next class of doctors on MentorsMD. Set your own hourly rate; every mentor is interviewed by our senior team." };
-
-const PERK_ICONS = [ICONS.pen, ICONS.lock, ICONS.calendar];
+export const metadata = { alternates: { canonical: "/become-a-mentor" }, title: "Become a Mentor", description: "Med students, residents, gap-year students and BS/MD undergrads: mentor the next class of doctors on MentorsMD. Set your own hourly rate; every mentor is interviewed by our senior team." };
 
 // The application form sits on this page (#apply); the old
 // /become-a-mentor/apply address redirects here (next.config.js). The text
@@ -17,56 +18,54 @@ export default async function BecomeMentorPage() {
   // Sections by id (lib/pageLayout.ts), in the order set in Admin -> Website -> Layout.
   const sections: Record<string, React.ReactNode> = {
     intro: (
-      <div className="stack become-intro">
-        {!c.eyebrow && <Vetted />}
-        <SectionHead as="h1" titleClassName="page-title" eyebrow={c.eyebrow} title={c.title} lede={c.intro} />
-        <div className="row-wrap">
-          <a href="#apply" className="btn btn-primary btn-lg">{c.applyButton} <span className="cue-arrow" aria-hidden="true">↓</span></a>
-        </div>
-      </div>
+      <section className="wrap">
+        <PageTop eyebrow={c.eyebrow || <Vetted />} title={c.title}>
+          {paragraphs(c.intro).map((p, i) => <p key={i}>{p}</p>)}
+          <a href="#apply" className="btn btn-primary">{c.applyButton}</a>
+        </PageTop>
+        <PaintPicture src={c.image} alt={c.imageAlt} priority />
+      </section>
     ),
     // Same strip as the Homepage (Admin -> Website -> Site settings); hidden while empty.
-    schoolLogos: settings.mentorSchools.length > 0 && <SchoolMarquee label={settings.mentorSchoolsTitle} schools={settings.mentorSchools} contained />,
+    schoolLogos: settings.mentorSchools.length > 0 && <SchoolMarquee label={settings.mentorSchoolsTitle} schools={settings.mentorSchools} />,
     perks: (
-      <div className="grid-3">
-        {c.perks.map((p, i) => (
-          <Callout
-            key={i}
-            title={
-              <span className="perk-title">
-                <span className="icon-dot icon-dot-white"><Icon d={PERK_ICONS[i % PERK_ICONS.length]} /></span>
-                {p.title}
-              </span>
-            }
-          >
-            {p.body}
-          </Callout>
-        ))}
-      </div>
-    ),
-    // How to join + the form (Nov 2026: the "how" box is now the top of
-    // this section, so the steps sit right above the form they lead to).
-    apply: (
-      <section id="apply" className="stack apply-section anchor-target">
-        <SectionHead title={c.applyTitle} lede={c.applyText} />
-        {c.steps.length > 0 && (
-          <div className="stack-sm apply-how">
-            {c.howTitle && <h3 className="card-title">{c.howTitle}</h3>}
-            <Steps steps={c.steps} variant="list" />
-            {c.inviteNote && <span className="text-secondary">{c.inviteNote}</span>}
+      <section className="home-section">
+        <div className="wrap">
+          <h2 className="section-title">Why Mentor on MentorsMD</h2>
+          <div className="rule-rows">
+            {c.perks.map((p, i) => (
+              <div key={i}>
+                <h3>{p.title}</h3>
+                {p.body && <p>{p.body}</p>}
+              </div>
+            ))}
           </div>
-        )}
-        <div className="apply-form">
+        </div>
+      </section>
+    ),
+    // How to join + the form on a dark band: the steps on the left, the form on the right.
+    apply: (
+      <section id="apply" className="dark-band form-band anchor-target" data-dark>
+        <div className="wrap form-band-cols">
+          <div>
+            <h2 className="section-title">{c.applyTitle}</h2>
+            {c.applyText && <p className="on-dark">{c.applyText}</p>}
+            {c.steps.length > 0 && (
+              <>
+                {c.howTitle && <h3 className="form-band-sub">{c.howTitle}</h3>}
+                <Steps steps={c.steps} variant="list" />
+              </>
+            )}
+            {c.inviteNote && <p className="on-dark form-band-note">{c.inviteNote}</p>}
+          </div>
           <MentorApplicationForm />
         </div>
       </section>
     ),
   };
   return (
-    <div className="page-mid">
-      <div className="stack-lg">
-        <PageSections page="becomeMentor" layout={c.layout} sections={sections} contained unit={24} />
-      </div>
+    <div>
+      <PageSections page="becomeMentor" layout={c.layout} sections={sections} unit={24} />
     </div>
   );
 }

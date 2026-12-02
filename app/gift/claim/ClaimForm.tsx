@@ -59,16 +59,16 @@ export function ClaimForm({ token, email, name: startName, parentName, parentEma
   return (
     <form onSubmit={submit} className="stack" style={{ gap: 0 }}>
       <div className="stack-sm" style={{ marginBottom: 18 }}>
-        <h1 className="auth-title">Set up your account</h1>
+        <h1 className="auth-title">Set Up Your Account</h1>
         <span className="text-secondary">You&apos;ll log in with <b>{email}</b>.</span>
       </div>
-      <Field id="claim-name" label="Full name">
+      <Field id="claim-name" label="Full Name">
         <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
       </Field>
-      <Field id="claim-password" label="Choose a password" help="At least 8 characters.">
+      <Field id="claim-password" label="Choose a Password" help="At least 8 characters.">
         <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </Field>
-      <Field id="claim-dob" label="Date of birth" help={<>You need to be at least 13. Students under 18 need a parent or guardian&apos;s consent.</>} error={tooYoung ? UNDER_13_MESSAGE : undefined}>
+      <Field id="claim-dob" label="Date of Birth" help={<>You need to be at least 13. Students under 18 need a parent or guardian&apos;s consent.</>} error={tooYoung ? UNDER_13_MESSAGE : undefined}>
         <input className="input" type="date" autoComplete="bday" value={dob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDob(e.target.value)} required />
       </Field>
       {tooYoung && <Alert tone="danger" style={{ marginBottom: 14 }}>{UNDER_13_MESSAGE}</Alert>}
@@ -76,11 +76,11 @@ export function ClaimForm({ token, email, name: startName, parentName, parentEma
       <div style={{ marginBottom: 14 }}><AgreementCheckbox checked={agreed} onChange={setAgreed} /></div>
       {error && <Alert tone="danger" style={{ marginBottom: 14 }}>{error}</Alert>}
       <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name || password.length < 8 || tooYoung}>
-        {loading ? "Setting up…" : "Set up my account"}
+        {loading ? "Setting Up…" : "Set Up My Account"}
       </button>
       {minor && <span className="text-muted small" style={{ marginTop: 14 }}>We&apos;ll email your parent or guardian a short consent form. You can browse right away; messaging, booking and using your gift open once they consent.</span>}
       <span className="text-muted small" style={{ textAlign: "center", marginTop: 14 }}>
-        Already set up? <Link href="/login" className="link">Log in</Link>
+        Already set up? <Link href="/login" className="link">Log In</Link>
       </span>
       <RecaptchaNotice />
     </form>

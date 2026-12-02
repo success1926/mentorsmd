@@ -1,18 +1,15 @@
-// Split layout for login / signup / password pages: brand panel on the
-// left (hidden on phones), form on the right. The panel (Nov 2026) has the
-// homepage's soft colour blobs and the senior team's portraits, so it reads
-// as MentorsMD rather than a plain gradient. The panel heading is a styled
+import type { Paint } from "@/components/PaintFrame";
+
+// Split layout for login / signup / password pages: a painted panel on the
+// left (hidden on phones), form on the right. The panel heading is a styled
 // paragraph so each page's own H1 is its only top heading.
 const TEAM_PHOTOS = ["/images/team/stephen.jpg", "/images/team/shwetabh.jpg", "/images/team/rachel.jpg"];
 
-export function AuthShell({ children, title, body }: { children: React.ReactNode; title?: string; body?: string }) {
+export function AuthShell({ children, title, body, paint = "plum" }: { children: React.ReactNode; title?: string; body?: string; paint?: Paint }) {
   return (
     <div className="auth-wrap">
-      <div className="auth-art">
-        <div className="auth-blob auth-blob-pink" aria-hidden="true" />
-        <div className="auth-blob auth-blob-blue" aria-hidden="true" />
-        <span className="auth-eyebrow">MentorsMD</span>
-        <p className="auth-art-title">{title || "Your white coat starts here"}</p>
+      <div className={`auth-art paint-${paint}`}>
+        <p className="auth-art-title">{title || "Your White Coat Starts Here"}</p>
         <p className="auth-art-body">
           {body || "One-on-one help from med students, residents, gap-year students and more, every one vetted by our senior team. Book a free intro call, then pay by the hour."}
         </p>

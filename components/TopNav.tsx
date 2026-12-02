@@ -17,8 +17,8 @@ import { useFocusTrap } from "@/components/useFocusTrap";
 export function LogoMark({ size = 34 }: { size?: number }) {
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M17 28v10c0 8 30 8 30 0V28l-15 7z" fill="#5536D6" />
-      <path d="M32 7l28 14-28 14L4 21z" fill="#2B1F6B" />
+      <path d="M17 28v10c0 8 30 8 30 0V28l-15 7z" fill="var(--cap-base, #5536D6)" />
+      <path d="M32 7l28 14-28 14L4 21z" fill="var(--cap-top, #2B1F6B)" />
       <circle cx="32" cy="21" r="2.6" fill="#F07FA6" />
       <path d="M32 21l21 4.5V40" fill="none" stroke="#F07FA6" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="53" cy="46" r="5.5" fill="#F07FA6" />
@@ -64,13 +64,13 @@ const OTHER_LINKS: MainLink[] = [{ label: "Browse Mentors", href: "/mentors" }];
 const RIGHT_LINKS: Record<string, NavLink[]> = {
   // Students and mentors: one "Dashboard" button (drawn as a pill below);
   // everything else is in the area's sidebar (lib/studentNav.ts,
-  // lib/mentorNav.ts). Mentors also get "View my public profile".
+  // lib/mentorNav.ts). Mentors also get "View My Public Profile".
   BUYER: [{ label: "Dashboard", href: "/dashboard" }],
   SELLER: [{ label: "Dashboard", href: "/dashboard" }],
   ADMIN: [{ label: "Admin", href: "/admin" }],
-  ADMIN_2FA: [{ label: "Finish logging in", href: "/admin/verify" }],
-  SELLER_2FA: [{ label: "Finish logging in", href: "/two-step" }],
-  BUYER_2FA: [{ label: "Finish logging in", href: "/two-step" }],
+  ADMIN_2FA: [{ label: "Finish Logging In", href: "/admin/verify" }],
+  SELLER_2FA: [{ label: "Finish Logging In", href: "/two-step" }],
+  BUYER_2FA: [{ label: "Finish Logging In", href: "/two-step" }],
 };
 
 const MENU: Record<string, NavLink[]> = {
@@ -81,20 +81,20 @@ const MENU: Record<string, NavLink[]> = {
   ADMIN: [
     { label: "Admin", href: "/admin" },
     { label: "Team", href: "/admin/team" },
-    { label: "Account settings", href: "/account" },
+    { label: "Account Settings", href: "/account" },
   ],
-  ADMIN_2FA: [{ label: "Finish logging in", href: "/admin/verify" }],
-  SELLER_2FA: [{ label: "Finish logging in", href: "/two-step" }],
-  BUYER_2FA: [{ label: "Finish logging in", href: "/two-step" }],
+  ADMIN_2FA: [{ label: "Finish Logging In", href: "/admin/verify" }],
+  SELLER_2FA: [{ label: "Finish Logging In", href: "/two-step" }],
+  BUYER_2FA: [{ label: "Finish Logging In", href: "/two-step" }],
 };
 
 const ROLE_LABEL: Record<string, string> = {
-  BUYER: "Student account",
-  SELLER: "Mentor account",
+  BUYER: "Student Account",
+  SELLER: "Mentor Account",
   ADMIN: "Admin",
-  ADMIN_2FA: "Admin (verification needed)",
-  SELLER_2FA: "Mentor account (verification needed)",
-  BUYER_2FA: "Student account (verification needed)",
+  ADMIN_2FA: "Admin (Verification Needed)",
+  SELLER_2FA: "Mentor Account (Verification Needed)",
+  BUYER_2FA: "Student Account (Verification Needed)",
 };
 
 function LogoutIcon() {
@@ -135,6 +135,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
   // Phone menu: focus stays inside, Esc closes, the page behind doesn't scroll.
   useFocusTrap(drawerRef, drawerOpen, () => setDrawerOpen(false));
   const [scrolled, setScrolled] = useState(false);
+  const [dark, setDark] = useState(false);
   // Unread badge (components/NavStatus.tsx, shared with the sidebars).
   const navInfo = { unread: useNavStatus()?.unread ?? 0 };
 
@@ -156,13 +157,32 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
     };
   }, []);
 
-  // Once the page is scrolled, the bar turns solid white (on the homepage
-  // it starts see-through over the hero) and shows the quick links row.
+  // Once the page is scrolled, the homepage shows the quick links row. The
+  // bar turns dark while a dark band (anything marked data-dark: the dark
+  // second half, form bands, the footer) is under it.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 80);
-    onScroll();
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 80);
+      setDark(
+        Array.from(document.querySelectorAll("[data-dark]")).some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.height > 0 && r.top < 36 && r.bottom > 36;
+        }),
+      );
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [pathname]);
 
   // Close menus on navigation.
@@ -178,7 +198,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
   const showQuick = scrolled && marketing && isHome;
   const userId: string | undefined = (session?.user as any)?.id;
   const right = role ? RIGHT_LINKS[role] || [] : [];
-  // Mentors: a simple bar (logo, View my public profile, account menu).
+  // Mentors: a simple bar (logo, View My Public Profile, account menu).
   const publicProfile = role === "SELLER" && userId ? previewHref(userId) : null;
   const badge = (href: string) =>
     (href === "/messages" || href === "/dashboard") && navInfo.unread > 0 ? (
@@ -193,7 +213,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
     href === "/dashboard" && (role === "BUYER" || role === "SELLER") ? (inArea ? "page" : undefined) : (href === pathname || (href !== "/" && pathname.startsWith(href) && href !== "/dashboard") || (href === "/dashboard" && pathname === "/dashboard") ? "page" : undefined);
 
   return (
-    <header className={`nav ${isHome ? "nav-home" : ""} ${scrolled ? "nav-scrolled" : ""}`}>
+    <header className={`nav${dark ? " nav-dark" : ""}`}>
       <div className="nav-inner">
         <Logo />
         <nav aria-label="Main" className="nav-links">
@@ -211,7 +231,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
               {badge(l.href)}
             </Link>
           ) : (
-            <Link key={l.href} href={l.href} className="hide-tablet" aria-current={active(l.href)} style={{ fontWeight: active(l.href) ? 600 : 400, color: active(l.href) ? "var(--primary)" : undefined, display: "inline-flex", alignItems: "center" }}>
+            <Link key={l.href} href={l.href} className="hide-tablet" aria-current={active(l.href)} style={{ fontWeight: active(l.href) ? 600 : 400, color: active(l.href) ? "var(--nav-active)" : undefined, display: "inline-flex", alignItems: "center" }}>
               {l.label}
               {badge(l.href)}
             </Link>
@@ -219,7 +239,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
 
           {publicProfile && (
             <Link href={publicProfile} className="nav-pill hide-tablet">
-              View my public profile
+              View My Public Profile
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M7 17L17 7M9 7h8v8" />
               </svg>
@@ -230,12 +250,12 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
               the sign-in check runs, so the bar doesn't jump when they appear. */}
           {!session && (
             <>
-              <Link href="/login" className="btn btn-lg hide-tablet" aria-hidden={status === "loading" || undefined} tabIndex={status === "loading" ? -1 : undefined} style={status === "loading" ? { visibility: "hidden" } : undefined}>Log in</Link>
-              <Link href="/signup" className="btn btn-primary btn-lg hide-tablet" aria-hidden={status === "loading" || undefined} tabIndex={status === "loading" ? -1 : undefined} style={status === "loading" ? { visibility: "hidden" } : undefined}>
-                Get started
+              <Link href="/login" className="btn btn-ghost-line hide-tablet" aria-hidden={status === "loading" || undefined} tabIndex={status === "loading" ? -1 : undefined} style={status === "loading" ? { visibility: "hidden" } : undefined}>Log In</Link>
+              <Link href="/signup" className="btn btn-primary hide-tablet" aria-hidden={status === "loading" || undefined} tabIndex={status === "loading" ? -1 : undefined} style={status === "loading" ? { visibility: "hidden" } : undefined}>
+                Get Started
               </Link>
               {status !== "loading" && pathname !== "/signup" && (
-                <Link href="/signup" className="btn btn-primary btn-sm nav-cta-phone">Get started</Link>
+                <Link href="/signup" className="btn btn-primary btn-sm nav-cta-phone">Get Started</Link>
               )}
             </>
           )}
@@ -257,7 +277,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
                   ))}
                   <button onClick={() => logOut()} className="logout-item">
                     <LogoutIcon />
-                    Log out
+                    Log Out
                   </button>
                 </div>
               )}
@@ -295,20 +315,20 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
           {mainLinks.map((l) => (
             <Link key={l.href} href={l.href} aria-current={mainActive(l.href)}>{l.label}</Link>
           ))}
-          {publicProfile && <Link href={publicProfile}>View my public profile</Link>}
+          {publicProfile && <Link href={publicProfile}>View My Public Profile</Link>}
           {right.map((l) => <Link key={"r" + l.href} href={l.href} style={{ display: "flex", alignItems: "center" }}>{l.label}{badge(l.href)}</Link>)}
           {menu
             .filter((m) => !right.some((r) => r.href === m.href))
             .map((m) => <Link key={"m" + m.href + m.label} href={m.href}>{m.label}</Link>)}
           {!session ? (
             <div className="stack" style={{ marginTop: 24 }}>
-              <Link href="/signup" className="btn btn-primary btn-lg">Get started</Link>
-              <Link href="/login" className="btn btn-lg">Log in</Link>
+              <Link href="/signup" className="btn btn-primary btn-lg">Get Started</Link>
+              <Link href="/login" className="btn btn-lg">Log In</Link>
             </div>
           ) : (
             <button className="drawer-link" onClick={() => logOut()} style={{ color: "var(--danger)", fontWeight: 600, display: "flex", alignItems: "center", gap: 10 }}>
               <LogoutIcon />
-              Log out
+              Log Out
             </button>
           )}
         </div>

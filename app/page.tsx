@@ -4,37 +4,34 @@ import { ReviewWall } from "@/components/ReviewWall";
 import { VettingSection } from "@/components/VettingSection";
 import { FaqSection } from "@/components/FaqSection";
 import { Underline } from "@/components/Underline";
-import { ScrollCue } from "@/components/ScrollCue";
-import { Rail } from "@/components/Rail";
 import { ReviewStats } from "@/components/ReviewStats";
-import { Icon, ICONS, Rating, SectionHead, tintFor, initialsOf } from "@/components/ui";
+import { Icon, ICONS, SectionHead } from "@/components/ui";
 import { HowItWorks } from "@/components/HowItWorks";
-import { SchoolLogo, ClientSchools } from "@/components/SchoolLogo";
+import { PathCard } from "@/components/PathCard";
+import { PaintPicture } from "@/components/PaintFrame";
+import { MentorSlides } from "@/components/MentorSlides";
+import { TeamStrip } from "@/components/TeamStrip";
+import { seniorPeople } from "@/components/SeniorPeople";
+import { SafetyBand } from "@/components/SafetyBand";
+import { CloseBand } from "@/components/FooterClose";
 import { getSchoolLogos } from "@/lib/schoolLogos";
 import { getFeaturedMentors, getReviewStats } from "@/lib/mentorQueries";
 import { HOME_WALL_REVIEWS, REVIEW_WALL_MIN, getReviewWall } from "@/lib/reviewWall";
 import { safeHref } from "@/lib/siteContent";
 import { getSiteContent } from "@/lib/siteContentStore";
-import { focusPosition, stripFocus } from "@/lib/imageFocus";
 import { PageSections } from "@/components/website/PageSections";
 import { SchoolMarquee } from "@/components/SchoolMarquee";
-import { SchoolColumns } from "@/components/SchoolColumns";
+import { SchoolWall } from "@/components/SchoolWall";
 import { FirstVisitIntro } from "@/components/FirstVisitIntro";
 import { MOMENTS } from "@/lib/moments";
-import { credentialLine, mentorRank, mentorStageTag, money } from "@/lib/options";
 
 // The homepage keeps the site-wide title and description (app/layout.tsx).
 export const metadata = { alternates: { canonical: "/" } };
 
 export const dynamic = "force-dynamic"; // mentor cards and review counts read live data
 
-// Card colors follow each item's position (shown when a path card has no
-// photo; .soft-bg-N in app/styles/public.css, shared with the How it works
-// panel); the text, links and photos are edited in Admin -> Website
-// (defaults in lib/siteContent.ts).
-
 export default async function HomePage() {
-  const [mentors, stats, c, settings, logos] = await Promise.all([getFeaturedMentors(24), getReviewStats(), getSiteContent("home"), getSiteContent("siteSettings"), getSchoolLogos()]);
+  const [mentors, stats, c, settings, logos, team, hiw] = await Promise.all([getFeaturedMentors(200), getReviewStats(), getSiteContent("home"), getSiteContent("siteSettings"), getSchoolLogos(), getSiteContent("seniorTeam"), getSiteContent("howItWorks")]);
   const wall = await getReviewWall(c.testimonials, HOME_WALL_REVIEWS);
   // One school strip near the top: the scrolling logo strip when it's on
   // (Site settings has schools and the Layout doesn't hide it), otherwise
@@ -46,53 +43,42 @@ export default async function HomePage() {
   const sections: Record<string, React.ReactNode> = {
     hero: (
       <section className="home-hero">
-        <div className="blob hero-blob-1" />
-        <div className="blob hero-blob-2" />
-        <div className="blob hero-blob-3" />
-
-        <div className="hero-body">
-          {c.heroEyebrow && <span className="eyebrow">{c.heroEyebrow}</span>}
-          <h1 className="hero-title">
-            <Underline text={c.heroTitle} phrase={c.heroUnderline} />
-          </h1>
-          {c.heroSub && <p className="hero-sub">{c.heroSub}</p>}
-          <form action="/mentors" method="get" className="hero-search" role="search">
-            <div className="search-field">
-              <Icon d={ICONS.search} size={20} />
-              <input name="q" aria-label="Search for help" placeholder={c.searchPlaceholder} />
+        <div className="wrap">
+          <div className="page-top">
+            <div>
+              {c.heroEyebrow && <span className="eyebrow">{c.heroEyebrow}</span>}
+              <h1 className="hero-title">
+                <Underline text={c.heroTitle} phrase={c.heroUnderline} />
+              </h1>
             </div>
-            <button type="submit" className="btn btn-primary">
-              <span className="hide-mobile">Search mentors</span>
-              <Icon d={ICONS.arrow} size={18} />
-            </button>
-          </form>
-          {c.quickTopics.length > 0 && (
-            <div className="hero-topics">
-              <span>Popular:</span>
-              {c.quickTopics.map((q, i) => (
-                <Link key={i} href={safeHref(q.href)}>
-                  {q.label}
-                </Link>
-              ))}
+            <div className="hero-r">
+              {c.heroSub && <p className="hero-sub">{c.heroSub}</p>}
+              <form action="/mentors" method="get" className="hero-search" role="search">
+                <input name="q" aria-label="Search for help" placeholder={c.searchPlaceholder} />
+                <button type="submit" className="btn btn-primary" aria-label="Search mentors">
+                  <span className="hide-mobile">Search Mentors</span>
+                  <Icon d={ICONS.arrow} size={18} />
+                </button>
+              </form>
+              {c.quickTopics.length > 0 && (
+                <div className="hero-topics">
+                  <span>Popular:</span>
+                  {c.quickTopics.map((q, i) => (
+                    <Link key={i} href={safeHref(q.href)}>
+                      {q.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {stats.count >= 3 && stats.avg !== null && (
+                <div className="hero-proof">
+                  <ReviewStats count={stats.count} avg={stats.avg} />
+                </div>
+              )}
             </div>
-          )}
-          {stats.count >= 3 && stats.avg !== null && (
-            <div className="hero-proof">
-              <div className="hero-dots" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span />
-              </div>
-              <ReviewStats count={stats.count} avg={stats.avg} />
-            </div>
-          )}
-        </div>
-
-        <ScrollCue />
-
-        {c.schools.length > 0 && !logoStripShown && (
-          <div className="wrap">
+          </div>
+          <PaintPicture src={c.heroImage} alt={c.heroImageAlt} priority />
+          {c.schools.length > 0 && !logoStripShown && (
             <div className="school-strip">
               <span className="eyebrow">{c.schoolsLabel}</span>
               <div className="school-strip-names">
@@ -101,8 +87,8 @@ export default async function HomePage() {
                 ))}
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </section>
     ),
 
@@ -113,22 +99,9 @@ export default async function HomePage() {
       <section className="home-section">
         <div className="wrap">
           <SectionHead center eyebrow={c.pathsEyebrow} title={<Underline text={c.pathsTitle} phrase={c.pathsUnderline} />} lede={c.pathsText} />
-          <div className="grid-3 section-body">
-            {c.paths.map((p, i) => (
-              <Link key={i} href={safeHref(p.href)} className="path-card">
-                <div className={`path-photo soft-bg-${i % 3}`}>
-                  {p.photo && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={stripFocus(p.photo)} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(p.photo) }} />
-                  )}
-                </div>
-                <div className="path-body">
-                  <h3>{p.title}</h3>
-                  {p.body && <p>{p.body}</p>}
-                  {p.button && <span className="link">{p.button}</span>}
-                </div>
-              </Link>
-            ))}
+          <div className="paths section-body">
+            {/* Two side by side, then a wide one, and so on; a lone last card is wide. */}
+            {c.paths.map((p, i) => <PathCard key={i} p={p} i={i} wide={i % 3 === 2 || (i % 3 === 0 && i === c.paths.length - 1)} />)}
           </div>
         </div>
       </section>
@@ -137,53 +110,34 @@ export default async function HomePage() {
     // Also on /how-it-works; hidden here by default (lib/pageLayout.ts).
     vetting: <VettingSection c={c} id="vetting" />,
 
-    // Featured mentors (Nov 30 2026): up to four sit still in a row; once
-    // there are more, they scroll sideways on their own in a loop (paused
-    // on hover, still for "reduce motion"). Each card has a short line from
-    // the mentor's bio between the school and the rate.
+    // Every listed mentor, in a slideshow that never ends (Dec 2 2026).
     featured: mentors.length > 0 && (
-        <section className="home-section featured-section">
-          <div className="wrap">
-            <div className="section-head-row">
-              <SectionHead eyebrow={c.featuredEyebrow} title={c.featuredTitle} />
-              {c.featuredLink && <Link href="/mentors" className="link">{c.featuredLink}</Link>}
-            </div>
-          </div>
-          {mentors.length > 4 ? (
-            <div className="mentor-marquee" style={{ ["--marquee-time" as any]: `${Math.max(30, mentors.length * 7)}s` }}>
-              <div className="mentor-marquee-track">
-                {[false, true].map((copy) => (
-                  <div key={String(copy)} className="mentor-marquee-row" role={copy ? undefined : "list"} aria-label={copy ? undefined : "Featured mentors"} aria-hidden={copy || undefined}>
-                    {mentors.map((m) => <MentorTile key={m.id} m={m} logos={logos} copy={copy} />)}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="wrap">
-              {/* Four across on computers; a sideways row with arrows on phones. */}
-              <Rail className="featured-row" label="Featured mentors">
-                {mentors.map((m) => <MentorTile key={m.id} m={m} logos={logos} />)}
-              </Rail>
-            </div>
-          )}
-        </section>
+      <section className="home-section featured-section">
+        <div className="wrap section-head-row">
+          <SectionHead eyebrow={c.featuredEyebrow} title={c.featuredTitle} />
+          {c.featuredLink && <Link href="/mentors" className="link">{c.featuredLink}</Link>}
+        </div>
+        <MentorSlides
+          logos={logos}
+          mentors={mentors.map((m) => ({ id: m.id, name: m.name, photoUrl: m.photoUrl, summary: m.summary, credential: m.credential, mentorStage: m.mentorStage, cardSchool: m.cardSchool, clientSchools: m.clientSchools, avgRating: m.avgRating, reviewCount: m.reviewCount, hourlyRateCents: m.hourlyRateCents, fromRateCents: m.fromRateCents }))}
+        />
+      </section>
     ),
 
-    // How it works (Nov 2026): rows that open one at a time, picture on
-    // the right (components/HowItWorks.tsx). Kept short: vetting and the
+    // How it works: rows that open one after another beside the phone
+    // slideshow (components/HowItWorks.tsx). Kept short: vetting and the
     // questions live on /how-it-works, linked under the rows.
     features: c.features.length > 0 && (
       <section className="home-section anchor-target" id="how-it-works">
         <div className="wrap">
-          <SectionHead center eyebrow={c.featuresEyebrow} title={<Underline text={c.featuresTitle} phrase={c.featuresUnderline} />} />
+          <SectionHead eyebrow={c.featuresEyebrow} title={<Underline text={c.featuresTitle} phrase={c.featuresUnderline} />} />
           <div className="section-body">
             <HowItWorks
               items={c.features}
               footer={
                 c.featuresButton || c.featuresMoreLink ? (
                   <div className="row-wrap how-footer-row">
-                    {c.featuresButton && <RoleCta href="/signup" label={c.featuresButton} className="btn btn-primary btn-lg" />}
+                    {c.featuresButton && <RoleCta href="/signup" label={c.featuresButton} className="btn btn-primary" />}
                     {c.featuresMoreLink && <Link href="/how-it-works" className="link">{c.featuresMoreLink}</Link>}
                   </div>
                 ) : null
@@ -195,10 +149,10 @@ export default async function HomePage() {
     ),
 
     // Where students got in (Admin -> Website -> Site settings); hidden while empty.
-    acceptedList: settings.acceptedSchools.length > 0 && <SchoolColumns label={settings.acceptedTitle} schools={settings.acceptedSchools} />,
+    acceptedList: settings.acceptedSchools.length > 0 && <SchoolWall label={settings.acceptedTitle} schools={settings.acceptedSchools} />,
 
     testimonials: wall.length >= REVIEW_WALL_MIN && (
-        <section id="reviews" className="wall anchor-target">
+        <section id="reviews" className="home-section anchor-target">
           <div className="wrap">
             <SectionHead center eyebrow={c.testimonialsEyebrow} title={c.testimonialsTitle} />
             <div className="section-body">
@@ -208,15 +162,30 @@ export default async function HomePage() {
         </section>
     ),
 
+    // The senior team cards; people and photos come from the Senior team page.
+    team: team.people.length > 0 && (
+      <section className="dark-band team-band" data-dark>
+        <div className="wrap">
+          {c.vetEyebrow && <span className="eyebrow">{c.vetEyebrow}</span>}
+          <h2 className="section-title">{c.vetTitle}</h2>
+        </div>
+        <TeamStrip people={seniorPeople(team.people)} />
+      </section>
+    ),
+
+    // The four safety promises, edited with How it works.
+    safety: hiw.protectItems.length > 0 && <SafetyBand c={{ ...hiw, protectEyebrow: "" }} />,
+
     // Only once questions are added in Admin -> Website. Shown in full on
     // /how-it-works; hidden here by default (lib/pageLayout.ts).
     faq: <FaqSection title={c.faqTitle} faq={c.faq} />,
 
     cta: (
-      <section className="home-section home-cta">
-        <div className="wrap center-head">
-          <SectionHead center eyebrow={c.ctaEyebrow} title={c.ctaTitle} lede={c.ctaText} />
-          <RoleCta href="/mentors" label={c.ctaButton} className="btn btn-primary btn-lg" />
+      <section className="dark-band close-section" data-dark>
+        <div className="wrap">
+          <CloseBand eyebrow={c.ctaEyebrow} title={c.ctaTitle} text={c.ctaText}>
+            <RoleCta href="/mentors" label={c.ctaButton} className="btn btn-primary" />
+          </CloseBand>
         </div>
       </section>
     ),
@@ -224,46 +193,8 @@ export default async function HomePage() {
 
   return (
     <div>
-      {MOMENTS.firstVisitIntro && <FirstVisitIntro mentors={mentors.map((m) => ({ id: m.id, name: m.name, photoUrl: m.photoUrl }))} />}
+      {MOMENTS.firstVisitIntro && <FirstVisitIntro mentors={mentors.slice(0, 24).map((m) => ({ id: m.id, name: m.name, photoUrl: m.photoUrl }))} />}
       <PageSections page="home" layout={c.layout} sections={sections} navGap="hero" />
     </div>
-  );
-}
-
-type Featured = Awaited<ReturnType<typeof getFeaturedMentors>>[number];
-
-function MentorTile({ m, logos, copy }: { m: Featured; logos: Awaited<ReturnType<typeof getSchoolLogos>>; copy?: boolean }) {
-  return (
-    <Link href={`/mentors/${m.id}`} className="mentor-tile" role={copy ? undefined : "listitem"} tabIndex={copy ? -1 : undefined}>
-      <div className="mentor-tile-photo" style={{ background: tintFor(m.id) }}>
-        {m.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={m.photoUrl} alt={copy ? "" : m.name} loading="lazy" decoding="async" width={320} height={320} sizes="(max-width: 700px) 80vw, 300px" />
-        ) : (
-          initialsOf(m.name)
-        )}
-      </div>
-      <div className="stack-sm" style={{ gap: 6 }}>
-        <div className="between" style={{ alignItems: "baseline" }}>
-          <b className="mentor-tile-name">{m.name}</b>
-          {/* No "New mentor" tag on the homepage: stars only once there are reviews. */}
-          {m.reviewCount > 0 && <Rating avg={m.avgRating} count={m.reviewCount} />}
-        </div>
-        {credentialLine(m.credential, m.mentorStage) && <span className="mentor-tile-cred">{credentialLine(m.credential, m.mentorStage)}</span>}
-        {(m.medicalSchool || mentorRank(m.mentorStage)) && (
-          <span className="school-line text-secondary small">
-            {m.medicalSchool && <SchoolLogo name={m.medicalSchool} logos={logos} size={24} title={false} fallback={false} />}
-            <span>{[mentorRank(m.mentorStage) || mentorStageTag(m.mentorStage), m.medicalSchool].filter(Boolean).join(" · ")}</span>
-          </span>
-        )}
-        {m.summary && <p className="mentor-tile-summary">{m.summary}</p>}
-        <ClientSchools schools={m.clientSchools} logos={logos} size={26} max={5} />
-        {m.fromRateCents && (
-          <span className="text-secondary mentor-tile-rate">
-            From <b>{money(m.fromRateCents)}/hr</b>
-          </span>
-        )}
-      </div>
-    </Link>
   );
 }

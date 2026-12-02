@@ -32,9 +32,9 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell title="Locked out?" body="It happens. We'll email you a link to choose a new password, and you'll be back to your messages, packages and calls.">
+    <AuthShell title="Locked Out?" body="It happens. We'll email you a link to choose a new password, and you'll be back to your messages, packages and calls.">
       <div className="stack">
-      <h1 className="auth-title">Reset your password</h1>
+      <h1 className="auth-title">Reset Your Password</h1>
       {sent ? (
         <>
           <p className="text-secondary">
@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
           <p className="text-secondary">
             Don't see it? Check your spam folder, or wait a minute and try again.
           </p>
-          <Link href="/login" className="btn btn-block" style={{ marginTop: 8 }}>Back to log in</Link>
+          <Link href="/login" className="btn btn-block" style={{ marginTop: 8 }}>Back to Log In</Link>
         </>
       ) : (
         <>
@@ -57,12 +57,12 @@ export default function ForgotPasswordPage() {
             <Honeypot value={trap} onChange={setTrap} />
             {error && <Alert tone="danger" style={{ marginBottom: 12 }}>{error}</Alert>}
             <button className="btn btn-primary btn-lg btn-block" disabled={loading || !email}>
-              {loading ? "Sending…" : "Send reset link"}
+              {loading ? "Sending…" : "Send Reset Link"}
             </button>
             <RecaptchaNotice />
           </form>
           <p className="text-secondary" style={{ textAlign: "center", marginTop: 16 }}>
-            <Link href="/login" className="link">Back to log in</Link>
+            <Link href="/login" className="link">Back to Log In</Link>
           </p>
         </>
       )}

@@ -1,49 +1,41 @@
 import Link from "next/link";
 import { paragraphs } from "@/lib/siteContent";
 import { getSiteContent } from "@/lib/siteContentStore";
-import { focusPosition, stripFocus } from "@/lib/imageFocus";
-import { SeniorTeamCards } from "@/components/SeniorTeamCards";
+import { getSchoolLogos } from "@/lib/schoolLogos";
+import { SeniorPeople, seniorPeople } from "@/components/SeniorPeople";
+import { PageTop } from "@/components/PageTop";
 import { PageSections } from "@/components/website/PageSections";
-import { Callout, SectionHead } from "@/components/ui";
 import { SchoolMarquee } from "@/components/SchoolMarquee";
 
-export const metadata = { alternates: { canonical: "/senior-team" }, title: "Our senior team", description: "Meet the MentorsMD senior team, who interview every mentor before they are invited to work with students." };
+export const metadata = { alternates: { canonical: "/senior-team" }, title: "Our Senior Team", description: "Meet the MentorsMD senior team, who interview every mentor before they are invited to work with students." };
 
 // The people who interview every mentor before they're invited. Names,
 // photos and bios are edited in Admin -> Website (defaults: SENIOR_TEAM in
 // lib/content.ts, via lib/siteContent.ts). The old /founders address
-// redirects here (next.config.js). Laid out like the AdmitMD leadership
-// cards: a card per person, the full bio opens in a pop-up.
+// redirects here (next.config.js). One person after another, with the full bio.
 export default async function SeniorTeamPage() {
-  const [c, settings] = await Promise.all([getSiteContent("seniorTeam"), getSiteContent("siteSettings")]);
-  const people = c.people.map((p) => ({
-    name: p.name,
-    title: p.title,
-    creds: p.creds,
-    photo: stripFocus(p.photo),
-    photoPosition: focusPosition(p.photo, "50% 20%"),
-    bio: paragraphs(p.bio),
-    focus: p.focus,
-  }));
+  const [c, settings, logos] = await Promise.all([getSiteContent("seniorTeam"), getSiteContent("siteSettings"), getSchoolLogos()]);
   // Sections by id (lib/pageLayout.ts), in the order set in Admin -> Website -> Layout.
   const sections: Record<string, React.ReactNode> = {
     intro: (
-      <SectionHead as="h1" titleClassName="page-title" eyebrow={c.eyebrow} title={c.title} lede={c.intro} />
+      <PageTop eyebrow={c.eyebrow} title={c.title}>
+        {paragraphs(c.intro).map((p, i) => <p key={i}>{p}</p>)}
+      </PageTop>
     ),
-    people: <SeniorTeamCards people={people} />,
+    people: <SeniorPeople people={seniorPeople(c.people)} logos={logos} />,
     // Schools picked in Admin -> Website -> Site settings; hidden while empty.
     trainedAt: settings.trainedAt.length > 0 && <SchoolMarquee label={settings.trainedAtTitle} schools={settings.trainedAt} contained />,
     cta: (
-      <Callout title={c.ctaTitle} action={<Link href="/become-a-mentor#apply" className="btn btn-primary btn-lg">{c.ctaButton}</Link>}>
-        {c.ctaText}
-      </Callout>
+      <div className="paint-frame paint-rose paint-box">
+        <h2>{c.ctaTitle}</h2>
+        {c.ctaText && <p>{c.ctaText}</p>}
+        <Link href="/become-a-mentor#apply" className="btn btn-ghost-line">{c.ctaButton}</Link>
+      </div>
     ),
   };
   return (
-    <div className="page">
-      <div className="stack-lg public-stack">
-        <PageSections page="seniorTeam" layout={c.layout} sections={sections} contained unit={24} />
-      </div>
+    <div className="wrap public-page">
+      <PageSections page="seniorTeam" layout={c.layout} sections={sections} contained unit={24} />
     </div>
   );
 }

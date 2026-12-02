@@ -1,5 +1,5 @@
 import { docOrDefault } from "@/lib/legal";
-import { LegalBody, LegalHeader } from "@/components/LegalBody";
+import { LegalPage } from "@/components/LegalBody";
 
 export const metadata = { alternates: { canonical: "/privacy" }, title: "Privacy Policy", description: "How MentorsMD collects, uses and protects your information." };
 
@@ -10,10 +10,5 @@ export const dynamic = "force-dynamic";
 
 export default async function PrivacyPage() {
   const doc = await docOrDefault("PRIVACY");
-  return (
-    <div className="page-narrow">
-      <LegalHeader title={doc.title} version={doc.version} publishedAt={doc.publishedAt} />
-      {doc.body && <LegalBody body={doc.body} />}
-    </div>
-  );
+  return <LegalPage current="/privacy" title={doc.title} version={doc.version} publishedAt={doc.publishedAt} body={doc.body} />;
 }

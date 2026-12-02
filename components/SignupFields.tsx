@@ -32,20 +32,20 @@ export function ParentFields({ value, onChange, intro = true }: { value: ParentV
   const set = (k: keyof ParentValues) => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...value, [k]: e.target.value });
   return (
     <div className="card card-tint stack-sm" style={{ padding: 18 }}>
-      <b className="small">Your parent or guardian</b>
+      <b className="small">Your Parent or Guardian</b>
       {intro && (
         <span className="text-secondary small">
           Because you&apos;re under 18, we&apos;ll email them a link to read our Terms and the{" "}
           <Link href="/parental-consent" target="_blank" className="link">Parental Consent form</Link> and give consent. They also get a receipt for every order.
         </span>
       )}
-      <Field id={`${uid}-name`} label="Their full name">
+      <Field id={`${uid}-name`} label="Their Full Name">
         <input className="input" autoComplete="off" value={value.parentName} onChange={set("parentName")} />
       </Field>
-      <Field id={`${uid}-email`} label="Their email">
+      <Field id={`${uid}-email`} label="Their Email">
         <input className="input" type="email" autoComplete="off" value={value.parentEmail} onChange={set("parentEmail")} />
       </Field>
-      <Field id={`${uid}-phone`} label="Their phone">
+      <Field id={`${uid}-phone`} label="Their Phone">
         <input className="input" type="tel" autoComplete="off" value={value.parentPhone} onChange={set("parentPhone")} />
       </Field>
     </div>

@@ -20,7 +20,7 @@ export default function LeavingPage({ searchParams }: { searchParams: { url?: st
   return (
     <div className="page-narrow">
       <div className="card-narrow stack">
-        <h1 className="auth-title">You&apos;re leaving MentorsMD</h1>
+        <h1 className="auth-title">You&apos;re Leaving MentorsMD</h1>
         {target ? (
           <>
             <p className="text-secondary">This link was shared in a message. It goes to:</p>
@@ -32,13 +32,13 @@ export default function LeavingPage({ searchParams }: { searchParams: { url?: st
             </Alert>
             <div className="row-wrap">
               <a href={target.href} className="btn btn-primary" rel="noopener noreferrer nofollow">Continue to {target.hostname}</a>
-              <Link href="/messages" className="btn">Back to messages</Link>
+              <Link href="/messages" className="btn">Back to Messages</Link>
             </div>
           </>
         ) : (
           <>
             <p className="text-secondary">This link isn&apos;t valid.</p>
-            <Link href="/messages" className="btn" style={{ alignSelf: "flex-start" }}>Back to messages</Link>
+            <Link href="/messages" className="btn" style={{ alignSelf: "flex-start" }}>Back to Messages</Link>
           </>
         )}
       </div>

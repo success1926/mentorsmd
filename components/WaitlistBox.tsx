@@ -74,17 +74,17 @@ export function WaitlistBox({
         <input className="input" type="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} required />
       </Field>
       <div className="grid-2" style={{ gap: "0 16px" }}>
-        <Field id={`waitlist-service-${source}`} label="What do you need help with?" optional>
+        <Field id={`waitlist-service-${source}`} label="What Do You Need Help With?" optional>
           <select className="input" value={service} onChange={(e) => setService(e.target.value)}>
-            <option value="">Not sure yet</option>
+            <option value="">Not Sure Yet</option>
             {SERVICES.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
             ))}
           </select>
         </Field>
-        <Field id={`waitlist-year-${source}`} label="Year you plan to apply" optional>
+        <Field id={`waitlist-year-${source}`} label="Year You Plan to Apply" optional>
           <select className="input" value={applyYear} onChange={(e) => setApplyYear(e.target.value)}>
-            <option value="">Not sure yet</option>
+            <option value="">Not Sure Yet</option>
             {applyYearOptions().map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}

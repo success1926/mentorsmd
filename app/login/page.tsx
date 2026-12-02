@@ -85,9 +85,9 @@ function LoginForm() {
   }
 
   return (
-    <AuthShell title="Welcome back" body="Pick up where you left off: messages, orders and calls are all in one place.">
+    <AuthShell title="Welcome Back" body="Pick up where you left off: messages, orders and calls are all in one place.">
       <div className="stack" style={{ gap: 14 }}>
-        <h1 className="auth-title">Log in</h1>
+        <h1 className="auth-title">Log In</h1>
         {reason === "idle" && <Alert tone="warning">You were logged out due to inactivity. Log in to pick up where you left off.</Alert>}
         {authError && <Alert tone="warning">{authError}</Alert>}
         {reason === "ended" && <Alert tone="warning">Your session ended. Please log in again.</Alert>}
@@ -98,18 +98,18 @@ function LoginForm() {
           <Field id="login-email" label="Email">
             <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
-          <Field id="login-password" label={<span className="between">Password<Link href="/forgot-password" className="link small">Forgot password?</Link></span>}>
+          <Field id="login-password" label={<span className="between">Password<Link href="/forgot-password" className="link small">Forgot Password?</Link></span>}>
             <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <Honeypot value={trap} onChange={setTrap} />
           {error && <Alert tone="danger" style={{ marginBottom: 14 }}>{error}</Alert>}
           <button className="btn btn-primary btn-lg btn-block" disabled={loading || !email || !password}>
-            {loading ? "Logging in…" : "Log in"}
+            {loading ? "Logging In…" : "Log In"}
           </button>
           <RecaptchaNotice />
         </form>
         <span className="text-secondary" style={{ textAlign: "center" }}>
-          New here? <Link href={signupHref} className="link">Create a free account</Link>
+          New here? <Link href={signupHref} className="link">Create a Free Account</Link>
         </span>
       </div>
     </AuthShell>

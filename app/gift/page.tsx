@@ -5,10 +5,13 @@ import { GiftForm, type GiftOffer } from "./GiftForm";
 import { Alert } from "@/components/ui";
 import { Steps } from "@/components/Steps";
 import { firstName } from "@/lib/format";
+import { GiftCard } from "./GiftCard";
+import { GIFT_PRESETS_CENTS } from "@/lib/giftOptions";
+import { PageTop } from "@/components/PageTop";
 
 export const dynamic = "force-dynamic";
 export const metadata = { alternates: { canonical: "/gift" },
-  title: "Gift credit",
+  title: "Gift Credit",
   description: "Buy MentorsMD credit or a mentor's package for your student. No account needed.",
 };
 
@@ -40,31 +43,31 @@ export default async function GiftPage({ searchParams }: { searchParams: { offer
   }
 
   return (
-    <div className="page stack-lg">
-      <div className="stack-sm">
-        <span className="eyebrow">Gift MentorsMD</span>
-        <h1 className="page-title">{offer ? "Buy this package for your student" : "Give MentorsMD credit"}</h1>
-        <p className="lede">
-          {offer
-            ? "Pay as a guest: no account needed. The package goes straight to your student's account, exactly as if they'd bought it."
-            : "Pay as a guest: no account needed. Credit never expires, and your student can use it with any mentor, for calls or written feedback."}
-        </p>
-      </div>
-      {searchParams.cancelled && <Alert>Checkout was closed, so nothing was charged. You can try again below.</Alert>}
-      {offerGone && <Alert>That package isn&apos;t available any more. You can give MentorsMD credit instead.</Alert>}
-      {/* Desktop: the form on the left; what the student receives and how it
-          works on the right. Phones: one column. */}
-      <div className="gift-grid">
-        <GiftForm offer={offer} />
-        <aside className="stack" style={{ gap: 20 }}>
-          <div className="gift-preview" aria-hidden="true">
-            <span className="gift-preview-eyebrow">MentorsMD</span>
-            <span className="gift-preview-title">{offer ? "A package from someone in your corner" : "You've been given MentorsMD credit"}</span>
-            <span className="gift-preview-body">{offer ? "Your package is ready in your account. Book your first call or send your first draft whenever you're ready." : "Use it with any vetted mentor, for calls or written feedback. It never expires."}</span>
-            <span className="gift-preview-note">Your note to them shows here.</span>
+    <div>
+      <div className="wrap">
+        <PageTop eyebrow="Gift MentorsMD" title={offer ? "Buy This Package for Your Student" : "Give MentorsMD Credit"}>
+          <p>
+            {offer
+              ? "Pay as a guest: no account needed. The package goes straight to your student's account, exactly as if they'd bought it."
+              : "Pay as a guest: no account needed. Credit never expires, and your student can use it with any mentor, for calls or written feedback."}
+          </p>
+        </PageTop>
+        {(searchParams.cancelled || offerGone) && (
+          <div className="stack gift-notes">
+            {searchParams.cancelled && <Alert>Checkout was closed, so nothing was charged. You can try again below.</Alert>}
+            {offerGone && <Alert>That package isn&apos;t available any more. You can give MentorsMD credit instead.</Alert>}
           </div>
-          <section className="card stack">
-            <h2 className="block-title">How it works</h2>
+        )}
+      </div>
+      {/* The dark band: what the student receives and how it works on the
+          left, the form on the right. Phones: one column, the form first. */}
+      <section className="dark-band form-band" data-dark>
+        <div className="wrap form-band-cols form-first">
+          <aside>
+            <h2 className="section-title">{offer ? "A Package from Someone in Your Corner" : "You've Been Given MentorsMD Credit"}</h2>
+            <p className="on-dark">{offer ? "Your package is ready in your account. Book your first call or send your first draft whenever you're ready." : "Use it with any vetted mentor, for calls or written feedback. It never expires."}</p>
+            <GiftCard cents={offer ? offer.priceCents : GIFT_PRESETS_CENTS[0]} />
+            <h3 className="form-band-sub">How It Works</h3>
             <Steps
               variant="list"
               steps={[
@@ -76,9 +79,10 @@ export default async function GiftPage({ searchParams }: { searchParams: { offer
                 "Students under 18 also need a parent or guardian's consent before they can use MentorsMD. We email that separately once they set up their account.",
               ]}
             />
-          </section>
-        </aside>
-      </div>
+          </aside>
+          <GiftForm offer={offer} />
+        </div>
+      </section>
     </div>
   );
 }

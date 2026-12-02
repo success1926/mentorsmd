@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { money } from "@/lib/format";
 import { Alert, Field } from "@/components/ui";
 import { GIFT_MAX_CENTS, GIFT_MIN_CENTS, GIFT_NOTE_MAX, GIFT_PRESETS_CENTS, parseGiftDollars } from "@/lib/giftOptions";
+
+import { GIFT_PREVIEW } from "./GiftCard";
 
 export type GiftOffer = { id: string; title: string; mentorName: string; mentorId: string; hours: string; priceCents: number };
 
@@ -23,6 +25,11 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
 
   const amountCents = offer ? offer.priceCents : preset === "custom" ? parseGiftDollars(custom) : preset;
   const sameEmail = !!f.studentEmail.trim() && f.studentEmail.trim().toLowerCase() === f.parentEmail.trim().toLowerCase();
+
+  // The gift card beside the form shows the amount and note as they're typed.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(GIFT_PREVIEW, { detail: { cents: amountCents || 0, note: f.note } }));
+  }, [amountCents, f.note]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -69,16 +76,16 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
         </Alert>
       ) : (
         <fieldset className="stack-sm" style={{ border: "none", padding: 0, margin: 0 }}>
-          <legend className="field-label">Amount of credit</legend>
+          <legend className="field-label">Amount of Credit</legend>
           <div className="seg">
             {GIFT_PRESETS_CENTS.map((c) => (
               <button key={c} type="button" className="seg-opt" aria-pressed={preset === c} onClick={() => setPreset(c)}>{money(c).replace(".00", "")}</button>
             ))}
-            <button type="button" className="seg-opt" aria-pressed={preset === "custom"} onClick={() => setPreset("custom")}>Other amount</button>
+            <button type="button" className="seg-opt" aria-pressed={preset === "custom"} onClick={() => setPreset("custom")}>Other Amount</button>
           </div>
           {preset === "custom" && (
             <div style={{ maxWidth: 220 }}>
-              <Field id="gift-amount" label="Amount in dollars" help={`${money(GIFT_MIN_CENTS).replace(".00", "")} to ${money(GIFT_MAX_CENTS).replace(".00", "")}, whole dollars.`}>
+              <Field id="gift-amount" label="Amount in Dollars" help={`${money(GIFT_MIN_CENTS).replace(".00", "")} to ${money(GIFT_MAX_CENTS).replace(".00", "")}, whole dollars.`}>
                 <input className="input" inputMode="numeric" placeholder="e.g. 150" value={custom} onChange={(e) => setCustom(e.target.value)} />
               </Field>
             </div>
@@ -88,31 +95,31 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
 
       <div className="stack-sm">
         <b>You</b>
-        <Field id="gift-parent-name" label="Your full name">
+        <Field id="gift-parent-name" label="Your Full Name">
           <input className="input" autoComplete="name" value={f.parentName} onChange={set("parentName")} required maxLength={100} />
         </Field>
-        <Field id="gift-parent-email" label="Your email" help="Your receipt and your private gift page go here.">
+        <Field id="gift-parent-email" label="Your Email" help="Your receipt and your private gift page go here.">
           <input className="input" type="email" autoComplete="email" value={f.parentEmail} onChange={set("parentEmail")} required maxLength={254} />
         </Field>
       </div>
 
       <div className="stack-sm">
-        <b>Your student</b>
-        <Field id="gift-student-name" label="Their full name">
+        <b>Your Student</b>
+        <Field id="gift-student-name" label="Their Full Name">
           <input className="input" autoComplete="off" value={f.studentName} onChange={set("studentName")} required maxLength={100} />
         </Field>
         <Field
           id="gift-student-email"
-          label="Their email"
+          label="Their Email"
           help="The email they use (or will use) to log in to MentorsMD. If they already have an account, use that email."
           error={sameEmail ? "Use your student's own email address, not yours." : undefined}
         >
           <input className="input" type="email" autoComplete="off" value={f.studentEmail} onChange={set("studentEmail")} required maxLength={254} />
         </Field>
         <fieldset className="stack-sm" style={{ border: "none", padding: 0, margin: 0 }}>
-          <legend className="field-label">Is your student under 18?</legend>
+          <legend className="field-label">Is Your Student Under 18?</legend>
           <div className="seg">
-            <button type="button" className="seg-opt" aria-pressed={under18 === false} onClick={() => setUnder18(false)}>18 or over</button>
+            <button type="button" className="seg-opt" aria-pressed={under18 === false} onClick={() => setUnder18(false)}>18 or Over</button>
             <button type="button" className="seg-opt" aria-pressed={under18 === true} onClick={() => setUnder18(true)}>Under 18</button>
           </div>
           {under18 && (
@@ -121,7 +128,7 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
             </span>
           )}
         </fieldset>
-        <Field id="gift-note" label="A note to your student" optional help="Included in the email we send them.">
+        <Field id="gift-note" label="A Note to Your Student" optional help="Included in the email we send them.">
           <textarea className="input" rows={3} maxLength={GIFT_NOTE_MAX} value={f.note} onChange={set("note")} placeholder="Good luck this cycle!" />
         </Field>
       </div>
@@ -129,7 +136,7 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
       <Honeypot value={trap} onChange={setTrap} />
       {error && <Alert tone="danger">{error}</Alert>}
       <button className="btn btn-primary btn-lg" style={{ alignSelf: "flex-start" }} disabled={busy}>
-        {busy ? "Opening checkout…" : amountCents ? `Continue to payment: ${money(amountCents)}` : "Continue to payment"}
+        {busy ? "Opening checkout…" : amountCents ? `Continue to Payment: ${money(amountCents)}` : "Continue to Payment"}
       </button>
       <span className="text-muted small">
         Paid securely by card through Stripe. Refunds go to your student as MentorsMD credit (see the <Link href="/terms" className="link">Terms</Link>).

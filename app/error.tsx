@@ -13,11 +13,11 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
   return (
     <div className="page-narrow">
       <div className="center-head" style={{ padding: "60px 0" }}>
-        <h1 className="page-title">Something went wrong on this page.</h1>
+        <h1 className="page-title">Something Went Wrong on This Page</h1>
         <p className="lede">We&apos;ve been told about it. Please try again, or go back to the home page.</p>
         <div className="row-wrap" style={{ justifyContent: "center" }}>
-          <button className="btn btn-primary" onClick={() => reset()}>Try again</button>
-          <Link href="/" className="btn">Go home</Link>
+          <button className="btn btn-primary" onClick={() => reset()}>Try Again</button>
+          <Link href="/" className="btn">Go Home</Link>
         </div>
       </div>
     </div>

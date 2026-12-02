@@ -75,14 +75,14 @@ function OnboardCoachForm() {
     return (
       <div className="page-narrow">
         <div className="card-narrow stack">
-          <h1 className="page-title">You&apos;re already logged in</h1>
+          <h1 className="page-title">You&apos;re Already Logged In</h1>
           <p className="text-secondary">
             You&apos;re logged in as <b>{session?.user?.name || session?.user?.email}</b>
             {session?.user?.email ? ` (${session.user.email})` : ""}. Log out to accept this mentor invite
             {emailFromLink ? ` for ${emailFromLink}` : ""}.
           </p>
           <div className="row">
-            <button className="btn btn-primary" onClick={() => logOut(window.location.pathname + window.location.search)}>Log out and continue</button>
+            <button className="btn btn-primary" onClick={() => logOut(window.location.pathname + window.location.search)}>Log Out and Continue</button>
           </div>
         </div>
       </div>
@@ -93,10 +93,10 @@ function OnboardCoachForm() {
     return (
       <div className="page-narrow">
         <div className="card-narrow stack">
-          <h1 className="page-title">Missing invite link</h1>
+          <h1 className="page-title">Missing Invite Link</h1>
           <p className="text-secondary">This page only works from the invite email our team sends you. Open the link in that email to set up your profile.</p>
           <p className="text-secondary">
-            Looking for help with your own application? <Link href="/signup" className="link">Create a student account</Link>
+            Looking for help with your own application? <Link href="/signup" className="link">Create a Student Account</Link>
           </p>
         </div>
       </div>
@@ -146,11 +146,11 @@ function OnboardCoachForm() {
       <div className="stack" style={{ gap: 14 }}>
         <MentorWelcome />
         <div className="stack-sm">
-          <h1 className="page-title">Set up your mentor profile</h1>
+          <h1 className="page-title">Set Up Your Mentor Profile</h1>
           <span className="badge badge-brand" style={{ alignSelf: "flex-start" }}>Invite for {email}</span>
         </div>
         <form onSubmit={handleSubmit} className="stack" style={{ gap: 0 }}>
-          <label className="field"><span className="field-label">Full name</span>
+          <label className="field"><span className="field-label">Full Name</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="field"><span className="field-label">Credential</span>
             <input className="input" placeholder={appStage === "GAP_YEAR" ? "e.g. Gap year, starting at [school] in 2027" : appStage === "OTHER" ? "e.g. PhD candidate at [school]" : undergrad ? "e.g. BS/MD junior" : "e.g. MS3, PGY-2 IM"} value={credential} onChange={(e) => setCredential(e.target.value)} /></label>
@@ -158,21 +158,21 @@ function OnboardCoachForm() {
             <>
               <label className="field"><span className="field-label">{ownSchoolLabel(appStage)}</span>
                 <input className="input" maxLength={UNDERGRAD_SCHOOL_MAX} value={undergradSchool} onChange={(e) => setUndergradSchool(e.target.value)} /></label>
-              <MedicalSchoolPicker label="Medical school (optional)" value={medicalSchool} onChange={setMedicalSchool} help={appStage === "GAP_YEAR" ? "If you've been accepted." : appStage === "OTHER" ? "If you have one." : "The medical school your BS/MD program leads to."} />
+              <MedicalSchoolPicker label="Medical School (Optional)" value={medicalSchool} onChange={setMedicalSchool} help={appStage === "GAP_YEAR" ? "If you've been accepted." : appStage === "OTHER" ? "If you have one." : "The medical school your BS/MD program leads to."} />
             </>
           ) : (
             <MedicalSchoolPicker value={medicalSchool} onChange={setMedicalSchool} required help="Filled in from your application when we have it. Start typing to pick from the list; not listed? Type its full name." />
           )}
           <label className="field"><span className="field-label">Short bio (optional)</span>
             <textarea className="input" maxLength={3000} placeholder="Where you are on your path, what you help with, and what you went through to get in." value={bio} onChange={(e) => setBio(e.target.value)} /></label>
-          <label className="field"><span className="field-label">Set a password</span>
+          <label className="field"><span className="field-label">Set a Password</span>
             <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             <span className="field-help">At least 8 characters.</span></label>
           <MentorAgreement checked={agreed} onChange={setAgreed} doc={agreementDoc} />
           <Honeypot value={trap} onChange={setTrap} />
           {error && <div role="alert" className="alert alert-danger" style={{ marginBottom: 14 }}>{error}</div>}
           <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name || !credential || !(undergrad ? undergradSchool : medicalSchool).trim() || password.length < 8 || !agreed}>
-            {loading ? "Setting up…" : "Create my profile"}
+            {loading ? "Setting Up…" : "Create My Profile"}
           </button>
           <RecaptchaNotice />
         </form>

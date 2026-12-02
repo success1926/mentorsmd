@@ -8,10 +8,10 @@ import { Alert } from "@/components/ui";
 import { tzOrDefault } from "@/lib/tz";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Your gift", robots: { index: false } };
+export const metadata = { title: "Your Gift", robots: { index: false } };
 
 const ORDER_STATUS: Record<string, string> = {
-  IN_ESCROW: "In progress",
+  IN_ESCROW: "In Progress",
   COMPLETED: "Completed",
   RELEASED: "Completed",
   REFUNDED: "Refunded as MentorsMD credit",
@@ -28,9 +28,9 @@ export default async function GiftParentPage({ params, searchParams }: { params:
     return (
       <div className="page-narrow">
         <div className="card-narrow stack">
-          <h1 className="auth-title">This link isn&apos;t active</h1>
+          <h1 className="auth-title">This Link Isn&apos;t Active</h1>
           <p className="text-secondary">Check you copied the whole link from your receipt email. Contact us if you need help.</p>
-          <Link href="/contact" className="link">Contact us</Link>
+          <Link href="/contact" className="link">Contact Us</Link>
         </div>
       </div>
     );
@@ -64,8 +64,8 @@ export default async function GiftParentPage({ params, searchParams }: { params:
   return (
     <div className="page-narrow stack-lg">
       <div className="stack-sm">
-        <span className="eyebrow">Your gift</span>
-        <h1 className="page-title">Your gift to {gift.studentName}</h1>
+        <span className="eyebrow">Your Gift</span>
+        <h1 className="page-title">Your Gift to {gift.studentName}</h1>
         <p className="lede">Keep this link private: anyone with it can see this page. It never shows {first}&apos;s messages.</p>
       </div>
 
@@ -74,7 +74,7 @@ export default async function GiftParentPage({ params, searchParams }: { params:
           {searchParams.paid ? "Thanks! We're confirming your payment with Stripe. Refresh this page in a minute." : "This gift hasn't been paid yet."}
         </Alert>
       )}
-      {gift.status === "CANCELLED" && <Alert>Checkout was closed before paying, so nothing was charged. <Link href="/gift" className="link">Start a new gift</Link>.</Alert>}
+      {gift.status === "CANCELLED" && <Alert>Checkout was closed before paying, so nothing was charged. <Link href="/gift" className="link">Start a New Gift</Link>.</Alert>}
       {gift.status === "NEEDS_REVIEW" && <Alert tone="warning">Your payment went through, but our team needs to sort something out with this gift. We&apos;ll email you; you can also <Link href="/contact" className="link">contact us</Link>.</Alert>}
       {searchParams.stripe === "none" && <Alert>Stripe&apos;s receipt isn&apos;t available right now. Stripe also emailed it to you when you paid.</Alert>}
 
@@ -109,10 +109,10 @@ export default async function GiftParentPage({ params, searchParams }: { params:
 
       {order && h && (
         <section className="stack-sm">
-          <h2 className="block-title">Hours and calls</h2>
+          <h2 className="block-title">Hours and Calls</h2>
           <div className="card stack-sm">
             <span className="badge badge-brand" style={{ alignSelf: "flex-start" }}>
-              {order.disputed && ["IN_ESCROW", "COMPLETED"].includes(order.status) ? "Under review" : ORDER_STATUS[order.status] || order.status}
+              {order.disputed && ["IN_ESCROW", "COMPLETED"].includes(order.status) ? "Under Review" : ORDER_STATUS[order.status] || order.status}
             </span>
             <span>
               <b>{shortHours(h.used)}</b> used of {shortHours(h.purchased)} · <b>{shortHours(h.left)}</b> left
