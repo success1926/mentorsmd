@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { paintFor } from "@/components/PaintFrame";
 import { CompareToggle, CompareTray, compareSnapshot, useCompare } from "@/components/Compare";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -18,7 +19,7 @@ import { Booker } from "@/components/Booker";
 import { AboutYouNudge } from "@/components/AboutYouNudge";
 import { ConfirmEmailNotice, ReportDialog, SendWarnings, setBlocked, type SendWarning } from "@/components/Safety";
 import { trackEvent } from "@/components/Tracker";
-import { FORMATS, INTRO_CALL_MINUTES, SCHOOL_TYPES, credentialLine, labelFor, money, serviceLabel } from "@/lib/options";
+import { FORMATS, INTRO_CALL_MINUTES, credentialLine, labelFor, money, serviceLabel } from "@/lib/options";
 import { hoursLabel, priceMath } from "@/lib/pricing";
 import { splitCredit } from "@/lib/hours";
 import { focusPosition, stripFocus } from "@/lib/imageFocus";
@@ -26,12 +27,10 @@ import type { Language } from "@/lib/profileCompleteness";
 import { useConfirm } from "@/components/ConfirmDialog";
 
 // A mentor's public profile (docs/redesign-2026-10.md sections 1 and 2;
-// "badge" layout Nov 26 2026). Top: the mentor's badge (photo with their
-// school's logo, name, credential, school, best for) beside the prices in
-// order: hourly (with the free intro call and Message), hour packs, then
-// bigger packages. Below, full width: labelled sections (About, Known for,
-// Specialties, Admissions experience, Credentials, Clinical & research,
-// Languages, Fun fact) and reviews. Every Details / Buy /
+// layout of Dec 2 2026). Top: the name on the left, the school on the right,
+// then the photo beside a painted panel with the bio and what they help
+// with. Below: the sections (Known For, Admissions Experience, ...) with the
+// price column beside them, which stays on screen. Every Details / Buy /
 // intro call / message action opens as a pop-up here, never a new page.
 // The sections that don't change (About ... Fun fact, the reviews list)
 // are rendered on the server (ProfileStatic.tsx) and come in as `body`
@@ -66,17 +65,20 @@ type Unlock = {
 
 type Dialog = null | { t: "all" } | { t: "details"; offerId: string; fromAll?: boolean } | { t: "intro" } | { t: "message" };
 
-// Bigger packages listed beside the badge before "See all N packages".
+// Packages listed in the price column before "See All N Packages".
 const PACKAGES_SHOWN = 3;
 
-const LOCKED_TEXT = "Message or book an intro call to unlock";
+const LOCKED_TEXT = "Message or Book an Intro Call to Unlock";
 const INTRO_TEXT = "Say hello, talk through where you are in your application, and see if you're a good fit. There's nothing to pay. One intro call per mentor.";
 
 const fmtWhen = (iso: string) => fmtDateTime(iso, { zone: true });
 
+// "5 hours" -> "5 Hours" on labels.
+const cap = (t: string) => t.replace("hour", "Hour");
+
 function offerLabel(o: PublicOffer) {
-  if (o.kind === "HOURLY") return "1 hour";
-  if (o.kind === "BUNDLE") return `${hoursLabel(o.minutes)} bundle`;
+  if (o.kind === "HOURLY") return "1 Hour";
+  if (o.kind === "BUNDLE") return `${cap(hoursLabel(o.minutes))} Bundle`;
   return o.title;
 }
 
@@ -106,7 +108,7 @@ function PreviewOnly({ children, block = false }: { children: React.ReactNode; b
 }
 
 function NotVisibleTag() {
-  return <span className="preview-tag" title="Only you can see this in preview">Not visible to students</span>;
+  return <span className="preview-tag" title="Only you can see this in preview">Not Visible to Students</span>;
 }
 
 export function ProfileClient({ seller, offers, reviews, previewState = null, logos = {}, about, body, reviewList }: { seller: any; offers: Offers; reviews: any[]; previewState?: PreviewState; logos?: LogoMap; about: React.ReactNode; body: React.ReactNode; reviewList: React.ReactNode }) {
@@ -117,7 +119,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
   const isBuyer = role === "BUYER";
   const isSelf = (session?.user as any)?.id === seller.id;
   const preview = isSelf && previewState !== null;
-  const { first, reviewCount, avg, bestFor, school, rank, specialties, roles, highlights, knownFor, languages } = profileBasics(seller, offers, reviews);
+  const { first, reviewCount, avg, bestFor, school, cardSchool, facts, roles, highlights, knownFor, languages } = profileBasics(seller, offers, reviews);
   const loginHref = `/login?callbackUrl=${encodeURIComponent(`/mentors/${seller.id}`)}`;
 
   const [unlock, setUnlock] = useState<Unlock | null>(null);
@@ -177,6 +179,22 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
     }
   }
 
+  // The price column sticks under the top bar; one taller than the screen
+  // sticks by its bottom edge instead, so nothing in it is out of reach.
+  const buyRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = buyRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const fit = () => el.style.setProperty("--buy-top", `${Math.min(96, window.innerHeight - el.offsetHeight - 24)}px`);
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, []);
+
   const closeDialog = () => setDialog(null);
   const current = dialog?.t === "details" ? allOffers.find((o) => o.id === dialog.offerId) : null;
   // The hourly rate shown at the top of the price column.
@@ -217,68 +235,64 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
-  // The two main actions, beside the hourly rate.
-  const actions = (stack = true) =>
+  // The two main actions, in the price column.
+  const actions = () =>
     preview ? (
-      <div className={stack ? "stack-sm" : "row-wrap"}>
-        <PreviewOnly block={stack}>
-          <button className={`btn btn-primary ${stack ? "btn-block" : ""}`} disabled>
-            <Icon d={ICONS.video} size={18} /> Book free {INTRO_CALL_MINUTES}-min intro call
+      <div className="stack-sm">
+        <PreviewOnly block>
+          <button className="btn btn-primary btn-block" disabled>
+            <Icon d={ICONS.video} size={18} /> Book Free {INTRO_CALL_MINUTES}-Min Intro Call
           </button>
         </PreviewOnly>
-        <PreviewOnly block={stack}>
-          <button className={`btn ${stack ? "btn-block" : ""}`} disabled>Message {first}</button>
+        <PreviewOnly block>
+          <button className="btn btn-block" disabled>Message {first}</button>
         </PreviewOnly>
       </div>
     ) : isBuyer ? (
-      <div className={stack ? "stack-sm" : "row-wrap"}>
-        <button className={`btn btn-primary ${stack ? "btn-block" : ""}${MOMENTS.profileStars ? " mm-glow-once" : ""}`} disabled={!canTakeStudents || !!blockedNote} onClick={() => setDialog({ t: "intro" })} aria-haspopup="dialog">
-          <Icon d={ICONS.video} size={18} /> Book free {INTRO_CALL_MINUTES}-min intro call
+      <div className="stack-sm">
+        <button className={`btn btn-primary btn-block${MOMENTS.profileStars ? " mm-glow-once" : ""}`} disabled={!canTakeStudents || !!blockedNote} onClick={() => setDialog({ t: "intro" })} aria-haspopup="dialog">
+          <Icon d={ICONS.video} size={18} /> Book Free {INTRO_CALL_MINUTES}-Min Intro Call
         </button>
-        <button className={`btn ${stack ? "btn-block" : ""}`} disabled={!seller.available || seller.adultsOnlyForViewer} onClick={() => setDialog({ t: "message" })} aria-haspopup="dialog">
+        <button className="btn btn-block" disabled={!seller.available || seller.adultsOnlyForViewer} onClick={() => setDialog({ t: "message" })} aria-haspopup="dialog">
           Message {first}
         </button>
       </div>
     ) : status !== "loading" && !session ? (
-      <div className={stack ? "stack-sm" : "row-wrap"}>
-        <Link href={loginHref} className={`btn btn-primary ${stack ? "btn-block" : ""}${MOMENTS.profileStars ? " mm-glow-once" : ""}`}>Book free {INTRO_CALL_MINUTES}-min intro call</Link>
-        <Link href={loginHref} className={`btn ${stack ? "btn-block" : ""}`}>Message {first}</Link>
+      <div className="stack-sm">
+        <Link href={loginHref} className={`btn btn-primary btn-block${MOMENTS.profileStars ? " mm-glow-once" : ""}`}>Book Free {INTRO_CALL_MINUTES}-Min Intro Call</Link>
+        <Link href={loginHref} className="btn btn-block">Message {first}</Link>
       </div>
     ) : (
       <span className="text-muted">{isSelf ? "This is how students see your profile." : "Only student accounts can book or message mentors."}</span>
     );
 
-  // Sections, in page order, for the menu at the top of the right column.
+  // Sections, in page order, for the menu above them.
   const sections: { id: string; label: string }[] = [
-    ...(knownFor.length ? [{ id: "known", label: "Known for" }] : []),
-    ...(specialties.length || bestFor.length ? [{ id: "specialties", label: "Specialties" }] : []),
+    ...(knownFor.length ? [{ id: "known", label: "Known For" }] : []),
+    ...(facts.length ? [{ id: "facts", label: "At a Glance" }] : []),
     ...(roles.length || (seller.strongestStages || []).length || typeof seller.yearsAdvising === "number" || typeof seller.applicantsSupported === "number" ? [{ id: "experience", label: "Experience" }] : []),
     ...(highlights.length ? [{ id: "credentials", label: "Credentials" }] : []),
     ...(seller.specialtyInterest || seller.researchSummary ? [{ id: "research", label: "Research" }] : []),
-    ...(languages.length || seller.funFact ? [{ id: "more", label: languages.length && seller.funFact ? "Languages & fun fact" : languages.length ? "Languages" : "Fun fact" }] : []),
+    ...(languages.length ? [{ id: "languages", label: "Languages" }] : []),
+    ...(seller.funFact ? [{ id: "fun", label: "Fun Fact" }] : []),
     { id: "reviews", label: "Reviews" },
   ];
 
   return (
     <div className="pf">
       <section className="pf-hero">
-        <div className="blob pf-blob-1" />
-        <div className="blob pf-blob-2" />
-        <div className="blob pf-blob-3" />
-        <div className="pf-wrap stack" style={{ gap: 16 }}>
+        <div className="pf-wrap">
           {preview && previewState ? (
             <div className="preview-banner" role="note">
               <b>Preview</b>
               <span>— this is how students see your profile.</span>
               <span className={`badge ${previewState === "LIVE" ? "badge-success" : "badge-warning"}`}>{PREVIEW_STATE_TEXT[previewState]}</span>
               <span aria-hidden="true">·</span>
-              <Link href="/dashboard/profile" className="link">Back to editing</Link>
+              <Link href="/dashboard/profile" className="link">Back to Editing</Link>
             </div>
           ) : (
             <nav aria-label="Breadcrumb" className="pf-crumb">
-              <Link href="/mentors" className="link">← All mentors</Link>
-              <span aria-hidden="true">/</span>
-              <span>{seller.name}</span>
+              <Link href="/mentors" className="link">← All Mentors</Link>
             </nav>
           )}
           {searchParams?.get("checkout") === "cancelled" && (
@@ -286,211 +300,155 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
           )}
           {preview && previewState === "INCOMPLETE" && (
             <div className="alert alert-warning">
-              <b>Your profile isn&apos;t listed yet.</b> Students can&apos;t find or buy from you until every step is filled in. <Link href="/dashboard/profile" className="link">Finish your profile</Link>
+              <b>Your profile isn&apos;t listed yet.</b> Students can&apos;t find or buy from you until every step is filled in. <Link href="/dashboard/profile" className="link">Finish Your Profile</Link>
             </div>
           )}
-        </div>
-      </section>
-
-      {/* ---------- Badge + who they are (Nov 2026) ----------
-          Left: the mentor's "hospital badge" (photo with their school's
-          logo). Right: name, credential, school, rating, best for and
-          About. Below, full width: the prices in order (hourly with the
-          free intro call and Message, hour packs, bigger packages). */}
-      <section className="pf-top">
-        <div className="pf-wrap pf-top-grid">
-          <div className="pf-badge-col">
-            <span className="pf-lanyard" aria-hidden="true"><span /></span>
-            <div className="pf-badge">
-              <div className="pf-badge-strip">
-                <span>MentorsMD</span>
-                <span className="pf-badge-role">Mentor</span>
-              </div>
-              <div className="pf-photo">
-                {seller.photoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={seller.photoUrl} alt={seller.name} width={340} height={340} sizes="(max-width: 900px) 100vw, 340px" decoding="async" fetchPriority="high" />
-                ) : (
-                  <span className="avatar" style={{ background: tintFor(seller.id) }}>{initialsOf(seller.name)}</span>
-                )}
-                {school && (
-                  <span className="pf-badge-logo">
-                    <SchoolLogo name={school} logos={logos} size={60} />
-                  </span>
-                )}
-              </div>
-              <div className="pf-badge-name">
-                <span>{seller.name}</span>
-              </div>
+          <div className="page-top">
+            <div className="pf-person">
+              <h1>{seller.name}</h1>
+              {credentialLine(seller.credential, seller.mentorStage) && <p className="pf-cred">{credentialLine(seller.credential, seller.mentorStage)}</p>}
+              {reviewCount > 0 ? MOMENTS.profileStars && avg !== null ? <StarsFill avg={avg} count={reviewCount} /> : <Rating avg={avg} count={reviewCount} /> : <span className="badge badge-brand">New Mentor</span>}
             </div>
-
-            {session && (role === "BUYER" || role === "SELLER") && !isSelf && (
-              <div className="row-wrap small" style={{ justifyContent: "center" }}>
-                <button type="button" className="link-btn" onClick={() => setReportOpen(true)}>Report {first}</button>
-                <span className="text-muted">·</span>
-                {blocked?.iBlocked ? (
-                  <button type="button" className="link-btn" onClick={() => toggleBlock(false)}>Unblock</button>
-                ) : (
-                  <button type="button" className="link-btn" onClick={() => toggleBlock(true)}>Block</button>
-                )}
-                <span className="text-muted">·</span>
-                <Link href="/safety" className="link">Safety tips</Link>
-              </div>
-            )}
-            <ReportDialog
-              open={reportOpen}
-              onClose={() => setReportOpen(false)}
-              subject={{ id: seller.id, name: seller.name }}
-              onDone={(b) => b && setBlockedState({ iBlocked: true, theyBlocked: blocked?.theyBlocked || false })}
-            />
-          </div>
-
-          <div className="pf-person">
-            {!seller.available && (
-              <div className="alert alert-warning">
-                <b>{first} is away{seller.pausedUntil ? ` until ${fmtDay(seller.pausedUntil, { timeZone: "UTC" })}` : ""}.</b>{" "}
-                {seller.status === "REMOVED" ? "This profile has been removed." : seller.awayNote || "New orders are paused for now."}
-              </div>
-            )}
-            {seller.adultsOnlyForViewer && (
-              <div className="alert alert-warning">
-                <b>{first} works with students 18 and over.</b> You can still read their profile, but you can&apos;t message or book them. Browse other mentors who work with students under 18.
-              </div>
-            )}
-
-            <div className="pf-person-head">
-              <div className="between" style={{ alignItems: "flex-start", gap: 10 }}>
-                <h1 className="pf-name">{seller.name}</h1>
-                {reviewCount === 0 && <span className="badge badge-brand" style={{ marginTop: 6 }}>New</span>}
-              </div>
-              {credentialLine(seller.credential, seller.mentorStage) && <span className="pf-cred">{credentialLine(seller.credential, seller.mentorStage)}</span>}
-              {(school || rank) && (
-                <span className="pf-school">
-                  {school && <b>{school}</b>}
-                  <span className="text-secondary">{[rank, labelFor(SCHOOL_TYPES, seller.schoolType)].filter(Boolean).join(" · ")}</span>
-                </span>
+            <div className="pf-where">
+              {cardSchool && (
+                <div className="pf-school">
+                  <SchoolLogo name={cardSchool} logos={logos} size={60} title={false} />
+                  <b>{cardSchool}</b>
+                </div>
               )}
-              {reviewCount > 0 && (MOMENTS.profileStars && avg !== null ? <StarsFill avg={avg} count={reviewCount} /> : <Rating avg={avg} count={reviewCount} />)}
               {bestFor.length > 0 && (
-                <div className="row-wrap" style={{ gap: 6 }} aria-label="Best for">
-                  {bestFor.map((t) => <span key={t} className="badge">{t}</span>)}
+                <div className="row-wrap gb-tags" aria-label="Best for">
+                  {bestFor.map((t) => <span key={t} className="gb-tag">{t}</span>)}
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Photo and the painted panel with the bio ---------- */}
+      <section className="pf-wrap">
+        {!seller.available && (
+          <div className="alert alert-warning pf-alert">
+            <b>{first} is away{seller.pausedUntil ? ` until ${fmtDay(seller.pausedUntil, { timeZone: "UTC" })}` : ""}.</b>{" "}
+            {seller.status === "REMOVED" ? "This profile has been removed." : seller.awayNote || "New orders are paused for now."}
+          </div>
+        )}
+        {seller.adultsOnlyForViewer && (
+          <div className="alert alert-warning pf-alert">
+            <b>{first} works with students 18 and over.</b> You can still read their profile, but you can&apos;t message or book them. Browse other mentors who work with students under 18.
+          </div>
+        )}
+        <div className="pf-top">
+          <div className="pf-photo">
+            {seller.photoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={seller.photoUrl} alt={seller.name} width={740} height={640} sizes="(max-width: 900px) 100vw, 740px" decoding="async" fetchPriority="high" />
+            ) : (
+              <span className="avatar" style={{ background: tintFor(seller.id) }}>{initialsOf(seller.name)}</span>
+            )}
+          </div>
+          <div className={`paint-frame paint-${paintFor(seller.id)} pf-panel`}>
             {about}
           </div>
         </div>
       </section>
 
-      {/* ---------- Prices, below the photo and info ---------- */}
-      <section className="pf-prices" aria-label={`Book ${first}`}>
-        <div className="pf-wrap pf-buy">
-          {/* 1. Hourly, with the free intro call and Message */}
-          <div className="pf-hourly">
-            {hourlyRate !== null && (
-              <div className="pf-hourly-rate">
-                <span className="pf-label">Hourly</span>
-                <span className="pf-rate-big">{money(hourlyRate)}<small> / hour</small></span>
-                <span className="text-muted small">Calls and written work</span>
-              </div>
-            )}
-            <div className="pf-hourly-actions">
-              {actions(false)}
-              {offers.hourly &&
-                (preview ? (
-                  <PreviewOnly>
-                    <button className="btn btn-dark" disabled>Purchase hours</button>
-                  </PreviewOnly>
-                ) : (
-                  <button className="btn btn-dark" disabled={!!blockedNote} onClick={() => setDialog({ t: "details", offerId: offers.hourly!.id })} aria-haspopup="dialog">
-                    Purchase hours
-                  </button>
-                ))}
-            </div>
-            {offers.hourly?.hiddenFromStudents && <NotVisibleTag />}
-            {!seller.listed && !isSelf && seller.available && <span className="text-muted small">{first} isn&apos;t taking new students right now.</span>}
-            {isBuyer && blockedNote ? <span className="text-muted small">{blockedNote}</span> : isBuyer && unlock && <UnlockNote unlock={unlock} first={first} />}
-          </div>
-
-          {/* 2. Hour packs (bundles) */}
-          {offers.bundles.length > 0 && (
-            <div className="pf-buy-group">
-              <span className="pf-buy-title">Hour packs <span>· use the hours for calls or written work, whenever you need them</span></span>
-              <div className="pf-packs">
-                {offers.bundles.map((o) => {
-                  const save = offers.hourly && o.rateCents < offers.hourly.rateCents ? Math.round((1 - o.rateCents / offers.hourly.rateCents) * 100) : 0;
-                  return (
-                    <button key={o.id} type="button" className="pf-pack" onClick={() => setDialog({ t: "details", offerId: o.id })} aria-haspopup="dialog">
-                      <b>{hoursLabel(o.minutes)}</b>
-                      <span className="pf-pack-price">{money(o.price)}</span>
-                      <small>{money(o.rateCents)}/hr{save > 0 ? ` · save ${save}%` : ""}</small>
-                      {o.hiddenFromStudents && <NotVisibleTag />}
-                    </button>
-                  );
-                })}
-              </div>
+      <div className="pf-wrap pf-cols">
+        {/* ---------- The price column (stays on screen while reading) ---------- */}
+        <aside ref={buyRef} className="pf-buy" aria-label={`Book ${first}`}>
+          {hourlyRate !== null && (
+            <div>
+              <span className="eyebrow">Hourly</span>
+              <div className="pf-rate">{money(hourlyRate)}</div>
+              <span className="text-secondary">Per Hour · Calls and Written Work</span>
             </div>
           )}
+          {offers.hourly?.hiddenFromStudents && <NotVisibleTag />}
 
-          {/* 3. Bigger packages */}
+          {offers.bundles.length > 0 && (
+            <div className="pf-offers">
+              <span className="pf-offers-title">Hour Packs</span>
+              {offers.bundles.map((o) => {
+                const save = offers.hourly && o.rateCents < offers.hourly.rateCents ? Math.round((1 - o.rateCents / offers.hourly.rateCents) * 100) : 0;
+                return <OfferLine key={o.id} offer={o} meta={`${money(o.rateCents)}/hr${save > 0 ? ` · Save ${save}%` : ""}`} onOpen={() => setDialog({ t: "details", offerId: o.id })} />;
+              })}
+            </div>
+          )}
           {offers.packages.length > 0 && (
-            <div className="pf-buy-group" id="pf-packages">
-              <span className="pf-buy-title">Bigger packages <span>· a set plan with a finished result</span></span>
-              <div className="pf-tickets">
-                {offers.packages.slice(0, PACKAGES_SHOWN).map((p) => (
-                  <button key={p.id} type="button" className="pf-ticket" onClick={() => setDialog({ t: "details", offerId: p.id })} aria-haspopup="dialog">
-                    {p.coverUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={stripFocus(p.coverUrl)} alt="" loading="lazy" decoding="async" width={72} height={72} style={{ objectPosition: focusPosition(p.coverUrl) }} />
-                    )}
-                    <span className="pf-ticket-body">
-                      <b>{p.title}</b>
-                      <span>About {hoursLabel(p.minutes)} · {labelFor(FORMATS, p.format)}</span>
-                      {p.hiddenFromStudents && <NotVisibleTag />}
-                    </span>
-                    <span className="pf-ticket-stub">{money(p.price)}</span>
-                  </button>
-                ))}
-              </div>
+            <div className="pf-offers" id="pf-packages">
+              <span className="pf-offers-title">Packages</span>
+              {offers.packages.slice(0, PACKAGES_SHOWN).map((p) => (
+                <OfferLine key={p.id} offer={p} meta={`About ${cap(hoursLabel(p.minutes))}`} onOpen={() => setDialog({ t: "details", offerId: p.id })} />
+              ))}
               {offers.packages.length > PACKAGES_SHOWN && (
-                <button type="button" className="link-btn" style={{ alignSelf: "flex-start", fontWeight: 700 }} onClick={() => setDialog({ t: "all" })} aria-haspopup="dialog">
-                  See all {offers.packages.length} packages →
+                <button type="button" className="link-btn pf-all" onClick={() => setDialog({ t: "all" })} aria-haspopup="dialog">
+                  See All {offers.packages.length} Packages →
                 </button>
               )}
             </div>
           )}
-
           {allOffers.length === 0 && (
-            <EmptyState action={preview ? <Link href="/dashboard/packages" className="link">Set your rate</Link> : undefined}>
+            <EmptyState action={preview ? <Link href="/dashboard/packages" className="link">Set Your Rate</Link> : undefined}>
               {first} hasn&apos;t set up their hours yet. You can still message them.
             </EmptyState>
           )}
 
-          <div className="pf-buy-foot">
-            <span className="pf-fine-line">
-              <Icon d={ICONS.lock} size={16} />
-              <span>
-                <b>Secure payment, every hour logged.</b> When {first} marks work complete, you have 48 hours to approve it or ask for one last call or revision.
-              </span>
-            </span>
-            {!preview && <CompareToggle mentor={compareMe} label="Add to compare" />}
+          <div className="stack-sm">
+            {actions()}
+            {offers.hourly &&
+              (preview ? (
+                <PreviewOnly block>
+                  <button className="btn btn-block" disabled>Purchase Hours</button>
+                </PreviewOnly>
+              ) : (
+                <button className="btn btn-block" disabled={!!blockedNote} onClick={() => setDialog({ t: "details", offerId: offers.hourly!.id })} aria-haspopup="dialog">
+                  Purchase Hours
+                </button>
+              ))}
           </div>
-        </div>
-      </section>
+          {!seller.listed && !isSelf && seller.available && <span className="text-muted small">{first} isn&apos;t taking new students right now.</span>}
+          {isBuyer && blockedNote ? <span className="text-muted small">{blockedNote}</span> : isBuyer && unlock && <UnlockNote unlock={unlock} first={first} />}
+          <span className="pf-fine-line">
+            <Icon d={ICONS.lock} size={16} />
+            <span>
+              <b>Secure payment, every hour logged.</b> When {first} marks work complete, you have 48 hours to approve it or ask for one last call or revision.
+            </span>
+          </span>
+          {!preview && <CompareToggle mentor={compareMe} label="Add to Compare" />}
+          {session && (role === "BUYER" || role === "SELLER") && !isSelf && (
+            <div className="row-wrap small">
+              <button type="button" className="link-btn" onClick={() => setReportOpen(true)}>Report {first}</button>
+              <span className="text-muted">·</span>
+              {blocked?.iBlocked ? (
+                <button type="button" className="link-btn" onClick={() => toggleBlock(false)}>Unblock</button>
+              ) : (
+                <button type="button" className="link-btn" onClick={() => toggleBlock(true)}>Block</button>
+              )}
+              <span className="text-muted">·</span>
+              <Link href="/safety" className="link">Safety Tips</Link>
+            </div>
+          )}
+          <ReportDialog
+            open={reportOpen}
+            onClose={() => setReportOpen(false)}
+            subject={{ id: seller.id, name: seller.name }}
+            onDone={(b) => b && setBlockedState({ iBlocked: true, theyBlocked: blocked?.theyBlocked || false })}
+          />
+        </aside>
 
-      <div className="pf-body">
-        <div className="pf-wrap pf-main">
+        <div className="pf-main">
           <SectionNav sections={sections} />
 
           {body}
 
           {/* ---------- Reviews ---------- */}
           <section id="pf-reviews" className="pf-sec" aria-labelledby="reviews-title">
-            <div className="row-wrap" style={{ alignItems: "baseline" }}>
+            <div className="pf-sec-head">
               <h2 id="reviews-title">Reviews</h2>
               {avg !== null && <ReviewSummary avg={avg} count={reviewCount} />}
             </div>
-            {reviewList}
+            <div className="stack">{reviewList}</div>
           </section>
         </div>
       </div>
@@ -508,7 +466,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
           dialog?.t === "all"
             ? `${first}'s packages`
             : dialog?.t === "intro"
-              ? "Book a free intro call"
+              ? "Book a Free Intro Call"
               : dialog?.t === "message"
                 ? `Message ${first}`
                 : current
@@ -565,7 +523,40 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
   );
 }
 
-// The section menu at the top of the right column; the section on screen is
+// One hour pack or package in the price column. The line opens the details
+// pop-up (everything, and Buy). On a computer, hovering it or reaching it
+// with the keyboard first shows a small card with its description, format,
+// hours and price; Esc hides that. Phones go straight to the details.
+function OfferLine({ offer, meta, onOpen }: { offer: PublicOffer; meta: string; onOpen: () => void }) {
+  const id = useId();
+  const [off, setOff] = useState(false);
+  const format = labelFor(FORMATS, offer.format) || "Calls + Written";
+  return (
+    <div className={`pf-offer${off ? " is-off" : ""}`} onMouseLeave={() => setOff(false)} onBlur={() => setOff(false)} onKeyDown={(e) => e.key === "Escape" && setOff(true)}>
+      <button type="button" onClick={onOpen} aria-haspopup="dialog" aria-describedby={id}>
+        <span>
+          <span className="pf-offer-name">{offer.kind === "BUNDLE" ? cap(hoursLabel(offer.minutes)) : offer.title}</span>
+          <small>{meta}</small>
+          {offer.hiddenFromStudents && <NotVisibleTag />}
+        </span>
+        <b>{money(offer.price)}</b>
+      </button>
+      <div id={id} role="tooltip" className="pf-pop">
+        {offer.coverUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={stripFocus(offer.coverUrl)} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(offer.coverUrl) }} />
+        )}
+        <b>{offerLabel(offer)}</b>
+        <span className="pf-pop-meta">
+          {offer.kind === "SPECIALIZED" ? `About ${cap(hoursLabel(offer.minutes))}` : cap(hoursLabel(offer.minutes))} · {format} · {money(offer.price)}
+        </span>
+        <p>{offer.description}</p>
+      </div>
+    </div>
+  );
+}
+
+// The section menu above the sections; the section on screen is
 // underlined as you scroll.
 function SectionNav({ sections }: { sections: { id: string; label: string }[] }) {
   const [on, setOn] = useState(sections[0]?.id);
@@ -700,18 +691,18 @@ function OfferDetails({
 
   return (
     <div className="stack" style={{ gap: 14 }}>
-      {fromAll && <button type="button" className="modal-back" onClick={onBack}>← All packages</button>}
+      {fromAll && <button type="button" className="modal-back" onClick={onBack}>← All Packages</button>}
       {offer.coverUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={stripFocus(offer.coverUrl)} alt="" className="pf-offer-cover" width={640} height={160} decoding="async" style={{ objectPosition: focusPosition(offer.coverUrl) }} />
       )}
       <div className="stack-sm">
-        <h2 className="modal-title">{offer.kind === "HOURLY" ? `1 hour with ${first}` : offerLabel(offer)}</h2>
+        <h2 className="modal-title">{offer.kind === "HOURLY" ? `1 Hour with ${first}` : offerLabel(offer)}</h2>
         <div className="pkg-meta">
           <span className="badge">{offer.kind === "SPECIALIZED" ? `About ${hoursLabel(offer.minutes)}` : hoursLabel(offer.minutes)}</span>
-          <span className="badge badge-blue">{labelFor(FORMATS, offer.format) || "Calls + written"}</span>
+          <span className="badge badge-blue">{labelFor(FORMATS, offer.format) || "Calls + Written"}</span>
           {offer.service && <span className="badge badge-brand">{serviceLabel(offer.service, offer.serviceOther)}</span>}
-          <span className="badge">Due date: none</span>
+          <span className="badge">Due Date: None</span>
         </div>
       </div>
       <p className="text-secondary" style={{ lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{offer.description}</p>
@@ -745,27 +736,27 @@ function OfferDetails({
           <span className="text-muted">{first} isn&apos;t taking new orders right now.</span>
         ) : unlocked ? (
           <button className="btn btn-primary btn-lg" style={{ alignSelf: "flex-start" }} disabled={buying} onClick={buy}>
-            {buying ? "Opening checkout…" : creditUsed >= offer.price && creditUsed > 0 ? "Buy with credit" : `Buy for ${money(offer.price - creditUsed)}`}
+            {buying ? "Opening Checkout…" : creditUsed >= offer.price && creditUsed > 0 ? "Buy with Credit" : `Buy for ${money(offer.price - creditUsed)}`}
           </button>
         ) : (
           <div className="stack-sm">
             <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled aria-describedby="locked-why">{LOCKED_TEXT}</button>
             <span id="locked-why" className="text-muted small">Buying unlocks once {first} replies to your message, or after your free intro call.</span>
             <div className="row-wrap">
-              <button className="btn btn-soft" onClick={onIntro}>Book free intro call</button>
+              <button className="btn btn-soft" onClick={onIntro}>Book Free Intro Call</button>
               <button className="btn" onClick={onMessage}>Message {first}</button>
             </div>
           </div>
         )
       ) : loggedOut ? (
-        <Link href={loginHref} className="btn btn-primary" style={{ alignSelf: "flex-start" }}>Log in to buy</Link>
+        <Link href={loginHref} className="btn btn-primary" style={{ alignSelf: "flex-start" }}>Log In to Buy</Link>
       ) : (
         <span className="text-muted">Only student accounts can buy.</span>
       )}
       {/* Parents: buy this exact offer for their student as a guest (/gift, lib/gifts.ts). */}
       {!preview && canBuy && (
         <span className="text-muted small">
-          Buying for your student? <Link href={`/gift?offer=${encodeURIComponent(offer.id)}`} className="link">Buy it for them</Link>, no account needed.
+          Buying for your student? <Link href={`/gift?offer=${encodeURIComponent(offer.id)}`} className="link">Buy It for Them</Link>, no account needed.
         </span>
       )}
     </div>
@@ -803,7 +794,7 @@ function IntroCallPanel({ seller, first, unlock, unlockError, onChanged, onMessa
 
   const header = (
     <div className="stack-sm">
-      <h2 className="modal-title">Free {INTRO_CALL_MINUTES}-minute intro call with {first}</h2>
+      <h2 className="modal-title">Free {INTRO_CALL_MINUTES}-Minute Intro Call with {first}</h2>
       <span className="text-secondary">{INTRO_TEXT}</span>
     </div>
   );
@@ -817,7 +808,7 @@ function IntroCallPanel({ seller, first, unlock, unlockError, onChanged, onMessa
           <span>We emailed you and {first} a calendar invite. Join from the call page; the Join button opens 10 minutes before the start.</span>
         </div>
         <div className="row-wrap">
-          <Link href={`/calls/${booked.id}`} className="btn btn-primary">Open the call page</Link>
+          <Link href={`/calls/${booked.id}`} className="btn btn-primary">Open the Call Page</Link>
           <button className="btn" onClick={onMessage}>Message {first}</button>
         </div>
       </div>
@@ -853,8 +844,8 @@ function IntroCallPanel({ seller, first, unlock, unlockError, onChanged, onMessa
         )}
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
         <div className="row-wrap">
-          {upcoming && <Link href={`/calls/${intro.id}`} className="btn btn-primary">Open the call page</Link>}
-          {intro.canCancel && <button className="btn btn-danger" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : "Cancel the call"}</button>}
+          {upcoming && <Link href={`/calls/${intro.id}`} className="btn btn-primary">Open the Call Page</Link>}
+          {intro.canCancel && <button className="btn btn-danger" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : "Cancel the Call"}</button>}
           <button className="btn" onClick={onMessage}>Message {first}</button>
         </div>
       </div>
@@ -874,7 +865,7 @@ function IntroCallPanel({ seller, first, unlock, unlockError, onChanged, onMessa
     <Booker
       slotsUrl={`/api/mentors/${seller.id}/intro-slots`}
       mentor={{ id: seller.id, name: seller.name, photoUrl: seller.photoUrl }}
-      title="Free intro call"
+      title="Free Intro Call"
       durationMinutes={INTRO_CALL_MINUTES}
       description={INTRO_TEXT}
       details={<AboutYouNudge />}
@@ -964,11 +955,11 @@ function MessagePanel({
   if (sentTo) {
     return (
       <div className="stack">
-        <h2 className="modal-title">Message sent</h2>
+        <h2 className="modal-title">Message Sent</h2>
         <div className="alert alert-success" role="status">{first} gets an email about it. You&apos;ll see the reply in Messages.</div>
         <div className="row-wrap">
-          <button className="btn btn-primary" onClick={() => onOpenThread(sentTo)}>Open the conversation</button>
-          <button className="btn" onClick={() => setSentTo(null)}>Send another</button>
+          <button className="btn btn-primary" onClick={() => onOpenThread(sentTo)}>Open the Conversation</button>
+          <button className="btn" onClick={() => setSentTo(null)}>Send Another</button>
         </div>
       </div>
     );
@@ -996,7 +987,7 @@ function MessagePanel({
       {needsEmail && <ConfirmEmailNotice />}
       {error && <div role="alert" className="alert alert-danger">{error}</div>}
       <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={sending || !draft.trim()} onClick={() => send()}>
-        {sending ? "Sending…" : "Send message"}
+        {sending ? "Sending…" : "Send Message"}
       </button>
     </div>
   );

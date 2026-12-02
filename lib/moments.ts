@@ -18,7 +18,7 @@ export const MOMENTS = {
   mentorCards: true,
   // 7. Mentor profile: the stars fill one at a time, then the Book button pulses once.
   profileStars: true,
-  // 8. How it works: a purple line draws along each row as the list scrolls into view.
+  // 8. How it works: the rows open one after another on their own, with a purple line that shows how far along each one is.
   howItWorks: true,
   // 9. Reviews wall: the cards drift in at slightly different times as they scroll into view.
   reviewsWall: true,

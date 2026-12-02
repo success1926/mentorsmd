@@ -50,7 +50,7 @@ export const viewport: Viewport = {
 // Brand fonts, self-hosted by Next.js (no request to Google at page load). The same three as AdmitMD:
 // Newsreader = headlines and mentor names; Hanken Grotesk = everything else; IBM Plex Mono = the small
 // capital labels above headings.
-const display = Newsreader({ subsets: ["latin"], weight: ["300", "400", "500"], style: ["normal", "italic"], adjustFontFallback: false, variable: "--font-display-loaded", display: "swap" });
+const display = Newsreader({ subsets: ["latin"], weight: ["300", "400", "500", "600"], style: ["normal", "italic"], adjustFontFallback: false, variable: "--font-display-loaded", display: "swap" });
 const body = Hanken_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-body-loaded", display: "swap" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-mono-loaded", display: "swap" });
 

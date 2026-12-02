@@ -515,18 +515,22 @@ export const SITE_PAGES = {
         acceptedTitle: text("Heading", "Where Our Students Have Been Accepted", { max: 80 }),
         acceptedSchools: schoolList(
           "Schools",
-          "The wall of logos on the Homepage and the Reviews page shows the first 12 (move or hide it on each page's Layout tab). It's hidden while the list is empty. Use only schools MentorsMD students actually got into.",
-          // Starting list (Nov 30 2026, owner's request): the same schools as
-          // AdmitMD's "admitted to" strip, logos in public/images/accepted.
+          "The wall of logos: the Homepage shows the first 12, the Reviews page shows them all (move or hide it on each page's Layout tab). It's hidden while the list is empty. Use only schools MentorsMD students actually got into.",
+          // The owner's list (Dec 2 2026), logos in public/images/accepted. The
+          // homepage shows the first 12; Reviews shows them all.
           [
             { name: "Harvard University", logo: "/images/accepted/harvard.png", href: "" },
             { name: "Stanford University", logo: "/images/accepted/stanford.png", href: "" },
-            { name: "New York University", logo: "/images/accepted/nyu.png", href: "" },
-            { name: "Columbia University", logo: "/images/accepted/columbia.png", href: "" },
             { name: "Johns Hopkins University", logo: "/images/accepted/hopkins.png", href: "" },
+            { name: "University of Pennsylvania (Perelman)", logo: "/images/accepted/penn.png", href: "" },
+            { name: "Columbia University", logo: "/images/accepted/columbia.png", href: "" },
+            { name: "Yale University", logo: "/images/accepted/yale.png", href: "" },
+            { name: "Duke University", logo: "/images/accepted/duke.png", href: "" },
+            { name: "UC San Francisco", logo: "/images/accepted/ucsf.png", href: "" },
+            { name: "New York University", logo: "/images/accepted/nyu.png", href: "" },
+            { name: "Washington University in St. Louis", logo: "/images/accepted/wustl.png", href: "" },
             { name: "Cornell University", logo: "/images/accepted/cornell.png", href: "" },
             { name: "Northwestern University", logo: "/images/accepted/northwestern.png", href: "" },
-            { name: "Washington University in St. Louis", logo: "/images/accepted/wustl.png", href: "" },
             { name: "Brown University (BS/MD)", logo: "/images/accepted/brown.png", href: "" },
             { name: "Case Western Reserve University (BS/MD)", logo: "/images/accepted/case.png", href: "" },
             { name: "Penn State / Thomas Jefferson University (BS/MD)", logo: "/images/accepted/pennstate.png", href: "" },

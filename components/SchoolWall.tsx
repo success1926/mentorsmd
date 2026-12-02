@@ -6,15 +6,14 @@ import { focusPosition, stripFocus } from "@/lib/imageFocus";
 import { logoFor } from "@/lib/schoolLogoKey";
 import type { MarqueeSchool } from "@/components/SchoolMarquee";
 
-// "Where our students have been accepted" (Homepage and Reviews): the first
-// 12 schools from Admin -> Website -> Site settings as a still wall of logos.
+// "Where our students have been accepted" (Homepage and Reviews): the
+// schools from Admin -> Website -> Site settings as a still wall of logos
+// (`max`: only the first ones; the homepage shows 12).
 // They fade in once, one after another, the first time the wall is scrolled
 // to (moment 15 in lib/moments.ts), and stay.
-export const WALL_SIZE = 12;
-
-export function SchoolWall({ label, schools }: { label: string; schools: MarqueeSchool[] }) {
+export function SchoolWall({ label, schools, max }: { label: string; schools: MarqueeSchool[]; max?: number }) {
   const [ref, state] = useReveal<HTMLUListElement>("scrollReveal", { hideBelowFold: true });
-  const list = schools.filter((s) => s.name?.trim()).slice(0, WALL_SIZE);
+  const list = schools.filter((s) => s.name?.trim()).slice(0, max);
   if (!list.length) return null;
   return (
     <section className="school-wall" aria-label={label || "Schools"}>

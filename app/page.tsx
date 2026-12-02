@@ -149,7 +149,7 @@ export default async function HomePage() {
     ),
 
     // Where students got in (Admin -> Website -> Site settings); hidden while empty.
-    acceptedList: settings.acceptedSchools.length > 0 && <SchoolWall label={settings.acceptedTitle} schools={settings.acceptedSchools} />,
+    acceptedList: settings.acceptedSchools.length > 0 && <SchoolWall label={settings.acceptedTitle} schools={settings.acceptedSchools} max={12} />,
 
     testimonials: wall.length >= REVIEW_WALL_MIN && (
         <section id="reviews" className="home-section anchor-target">

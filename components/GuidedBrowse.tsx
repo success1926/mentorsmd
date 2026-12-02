@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { EmptyState, Rating, tintFor, initialsOf } from "@/components/ui";
 import { SchoolLogo, ClientSchools } from "@/components/SchoolLogo";
 import { MentorCardsMotion } from "@/components/Moments";
+import { PauseButton } from "@/components/PauseButton";
+import { paintFor } from "@/components/PaintFrame";
 import { CompareToggle, CompareTray, compareSnapshot, useCompare } from "@/components/Compare";
 import type { LogoMap } from "@/lib/schoolLogoKey";
 import { BEST_FOR, SERVICES, credentialLine, labelFor, mentorRank, mentorStageTag, money } from "@/lib/options";
@@ -23,6 +25,8 @@ export type BrowseMentor = MatchableMentor & {
   name: string;
   credential: string | null;
   medicalSchool: string | null;
+  cardSchool: string | null;
+  summary: string | null;
   photoUrl: string | null;
   mentorStage: string | null;
   specialties: string[];
@@ -39,10 +43,10 @@ export type BrowseMentor = MatchableMentor & {
 };
 
 const SORTS = [
-  { value: "best", label: "Best match" },
-  { value: "rated", label: "Highest rated" },
-  { value: "low", label: "Price: low to high" },
-  { value: "high", label: "Price: high to low" },
+  { value: "best", label: "Best Match" },
+  { value: "rated", label: "Highest Rated" },
+  { value: "low", label: "Price: Low to High" },
+  { value: "high", label: "Price: High to Low" },
   { value: "new", label: "Newest" },
 ];
 
@@ -52,14 +56,18 @@ function snapshot(m: BrowseMentor) {
   return compareSnapshot({ ...m, school: m.medicalSchool, packageCount: m.totalPackages, roleTypes: m.roleTitles });
 }
 
-export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logos: LogoMap }) {
+// What each dropdown says while nothing is picked in it.
+const ANY: Record<GuidedKey, string> = { best: "Anyone", service: "Anything", price: "Any Budget" };
+
+// q: the search box's words. quick: the quick topic links. empty: shown
+// instead of the list while no mentors are listed at all.
+export function GuidedBrowse({ mentors, logos, q = "", quick, empty }: { mentors: BrowseMentor[]; logos: LogoMap; q?: string; quick?: React.ReactNode; empty?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || "/mentors";
   const params = useSearchParams();
   const urlPicks = useMemo(() => picksFrom(params ?? new URLSearchParams()), [params]);
   const [picks, setPicks] = useState<Picks>(urlPicks);
   const [sort, setSort] = useState(params?.get("sort") || "best");
-  const [guideOpen, setGuideOpen] = useState(false);
   // Mentors per page (10 / 20 / 50, ?per=) and which page (?page=).
   const per = PER_PAGE.includes(Number(params?.get("per"))) ? Number(params?.get("per")) : PER_PAGE[0];
   const pageParam = Math.max(1, Math.floor(Number(params?.get("page")) || 1));
@@ -109,7 +117,7 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
     else p.set("per", String(perPage));
     const qs = p.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    document.querySelector(".gb")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.querySelector(".gb-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function changeSort(v: string) {
     setSort(v);
@@ -150,100 +158,104 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
   const fullOnPage = pageItems.filter((x) => !x.part);
   const partialOnPage = pageItems.filter((x) => x.part);
 
-  const title = !n ? `${mentors.length} ${mentors.length === 1 ? "mentor" : "mentors"}` : full.length ? `${full.length} best ${full.length === 1 ? "match" : "matches"}` : "No exact matches";
+  const title = !n ? `${mentors.length} ${mentors.length === 1 ? "Mentor" : "Mentors"}` : full.length ? `${full.length} Best ${full.length === 1 ? "Match" : "Matches"}` : "No Exact Matches";
   const sub = !n
-    ? "Pick what you need on the left, or tick two or three mentors to compare."
+    ? "Pick what you need above, or tick two or three mentors to compare."
     : full.length
       ? "These mentors cover everything you picked."
       : "Here are the closest mentors. Try removing a pick.";
+  // Searching keeps the current picks and sort, and starts from page 1.
+  const kept = Array.from(params?.entries() ?? []).filter(([k]) => k !== "q" && k !== "page");
+  const clearSearch = () => {
+    const p = new URLSearchParams(params?.toString() || "");
+    p.delete("q");
+    return `${pathname}${p.toString() ? `?${p}` : ""}`;
+  };
 
   return (
     <div className="gb">
-      <aside className="guide" aria-label="Guided match">
-        <div className="guide-head">
-          <h2>
-            Tell us where you are. <em>We&apos;ll narrow it down.</em>
-          </h2>
-          <p>Tap anything that fits. Mentors are ranked by how much they match.</p>
-          <button type="button" className="btn btn-sm guide-toggle toggle-btn" aria-expanded={guideOpen} aria-controls="guide-body" onClick={() => setGuideOpen((o) => !o)}>
-            {guideOpen ? "Hide choices" : n ? <>Edit your picks <span className="tab-count">{n}</span></> : "Choose what you need"}
-          </button>
+      {/* Search, what you need and the order, together in one bar. */}
+      <form action="/mentors" method="get" className="finder" role="search" aria-label="Find a mentor">
+        <div className="finder-q">
+          <label htmlFor="finder-q">Search</label>
+          <input id="finder-q" key={q} name="q" defaultValue={q} placeholder="Name, School or Keyword" />
         </div>
-        <div id="guide-body" className={`guide-body${guideOpen ? " is-open" : ""}`}>
-          {GUIDED_GROUPS.map((g, i) => (
-            <div key={g.key} className="guide-step">
-              <div className="guide-step-head">
-                <span className="guide-num">{i + 1}</span>
-                <b>{g.title}</b>
-                <small>{g.sub}</small>
-              </div>
-              <div className="guide-opts">
-                {g.options.map((o) => {
-                  const on = picks[g.key].includes(o.value);
-                  const count = optionCount(mentors, g.key, o.value);
-                  return (
-                    <button key={o.value} type="button" className="guide-opt" aria-pressed={on} onClick={() => toggle(g.key, o.value)}>
-                      {o.label}
-                      <span className="guide-count" aria-label={`${count} ${count === 1 ? "mentor" : "mentors"}`}>{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          <div className="guide-note">
-            <b>Pay for hours, see every one</b>
-            Buy hours at your mentor&apos;s rate and use them for calls and written work. Message or book a free 15-minute intro call first.
-          </div>
-        </div>
-        <div className="guide-foot">
-          <span>{n ? `${n} picked` : "Nothing picked yet"}</span>
-          {n > 0 && <button type="button" className="link-btn" onClick={clearAll}>Clear all</button>}
-        </div>
-      </aside>
-
-      <div className="stack" style={{ gap: 16, minWidth: 0 }}>
-        <div className="between" style={{ flexWrap: "wrap", alignItems: "flex-end", gap: 12 }}>
-          <div className="stack-sm" style={{ gap: 4 }}>
-            <h2 className="gb-title" aria-live="polite">{title}</h2>
-            <span className="text-secondary">{sub}</span>
-          </div>
-          <label className="row small" style={{ gap: 8 }}>
-            <span className="text-secondary nowrap">Sort by</span>
-            <select className="input" style={{ marginBottom: 0, width: "auto", padding: "9px 36px 9px 14px" }} value={sort} onChange={(e) => changeSort(e.target.value)}>
-              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </label>
-        </div>
-
-        {n > 0 && (
-          <div className="row-wrap" style={{ gap: 8 }}>
-            {GUIDED_GROUPS.flatMap((g) =>
-              picks[g.key].map((v) => (
-                <button key={g.key + v} type="button" className="filter-pill filter-pill-dark" onClick={() => toggle(g.key, v)} aria-label={`Remove ${pickLabel(g.key, v)}`}>
-                  {pickLabel(g.key, v)}
-                  <span aria-hidden="true">×</span>
+        {kept.map(([k, v], i) => <input key={`${k}-${v}-${i}`} type="hidden" name={k} value={v} />)}
+        {GUIDED_GROUPS.map((g) => (
+          <PickMenu key={g.key} label={g.title} hint={g.sub} any={ANY[g.key]} picked={picks[g.key].map((v) => pickLabel(g.key, v))}>
+            {g.options.map((o) => {
+              const on = picks[g.key].includes(o.value);
+              const count = optionCount(mentors, g.key, o.value);
+              return (
+                <button key={o.value} type="button" className="finder-opt" aria-pressed={on} onClick={() => toggle(g.key, o.value)}>
+                  <span className="finder-box" aria-hidden="true">✓</span>
+                  {o.label}
+                  <span className="guide-count" aria-label={`${count} ${count === 1 ? "mentor" : "mentors"}`}>{count}</span>
                 </button>
-              )),
-            )}
+              );
+            })}
+          </PickMenu>
+        ))}
+        <div>
+          <label htmlFor="finder-sort">Sort By</label>
+          <select id="finder-sort" value={sort} onChange={(e) => changeSort(e.target.value)}>
+            {SORTS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+          </select>
+        </div>
+        <button type="submit" className="btn btn-primary">Search</button>
+      </form>
+
+      {quick}
+
+      {n > 0 && (
+        <div className="row-wrap gb-picks">
+          {GUIDED_GROUPS.flatMap((g) =>
+            picks[g.key].map((v) => (
+              <button key={g.key + v} type="button" className="filter-pill filter-pill-dark" onClick={() => toggle(g.key, v)} aria-label={`Remove ${pickLabel(g.key, v)}`}>
+                {pickLabel(g.key, v)}
+                <span aria-hidden="true">×</span>
+              </button>
+            )),
+          )}
+          <button type="button" className="link-btn" onClick={clearAll}>Clear All</button>
+        </div>
+      )}
+
+      {empty ?? (
+        <>
+        {/* The large mentor panel: only before the student searches or picks, so results are never pushed down. */}
+        {n === 0 && !q && page === 1 && listed.length > 0 && <Spotlight mentors={listed.map((x) => x.m)} logos={logos} />}
+
+        <div className="gb-head gb-results">
+          <div>
+            <h2 className="gb-title" aria-live="polite">{title}</h2>
+            <p>
+              {q && (
+                <>
+                  Results for &ldquo;{q}&rdquo;. <Link href={clearSearch()} className="link" scroll={false}>Clear Search</Link>{" "}
+                </>
+              )}
+              {sub}
+            </p>
           </div>
-        )}
+          <p className="gb-pay">Buy hours at your mentor&apos;s rate and use them for calls and written work. Message or book a free 15-minute intro call first.</p>
+        </div>
 
         {mentors.length === 0 ? (
-          <EmptyState title="No mentors match that search." action={<Link href="/mentors" className="btn btn-primary">Show all mentors</Link>}>
+          <EmptyState title="No mentors match that search." action={<Link href="/mentors" className="btn btn-primary">Show All Mentors</Link>}>
             Try a school, a topic like &quot;MMI&quot;, or browse everyone.
           </EmptyState>
         ) : (
           <>
             {fullOnPage.length > 0 && (
-              <div className="stack" style={{ gap: 14 }}>
+              <div className="gb-grid">
                 <MentorCardsMotion>{fullOnPage.map((x, i) => <Card key={x.m.id} m={x.m} r={x.r} best={n > 0 && page === 1 && i === 0} picks={picks} logos={logos} />)}</MentorCardsMotion>
               </div>
             )}
             {partialOnPage.length > 0 && (
               <>
-                <div className="gb-label">Also worth a look</div>
-                <div className="stack" style={{ gap: 14 }}>
+                <div className="gb-label">Also Worth a Look</div>
+                <div className="gb-grid">
                   <MentorCardsMotion>{partialOnPage.map((x) => <Card key={x.m.id} m={x.m} r={x.r} best={false} picks={picks} logos={logos} />)}</MentorCardsMotion>
                 </div>
               </>
@@ -264,7 +276,7 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
                   </span>
                 )}
                 <label className="row" style={{ gap: 8 }}>
-                  <span className="nowrap">Per page</span>
+                  <span className="nowrap">Per Page</span>
                   <select className="input" style={{ marginBottom: 0, width: "auto", padding: "7px 32px 7px 12px" }} value={per} onChange={(e) => goTo(1, Number(e.target.value))}>
                     {PER_PAGE.map((v) => <option key={v} value={v}>{v}</option>)}
                   </select>
@@ -273,7 +285,8 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
             )}
           </>
         )}
-      </div>
+        </>
+      )}
 
       <CompareTray highlight={pickedServices} />
     </div>
@@ -283,6 +296,7 @@ export function GuidedBrowse({ mentors, logos }: { mentors: BrowseMentor[]; logo
 function Card({ m, r, best, picks, logos }: { m: BrowseMentor; r: MatchResult; best: boolean; picks: Picks; logos: LogoMap }) {
   const rank = mentorRank(m.mentorStage) || mentorStageTag(m.mentorStage);
   const cred = credentialLine(m.credential, m.mentorStage);
+  const topRated = m.avgRating !== null && m.avgRating >= 4.8 && m.reviewCount >= 5;
   // Tags: picked services they cover first (highlighted), then their other
   // specialties, then who they're best for (picked ones highlighted).
   const hitServices = picks.service.filter((s) => r.groups.find((g) => g.key === "service")?.matched.includes(s)).map((s) => labelFor(SERVICES, s));
@@ -301,52 +315,162 @@ function Card({ m, r, best, picks, logos }: { m: BrowseMentor; r: MatchResult; b
       <Link href={`/mentors/${m.id}`} className="gb-photo" aria-label={`${m.name}'s profile`}>
         {m.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={m.photoUrl} alt="" loading="lazy" decoding="async" width={132} height={132} sizes="132px" />
+          <img src={m.photoUrl} alt="" loading="lazy" decoding="async" width={440} height={408} sizes="(max-width: 700px) 100vw, 440px" />
         ) : (
           <span className="avatar" style={{ background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
         )}
+        {best ? <span className="badge gb-flag">Best Match</span> : topRated ? <span className="badge gb-flag">Top Rated</span> : m.reviewCount === 0 ? <span className="badge gb-flag">New Mentor</span> : null}
       </Link>
 
-      <div className="stack" style={{ gap: 9, minWidth: 0 }}>
-        <div className="row-wrap" style={{ gap: 10 }}>
-          <Link href={`/mentors/${m.id}`} className="display gb-name">{m.name}</Link>
-          {m.avgRating !== null && m.avgRating >= 4.8 && m.reviewCount >= 5 ? <span className="badge badge-pink">Top rated</span> : m.reviewCount === 0 ? <span className="badge badge-brand">New mentor</span> : null}
-        </div>
+      {m.summary && <p className="gb-bio">{m.summary}</p>}
+      <div className="row-wrap gb-who">
+        <Link href={`/mentors/${m.id}`} className="gb-name">{m.name}</Link>
         {m.reviewCount > 0 && <Rating avg={m.avgRating} count={m.reviewCount} />}
-        {cred && <span className="gb-cred">{cred}</span>}
-        {(m.medicalSchool || rank) && (
-          <span className="school-line text-secondary small">
-            {m.medicalSchool && <SchoolLogo name={m.medicalSchool} logos={logos} size={24} title={false} />}
-            <span>{[rank, m.medicalSchool].filter(Boolean).join(" · ")}</span>
-          </span>
-        )}
-        {r.total > 0 && (
-          <span className="gb-why">
-            <span className="gb-bars" aria-hidden="true">{r.groups.map((g) => <i key={g.key} className={g.hit ? "on" : ""} />)}</span>
-            {r.full ? (r.total === 1 ? "Matches your picks" : `Matches all ${r.total} of your picks`) : `Matches ${r.hit} of ${r.total} · not ${missing.join(", ")}`}
-          </span>
-        )}
-        <div className="row-wrap" style={{ gap: 6 }}>
-          {shown.map((x) => <span key={x.t} className={`gb-tag${x.hit ? " is-hit" : ""}`}>{x.t}</span>)}
-          {extra > 0 && <span className="gb-tag is-more">+{extra} more</span>}
-        </div>
-        {m.knownFor && <span className="gb-known">“{m.knownFor}”</span>}
-        <ClientSchools schools={m.clientSchools} logos={logos} size={26} max={8} />
       </div>
+      {(m.cardSchool || rank) && (
+        <div className="gb-school">
+          {m.cardSchool && <SchoolLogo name={m.cardSchool} logos={logos} size={44} title={false} />}
+          <span>
+            {m.cardSchool && <b>{m.cardSchool}</b>}
+            {(cred || rank) && <small>{cred || rank}</small>}
+          </span>
+        </div>
+      )}
+      {r.total > 0 && (
+        <span className="gb-why">
+          <span className="gb-bars" aria-hidden="true">{r.groups.map((g) => <i key={g.key} className={g.hit ? "on" : ""} />)}</span>
+          {r.full ? (r.total === 1 ? "Matches your picks" : `Matches all ${r.total} of your picks`) : `Matches ${r.hit} of ${r.total} · not ${missing.join(", ")}`}
+        </span>
+      )}
+      {shown.length > 0 && (
+        <>
+          <div className="gb-exp">Expertise</div>
+          <div className="row-wrap gb-tags">
+            {shown.map((x) => <span key={x.t} className={`gb-tag${x.hit ? " is-hit" : ""}`}>{x.t}</span>)}
+            {extra > 0 && <span className="gb-tag is-more">+{extra} More</span>}
+          </div>
+        </>
+      )}
+      <ClientSchools schools={m.clientSchools} logos={logos} size={26} max={8} />
 
       <div className="gb-side">
-        {m.fromRateCents && (
-          <span className="gb-price">
-            {m.fromRateCents !== m.hourlyRateCents && <small>from</small>}
-            <b>{money(m.fromRateCents)}</b>
-            <small>{m.fromRateCents !== m.hourlyRateCents && m.hourlyRateCents ? `per hour with bundles · ${money(m.hourlyRateCents)} single` : "per hour"}</small>
-          </span>
+        <div className="gb-price">
+          {m.fromRateCents ? (
+            <span>
+              {m.fromRateCents !== m.hourlyRateCents && <small>From </small>}
+              <b>{money(m.fromRateCents)}</b>
+              <small>/hr</small>
+            </span>
+          ) : <span />}
+          <CompareToggle mentor={snapshot(m)} />
+        </div>
+        {(m.totalPackages > 0 || (m.fromRateCents && m.hourlyRateCents && m.fromRateCents !== m.hourlyRateCents)) && (
+          <small className="gb-more">
+            {[
+              m.fromRateCents && m.hourlyRateCents && m.fromRateCents !== m.hourlyRateCents ? `${money(m.hourlyRateCents)} for a single hour` : "",
+              m.totalPackages > 0 ? `${m.totalPackages} ${m.totalPackages === 1 ? "package" : "packages"}` : "",
+            ].filter(Boolean).join(" · ")}
+          </small>
         )}
-        <Link href={`/mentors/${m.id}?intro=1`} className="btn btn-primary btn-sm">Free intro call</Link>
-        <Link href={`/mentors/${m.id}`} className="btn btn-sm">View profile</Link>
-        {m.totalPackages > 0 && <span className="text-muted small">{m.totalPackages} {m.totalPackages === 1 ? "package" : "packages"} · hour bundles</span>}
-        <CompareToggle mentor={snapshot(m)} />
+        <div className="gb-acts">
+          <Link href={`/mentors/${m.id}?intro=1`} className="btn btn-sm" aria-label={`Book a free intro call with ${m.name}`}>Free Intro Call</Link>
+          <Link href={`/mentors/${m.id}`} className="btn btn-primary btn-sm" aria-label={`View ${m.name}'s profile`}>View Profile</Link>
+        </div>
       </div>
     </article>
+  );
+}
+
+// One dropdown in the bar: a button that opens a list you can tick several
+// of. Closes with Esc, a click outside, or when focus leaves it.
+function PickMenu({ label, hint, any, picked, children }: { label: string; hint: string; any: string; picked: string[]; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  return (
+    <div
+      ref={box}
+      className="finder-menu"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          setOpen(false);
+          btn.current?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
+      }}
+    >
+      <span className="finder-label" id={`${id}-l`}>{label}</span>
+      <button ref={btn} type="button" className="finder-btn" id={`${id}-b`} aria-labelledby={`${id}-l ${id}-b`} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <span>{picked.length === 0 ? any : picked.length === 1 ? picked[0] : `${picked.length} Picked`}</span>
+      </button>
+      {open && (
+        <div id={id} className="finder-pop" role="group" aria-labelledby={`${id}-l`}>
+          <small>{hint}</small>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The large panel above the list: one mentor at a time, changing every few
+// seconds. It waits while the mouse or keyboard is on it, with the pause
+// button, and for "reduce motion".
+const SPOT_MS = 6000;
+
+function Spotlight({ mentors, logos }: { mentors: BrowseMentor[]; logos: LogoMap }) {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [auto, setAuto] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  const count = mentors.length;
+  useEffect(() => setAuto(count > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches), [count]);
+  useEffect(() => {
+    if (!auto || paused) return;
+    const t = setInterval(() => {
+      if (document.hidden || box.current?.matches(":hover, :focus-within")) return;
+      setI((x) => (x + 1) % count);
+    }, SPOT_MS);
+    return () => clearInterval(t);
+  }, [auto, paused, count]);
+  const m = mentors[i % count];
+  const rank = credentialLine(m.credential, m.mentorStage) || mentorRank(m.mentorStage) || mentorStageTag(m.mentorStage);
+  return (
+    <section ref={box} className={`paint-frame paint-${paintFor(m.id)} spot`} aria-label="Featured mentor">
+      <div className="spot-photo">
+        {m.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={m.id} src={m.photoUrl} alt={m.name} width={720} height={560} decoding="async" />
+        ) : (
+          <span className="avatar" style={{ background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
+        )}
+      </div>
+      <div key={m.id} className="spot-say">
+        {m.summary && <p className="spot-bio">{m.summary}</p>}
+        <b>{m.name}</b>
+        {(m.cardSchool || rank) && (
+          <div className="gb-school">
+            {m.cardSchool && <SchoolLogo name={m.cardSchool} logos={logos} size={48} title={false} />}
+            <span>
+              {m.cardSchool && <b>{m.cardSchool}</b>}
+              {rank && <small>{rank}</small>}
+            </span>
+          </div>
+        )}
+        <Link href={`/mentors/${m.id}`} className="btn btn-ghost-line" aria-label={`View ${m.name}'s profile`}>View Profile</Link>
+      </div>
+      {auto && <PauseButton paused={paused} onToggle={() => setPaused((p) => !p)} what="the featured mentors" />}
+    </section>
   );
 }
