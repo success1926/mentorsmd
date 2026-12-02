@@ -339,3 +339,14 @@ body:has(.area-shell) { background: #FAF9FD; }
   .area-shell { display: block; background: #fff; }
 }
 .area-main .card-narrow { margin: 0; border-radius: 12px; }
+
+/* Messages beside the sidebar: on laptops the details column opens from its button instead of squeezing the conversation. */
+.area-main .inbox { grid-template-columns: 250px minmax(0, 1fr) 270px; }
+.area-main .inbox-2 { grid-template-columns: 250px minmax(0, 1fr); }
+.area-main .thread-head { flex-wrap: wrap; }
+@media (max-width: 1600px) {
+  .area-main .inbox { grid-template-columns: 260px minmax(0, 1fr); }
+  .area-main .thread-side { display: none; }
+  .area-main .thread-side.show { display: flex; grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--line); }
+}
+@media (max-width: 900px) { .area-main .inbox, .area-main .inbox-2 { grid-template-columns: minmax(0, 1fr); } }
