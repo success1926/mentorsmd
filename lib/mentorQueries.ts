@@ -255,12 +255,22 @@ async function searchMentorsFresh(f: BrowseFilters): Promise<MentorCardData[]> {
   return cards;
 }
 
+// Text that ends in an abbreviation: initials and degrees (M.S., B.A.,
+// Ph.D., U.S., J. Smith) and a few common short forms.
+const ABBREVIATION_END = /(?:^|[\s(])(?:(?:[A-Z][a-z]{0,2}\.)*[A-HJ-Z]\.|(?:Dr|Mr|Mrs|Ms|Prof|St|Jr|Sr|vs|e\.g|i\.e)\.)$/;
+
 // A short "about" line from the bio: the first sentence, plus the second
 // when the first is short, cut at a word near 170 characters.
 export function bioSummary(bio: string | null, max = 170) {
   const text = (bio || "").replace(/^[\s•*-]+/gm, "").replace(/\s+/g, " ").trim();
   if (!text) return null;
-  const sentences = text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [text];
+  // A period inside "M.S." or after "Dr." is not the end of a sentence.
+  const sentences: string[] = [];
+  for (const part of text.split(/(?<=[.!?])\s+/)) {
+    const last = sentences[sentences.length - 1];
+    if (last && ABBREVIATION_END.test(last)) sentences[sentences.length - 1] = `${last} ${part}`;
+    else sentences.push(part);
+  }
   let out = sentences[0].trim();
   if (out.length < 80 && sentences[1]) out = `${out} ${sentences[1].trim()}`;
   if (out.length > max) out = `${out.slice(0, max).replace(/\s+\S*$/, "")}…`;
