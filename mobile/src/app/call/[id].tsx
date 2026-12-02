@@ -47,7 +47,7 @@ export default function Call() {
         onNavigationStateChange={(s) => { if (/left-meeting|\/left/i.test(s.url)) router.back(); }}
       />
       <View style={{ padding: 12 }}>
-        <Btn kind="red" label="Leave call" onPress={() => router.back()} />
+        <Btn kind="red" label="Leave Call" onPress={() => router.back()} />
       </View>
     </SafeAreaView>
   );

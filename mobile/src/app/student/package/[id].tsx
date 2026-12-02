@@ -12,7 +12,7 @@ import { callMinutes, finishPhase, hoursLabel, hoursSummary, hoursToRespond, joi
 import { fonts, useColors } from "../../../lib/theme";
 import { firstName, fmtDateTime, fmtDay } from "../../../lib/format";
 
-const KIND_LABEL: Record<string, string> = { HOURLY: "Hourly", BUNDLE: "Hour bundle", SPECIALIZED: "Specialized package", PAY_PER_CALL: "Pay-per-call" };
+const KIND_LABEL: Record<string, string> = { HOURLY: "Hourly", BUNDLE: "Hour Bundle", SPECIALIZED: "Specialized Package", PAY_PER_CALL: "Pay-Per-Call" };
 const OUTCOME: Record<string, string> = { HELD: "Held", STUDENT_NO_SHOW: "You didn’t join (hours used)", MENTOR_NO_SHOW: "Your mentor didn’t join (no hours used)", NOBODY_JOINED: "Nobody joined", UNCLEAR: "Being checked by the MentorsMD team", FREE_REBOOK: "Free rebook (no hours used)" };
 
 // One of the student's packages (/api/orders/[id]): the 48-hour decision,
@@ -71,7 +71,7 @@ export default function Package() {
       {takenSlot ? (
         <Card tone="warn">
           <Note style={{ color: c.warnFg }}>Your call is paid for, but the time you picked ({fmtDateTime(o.requestedCallStart)}) was taken while you were paying. Please pick another time.</Note>
-          <Btn sm label="Pick a new time" onPress={() => router.push(bookHref)} />
+          <Btn sm label="Pick a New Time" onPress={() => router.push(bookHref)} />
         </Card>
       ) : null}
 
@@ -91,16 +91,16 @@ export default function Package() {
 
       {phase === "DISPUTED" ? (
         <Card tone="danger">
-          <TT>Dispute open</TT>
+          <TT>Dispute Open</TT>
           <Note>An admin reviews it and decides. Your mentor isn’t paid while it’s open. Reply there if they ask for more details.</Note>
-          <Btn kind="line" label="Open the conversation with the MentorsMD team" onPress={() => router.push(`/student/dispute/${o.id}`)} />
+          <Btn kind="line" label="Open the Conversation with the MentorsMD Team" onPress={() => router.push(`/student/dispute/${o.id}`)} />
         </Card>
       ) : null}
       {phase === "CLOSED" ? <Card><Note>{o.status === "REFUNDED" ? "This package was refunded." : "This package was cancelled."}{o.refundedCreditCents ? ` ${dollars(o.refundedCreditCents)} came back to you as MentorsMD credit.` : ""}</Note></Card> : null}
 
       {phase === "WORKING" ? (
         <Btns2>
-          <Half><Btn kind="dark" label="Book a call" disabled={h.left < 30} onPress={() => router.push(bookHref)} /></Half>
+          <Half><Btn kind="dark" label="Book a Call" disabled={h.left < 30} onPress={() => router.push(bookHref)} /></Half>
           <Half><Btn kind="line" label="Message" disabled={!o.conversationId} onPress={() => router.push(`/student/chat/${o.conversationId}`)} /></Half>
         </Btns2>
       ) : o.conversationId && phase !== "PAYING" ? <Btn kind="line" label={`Message ${mf}`} onPress={() => router.push(`/student/chat/${o.conversationId}`)} /> : null}
@@ -113,15 +113,15 @@ export default function Package() {
         </RowV>
         <Bar pct={h.purchased ? ((h.purchased - h.left) / h.purchased) * 100 : 0} />
         <RowV gap={8}>
-          <Stat3 value={shortHours(h.used)} label="Hours used" />
-          <Stat3 value={String(h.callsHeld)} label="Calls held" />
+          <Stat3 value={shortHours(h.used)} label="Hours Used" />
+          <Stat3 value={String(h.callsHeld)} label="Calls Held" />
           <Stat3 value={shortHours(h.reserved)} label="Booked" />
         </RowV>
         {phase === "WORKING" ? <Small>{h.left >= 30 ? "Calls are 30 or 60 minutes, on your mentor’s calendar. No payment needed." : "No hours left for a call."}</Small> : null}
         {(phase === "WORKING" || phase === "AWAITING_STUDENT") && o.rateCents ? (
           <Card tone={h.left <= LOW_HOURS_MINUTES ? "warn" : "tint"}>
             <Note ink>{h.left <= LOW_HOURS_MINUTES ? `Running low? You have ${shortHours(h.left)} left.` : "Need more time? Add hours at the same rate."}</Note>
-            <Btn sm kind="line" label="Add hours" onPress={addHours} />
+            <Btn sm kind="line" label="Add Hours" onPress={addHours} />
           </Card>
         ) : null}
       </Card>
@@ -131,7 +131,7 @@ export default function Package() {
           <Eyebrow>Calls</Eyebrow>
           {upcoming.map((b) => <CallCard key={b.id} call={asCal(b)} onMove={phase === "WORKING" ? () => openSheet(() => <MoveSheet call={asCal(b)} onChanged={q.reload} />) : undefined} />)}
           {past.length ? (
-            <Collapsible title="Past calls" count={past.length}>
+            <Collapsible title="Past Calls" count={past.length}>
               <View>
                 {past.map((b, i) => (
                   <KV key={b.id} k={`${fmtDateTime(b.startTime)} · ${callMinutes(b)} min`} v={OUTCOME[b.outcome || ""] || "Waiting for the outcome"} kInk line={i < past.length - 1} />
@@ -144,7 +144,7 @@ export default function Package() {
       ) : null}
 
       {(o.hourEntries || []).length ? (
-        <Collapsible title="Hours log" count={(o.hourEntries || []).length}>
+        <Collapsible title="Hours Log" count={(o.hourEntries || []).length}>
           <View>
             {(o.hourEntries || []).map((e) => (
               <View key={e.id} style={{ paddingVertical: 10, gap: 2, opacity: e.voidedAt ? 0.55 : 1, borderBottomWidth: 1, borderColor: c.line }}>
@@ -158,23 +158,23 @@ export default function Package() {
         </Collapsible>
       ) : (
         <Sec>
-          <Eyebrow>Hours log</Eyebrow>
+          <Eyebrow>Hours Log</Eyebrow>
           <Note>Nothing logged yet. Held calls are added automatically; your mentor logs written work here.</Note>
         </Sec>
       )}
 
       {(o.files || []).length ? (
         <Sec>
-          <Eyebrow>Shared files</Eyebrow>
+          <Eyebrow>Shared Files</Eyebrow>
           <View>{(o.files || []).map((f, i) => <KV key={f.id} k={f.attachmentName || "File"} v={fmtDay(f.createdAt)} kInk line={i < (o.files || []).length - 1} />)}</View>
-          <Link label="Open files on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/orders/${o.id}`)} />
+          <Link label="Open Files on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/orders/${o.id}`)} />
         </Sec>
       ) : null}
 
       <Card>
         <KV k="Bought" v={`${hoursLabel(bought)} · ${dollars(o.amount)}`} />
-        {topUps.map((t) => <KV key={t.id} k={`Hours added ${fmtDay(t.paidAt)}`} v={`${hoursLabel(t.minutes)}${t.amountCents != null ? ` · ${dollars(t.amountCents)}` : ""}`} />)}
-        {o.creditAppliedCents > 0 ? <KV k="Credit applied" v={dollars(o.creditAppliedCents)} /> : null}
+        {topUps.map((t) => <KV key={t.id} k={`Hours Added ${fmtDay(t.paidAt)}`} v={`${hoursLabel(t.minutes)}${t.amountCents != null ? ` · ${dollars(t.amountCents)}` : ""}`} />)}
+        {o.creditAppliedCents > 0 ? <KV k="Credit Applied" v={dollars(o.creditAppliedCents)} /> : null}
         <KV k="Started" v={fmtDay(o.paidAt || o.createdAt)} />
         {o.packageDescription ? <><Small style={{ marginTop: 6 }}>What’s included</Small><Note>{o.packageDescription}</Note></> : null}
         <Link label="Receipt" onPress={() => router.push(`/student/receipt/${o.id}`)} />
@@ -183,10 +183,10 @@ export default function Package() {
       {phase === "WORKING" ? (
         <Sec>
           <Small>Something wrong? Message your mentor first. If that doesn’t sort it out:</Small>
-          <Link red label="Report a problem (open a dispute)" onPress={() => router.push(`/student/dispute/${o.id}`)} />
+          <Link red label="Report a Problem (Open a Dispute)" onPress={() => router.push(`/student/dispute/${o.id}`)} />
         </Sec>
       ) : null}
-      <Link label={`Report or block ${mf}`} onPress={() => safety({ userId: o.sellerId, name: mentor?.name || "Mentor", orderId: o.id, conversationId: o.conversationId || undefined }, () => toast("Upcoming calls with them can be cancelled any time"))} />
+      <Link label={`Report or Block ${mf}`} onPress={() => safety({ userId: o.sellerId, name: mentor?.name || "Mentor", orderId: o.id, conversationId: o.conversationId || undefined }, () => toast("Upcoming calls with them can be cancelled any time"))} />
     </Screen>
   );
 }
@@ -206,7 +206,7 @@ function Decision({ order, onChanged }: { order: Pkg; onChanged: () => void }) {
       title: `Approve ${pkgTitle(order)}?`,
       body: `${mf} is paid for the hours, including any unused ones.`,
       confirmLabel: "Approve",
-      cancelLabel: "Not yet",
+      cancelLabel: "Not Yet",
       onConfirm: async () => {
         await api(`/api/orders/${order.id}/finish`, { body: { action: "APPROVE", note: "" } });
         toast("Approved. Thanks for working with MentorsMD.");
@@ -223,11 +223,11 @@ function Decision({ order, onChanged }: { order: Pkg; onChanged: () => void }) {
       <Btn label="Approve" onPress={approve} />
       {extra ? (
         <Btns2>
-          <Half><Btn kind="line" label="One last call" onPress={() => ask("LAST_CALL")} /></Half>
-          <Half><Btn kind="line" label="One last revision" onPress={() => ask("LAST_REVISION")} /></Half>
+          <Half><Btn kind="line" label="One Last Call" onPress={() => ask("LAST_CALL")} /></Half>
+          <Half><Btn kind="line" label="One Last Revision" onPress={() => ask("LAST_REVISION")} /></Half>
         </Btns2>
       ) : null}
-      <Link red label="Something’s wrong? Open a dispute" onPress={() => router.push(`/student/dispute/${order.id}`)} />
+      <Link red label="Something’s Wrong? Open a Dispute" onPress={() => router.push(`/student/dispute/${order.id}`)} />
     </Card>
   );
 }
@@ -257,10 +257,10 @@ function LastRequestSheet({ order, mode, onDone }: { order: Pkg; mode: LastReque
   return (
     <>
       <H>{call ? "One Last Call" : "One Last Revision"}</H>
-      <Field label={call ? "What would you like to cover in the last call?" : "What would you like changed?"} value={note} onChange={setNote} multiline />
+      <Field label={call ? "What Would You Like to Cover in the Last Call?" : "What Would You Like Changed?"} value={note} onChange={setNote} multiline />
       {call ? <Small>Then book the call from this page. It uses the package’s hours; if none are left, add hours first.</Small> : null}
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="dark" label={busy ? "Sending…" : call ? "Request one last call" : "Request one last revision"} disabled={busy || !note.trim()} onPress={send} />
+      <Btn kind="dark" label={busy ? "Sending…" : call ? "Request One Last Call" : "Request One Last Revision"} disabled={busy || !note.trim()} onPress={send} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );
@@ -296,9 +296,9 @@ function ReviewCard({ order, onDone }: { order: Pkg; onDone: () => void }) {
           </Pressable>
         ))}
       </View>
-      <Field label="What was it like working together? (optional)" value={comment} onChange={setComment} multiline />
+      <Field label="What Was It Like Working Together? (Optional)" value={comment} onChange={setComment} multiline />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="dark" label={busy ? "Sending…" : "Submit review"} disabled={!rating || busy} onPress={submit} />
+      <Btn kind="dark" label={busy ? "Sending…" : "Submit Review"} disabled={!rating || busy} onPress={submit} />
     </Card>
   );
 }
@@ -316,14 +316,14 @@ function AddHoursSheet({ order, onPick }: { order: Pkg; onPick: (hours: number) 
       <H>Add Hours</H>
       <Note>At this package’s rate, {dollars(rate)} an hour. The hours are added as soon as the payment goes through.</Note>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        {TOP_UP_HOURS.map((x) => <View key={x} style={{ flex: 1 }}><Btn sm kind={hours === x ? "dark" : "line"} label={`${x} hr${x === 1 ? "" : "s"}`} onPress={() => setHours(x)} style={{ alignSelf: "stretch", paddingHorizontal: 4 }} /></View>)}
+        {TOP_UP_HOURS.map((x) => <View key={x} style={{ flex: 1 }}><Btn sm kind={hours === x ? "dark" : "line"} label={`${x} Hr${x === 1 ? "" : "s"}`} onPress={() => setHours(x)} style={{ alignSelf: "stretch", paddingHorizontal: 4 }} /></View>)}
       </View>
       <Card tone="tint">
         <TT>{hoursLabel(hours * 60)} × {dollars(rate)}/hr = {dollars(price)}</TT>
         {split.creditCents > 0 ? <Note>Credit applied: {dollars(split.creditCents)}. {split.chargeCents === 0 ? "Nothing to pay by card." : `You pay ${dollars(split.chargeCents)} by card.`}</Note> : null}
         <Small>Unused hours aren’t refunded if you finish early; mentors aren’t penalised for working efficiently.</Small>
       </Card>
-      <Btn kind="dark" label={`Add ${hours} hour${hours === 1 ? "" : "s"}`} disabled={!rate} onPress={() => { closeSheet(); setTimeout(() => onPick(hours), 350); }} />
+      <Btn kind="dark" label={`Add ${hours} Hour${hours === 1 ? "" : "s"}`} disabled={!rate} onPress={() => { closeSheet(); setTimeout(() => onPick(hours), 350); }} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );

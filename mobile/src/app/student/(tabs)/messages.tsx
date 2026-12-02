@@ -32,7 +32,7 @@ export default function Messages() {
       {list.loading && !list.data ? <Loading /> : null}
       {list.error && !list.data ? <LoadError error={list.error} onRetry={list.reload} title="Couldn’t load your messages" /> : null}
       {list.data && !rows.length ? (
-        <EmptyState title="No messages yet" action={{ label: "Find a mentor", onPress: () => router.push("/student/find") }}>
+        <EmptyState title="No Messages Yet" action={{ label: "Find a Mentor", onPress: () => router.push("/student/find") }}>
           Messaging is free. Ask a mentor anything before you buy.
         </EmptyState>
       ) : null}

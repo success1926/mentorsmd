@@ -74,23 +74,23 @@ export default function Chat() {
       <>
         {warnings ? (
           <Card tone="warn">
-            <TT>Please read this before sending</TT>
+            <TT>Please Read This Before Sending</TT>
             {warnings.map((w) => <Note key={w.kind} style={{ color: c.warnFg }}>{w.text}</Note>)}
-            <RowV gap={8}><Btn sm kind="line" label="Edit message" onPress={() => setWarnings(null)} /><Btn sm label="Send anyway" disabled={sending} onPress={() => send(true)} /></RowV>
+            <RowV gap={8}><Btn sm kind="line" label="Edit Message" onPress={() => setWarnings(null)} /><Btn sm label="Send Anyway" disabled={sending} onPress={() => send(true)} /></RowV>
           </Card>
         ) : null}
         {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
         {mentor ? (
           <RowV gap={8}>
-            {!hasPackage ? <FChip label="Book free intro call" onPress={() => router.push(`/student/book?m=${encodeURIComponent(mentor.id)}&kind=intro&name=${encodeURIComponent(mentor.name)}`)} /> : null}
-            <FChip label={hasPackage ? "Book a call" : "See packages"} onPress={() => router.push(hasPackage ? `/student/book?m=${encodeURIComponent(mentor.id)}&kind=call&name=${encodeURIComponent(mentor.name)}` : `/profile/${mentor.id}`)} />
+            {!hasPackage ? <FChip label="Book Free Intro Call" onPress={() => router.push(`/student/book?m=${encodeURIComponent(mentor.id)}&kind=intro&name=${encodeURIComponent(mentor.name)}`)} /> : null}
+            <FChip label={hasPackage ? "Book a Call" : "See Packages"} onPress={() => router.push(hasPackage ? `/student/book?m=${encodeURIComponent(mentor.id)}&kind=call&name=${encodeURIComponent(mentor.name)}` : `/profile/${mentor.id}`)} />
           </RowV>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
           <TextInput value={draft} onChangeText={setDraft} placeholder={`Message ${name1 || "your mentor"}`} placeholderTextColor={c.faint} accessibilityLabel="Message" multiline
-            style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
+            style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 9, borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
           <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={sending || !draft.trim()} onPress={() => send(false)}
-            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.primary, alignItems: "center", justifyContent: "center", opacity: sending || !draft.trim() ? 0.5 : 1 }}>
+            style={{ width: 46, height: 46, borderRadius: 9, backgroundColor: c.primary, alignItems: "center", justifyContent: "center", opacity: sending || !draft.trim() ? 0.5 : 1 }}>
             <Feather name="send" size={18} color={c.onPrimary} />
           </Pressable>
         </View>
@@ -105,8 +105,8 @@ export default function Chat() {
         <Hdr title={mentor?.name || "Messages"} sub={mentor?.credential || undefined} />
         {mentor ? (
           <RowV style={{ justifyContent: "space-between" }}>
-            <Link label="View profile" onPress={() => router.push(`/profile/${mentor.id}`)} />
-            <Link label="Report or block" onPress={() => safety({ userId: mentor.id, name: mentor.name, conversationId: id }, () => ctx.reload())} />
+            <Link label="View Profile" onPress={() => router.push(`/profile/${mentor.id}`)} />
+            <Link label="Report or Block" onPress={() => safety({ userId: mentor.id, name: mentor.name, conversationId: id }, () => ctx.reload())} />
           </RowV>
         ) : null}
         {mentor?.awayNote ? <Small>{mentor.awayNote}</Small> : null}

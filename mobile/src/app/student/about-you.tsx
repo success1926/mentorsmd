@@ -7,9 +7,9 @@ import { useColors } from "../../lib/theme";
 // Same lists as the website's lib/studentProfile.ts.
 const NONE = "Not set";
 const YEARS: [string, string][] = [["2026", "2026"], ["2027", "2027"], ["2028_PLUS", "2028 or later"]];
-const STAGES: [string, string][] = [["SCHOOL_LIST", "Building my school list"], ["PERSONAL_STATEMENT", "Personal statement"], ["PRIMARIES", "Primaries"], ["SECONDARIES", "Secondaries"], ["INTERVIEWS", "Interviews"], ["WAITLISTED", "Waitlisted"], ["REAPPLYING", "Reapplying"]];
+const STAGES: [string, string][] = [["SCHOOL_LIST", "Building My School List"], ["PERSONAL_STATEMENT", "Personal Statement"], ["PRIMARIES", "Primaries"], ["SECONDARIES", "Secondaries"], ["INTERVIEWS", "Interviews"], ["WAITLISTED", "Waitlisted"], ["REAPPLYING", "Reapplying"]];
 const DEGREES: [string, string][] = [["MD", "MD"], ["DO", "DO"], ["BOTH", "MD and DO"]];
-const HELP: [string, string][] = [["PERSONAL_STATEMENT", "Personal statement"], ["SECONDARIES", "Secondaries"], ["ACTIVITIES", "Activities & experiences"], ["MMI", "MMI prep"], ["TRADITIONAL_INTERVIEW", "Traditional interview prep"], ["SCHOOL_LIST", "School list & strategy"], ["MCAT", "MCAT tutoring"], ["REAPPLICANT", "Reapplicant review"]];
+const HELP: [string, string][] = [["PERSONAL_STATEMENT", "Personal Statement"], ["SECONDARIES", "Secondaries"], ["ACTIVITIES", "Activities & Experiences"], ["MMI", "MMI Prep"], ["TRADITIONAL_INTERVIEW", "Traditional Interview Prep"], ["SCHOOL_LIST", "School List & Strategy"], ["MCAT", "MCAT Tutoring"], ["REAPPLICANT", "Reapplicant Review"]];
 const label = (list: [string, string][], v: string | null) => list.find((x) => x[0] === v)?.[1] || NONE;
 const value = (list: [string, string][], l: string) => list.find((x) => x[1] === l)?.[0] || null;
 
@@ -49,15 +49,15 @@ export default function AboutYou() {
       {q.error && !q.data ? <LoadError error={q.error} onRetry={q.reload} /> : null}
       {p ? (
         <>
-          <Select label="When are you applying?" options={[NONE, ...YEARS.map((x) => x[1])]} value={label(YEARS, p.applyYear)} onChange={(l) => set({ applyYear: value(YEARS, l) })} />
-          <Select label="Where are you now?" options={[NONE, ...STAGES.map((x) => x[1])]} value={label(STAGES, p.stage)} onChange={(l) => set({ stage: value(STAGES, l) })} />
-          <Select label="MD, DO or both?" options={[NONE, ...DEGREES.map((x) => x[1])]} value={label(DEGREES, p.degree)} onChange={(l) => set({ degree: value(DEGREES, l) })} />
+          <Select label="When Are You Applying?" options={[NONE, ...YEARS.map((x) => x[1])]} value={label(YEARS, p.applyYear)} onChange={(l) => set({ applyYear: value(YEARS, l) })} />
+          <Select label="Where Are You Now?" options={[NONE, ...STAGES.map((x) => x[1])]} value={label(STAGES, p.stage)} onChange={(l) => set({ stage: value(STAGES, l) })} />
+          <Select label="MD, DO or Both?" options={[NONE, ...DEGREES.map((x) => x[1])]} value={label(DEGREES, p.degree)} onChange={(l) => set({ degree: value(DEGREES, l) })} />
           <Field label="College" value={p.school || ""} onChange={(v) => set({ school: v })} />
           <Small>What do you want help with?</Small>
           <Chips>
             {HELP.map(([v, l]) => <FChip key={v} label={l} on={p.helpWith.includes(v)} onPress={() => set({ helpWith: p.helpWith.includes(v) ? p.helpWith.filter((x) => x !== v) : [...p.helpWith, v] })} />)}
           </Chips>
-          <Field label="Anything else mentors should know? (300 characters)" value={p.about || ""} onChange={(v) => set({ about: v.slice(0, 300) })} multiline />
+          <Field label="Anything Else Mentors Should Know? (300 Characters)" value={p.about || ""} onChange={(v) => set({ about: v.slice(0, 300) })} multiline />
           {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
           <Btn kind="dark" label={busy ? "Saving…" : "Save"} disabled={busy} onPress={save} />
         </>

@@ -16,9 +16,9 @@ export default function MentorMore() {
     <Screen>
       <T>More</T>
       <View>
-        <Row tt="Student writing" ss="Comment on essays students shared with you" onPress={() => router.push("/mentor/writing")} />
-        <Row tt="My profile" ss={profileSub} onPress={() => router.push("/mentor/profile")} />
-        <Row tt="Rates & packages" ss="Your hourly rate, hour bundles and packages" onPress={() => router.push("/mentor/rates")} />
+        <Row tt="Student Writing" ss="Comment on essays students shared with you" onPress={() => router.push("/mentor/writing")} />
+        <Row tt="My Profile" ss={profileSub} onPress={() => router.push("/mentor/profile")} />
+        <Row tt="Rates & Packages" ss="Your hourly rate, hour bundles and packages" onPress={() => router.push("/mentor/rates")} />
         <Row tt="Payouts" ss={m && !m.payoutsStarted ? "Connect your bank account to get paid" : "Earnings and monthly payouts"} onPress={() => router.push("/mentor/payouts")} />
         <Row tt="Settings" ss="Pause profile, students under 18, phones signed in" onPress={() => router.push("/mentor/settings")} />
         <Row tt="Offer Guide" ss="How to set up your offers · opens mentorsmd.com" onPress={() => openSite("/dashboard/offer-guide")} />

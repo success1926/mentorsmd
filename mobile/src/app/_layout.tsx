@@ -1,6 +1,6 @@
 import { HankenGrotesk_400Regular, HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_700Bold } from "@expo-google-fonts/hanken-grotesk";
 import { IBMPlexMono_700Bold } from "@expo-google-fonts/ibm-plex-mono";
-import { Newsreader_300Light, Newsreader_400Regular } from "@expo-google-fonts/newsreader";
+import { Newsreader_300Light, Newsreader_400Regular, Newsreader_600SemiBold } from "@expo-google-fonts/newsreader";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -14,7 +14,7 @@ import { useColors } from "../lib/theme";
 export default function RootLayout() {
   const c = useColors();
   const [loaded] = useFonts({
-    Newsreader_300Light, Newsreader_400Regular,
+    Newsreader_300Light, Newsreader_400Regular, Newsreader_600SemiBold,
     HankenGrotesk_400Regular, HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_700Bold,
     IBMPlexMono_700Bold,
   });

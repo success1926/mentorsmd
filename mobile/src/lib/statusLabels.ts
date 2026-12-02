@@ -24,18 +24,18 @@ export type StatusOrderLike = FinishLike & { disputeResolvedAt?: string | Date |
 
 export function orderStatus(o: StatusOrderLike, audience: StatusAudience = "student", now: Date = new Date()): StatusLabel {
   const disputeOpen = !!o.disputed && !o.disputeResolvedAt;
-  if (o.status === "REFUNDED") return { label: "Refunded as credit", tone: "pink" };
+  if (o.status === "REFUNDED") return { label: "Refunded as Credit", tone: "pink" };
   if (o.status === "CANCELLED") return { label: "Cancelled", tone: "neutral" };
-  if (o.status === "PENDING_PAYMENT") return { label: "Awaiting payment", tone: "neutral" };
+  if (o.status === "PENDING_PAYMENT") return { label: "Awaiting Payment", tone: "neutral" };
   if (disputeOpen && (o.status === "IN_ESCROW" || o.status === "COMPLETED")) return { label: "Disputed", tone: "danger" };
-  if (o.status === "RELEASED") return { label: audience === "student" ? "Completed" : "Paid out", tone: "success" };
-  if (o.status === "COMPLETED") return { label: audience === "student" ? "Approved" : "Approved, paid on the 24th", tone: "blue" };
+  if (o.status === "RELEASED") return { label: audience === "student" ? "Completed" : "Paid Out", tone: "success" };
+  if (o.status === "COMPLETED") return { label: audience === "student" ? "Approved" : "Approved, Paid on the 24th", tone: "blue" };
   const phase = finishPhase({ ...o, disputed: disputeOpen });
   if (phase === "AWAITING_STUDENT") {
     if (audience === "student") return { label: `Respond in ${hoursToRespond(o, now) ?? 0} h`, tone: "warning" };
-    return { label: "Waiting on student", tone: "warning" };
+    return { label: "Waiting on Student", tone: "warning" };
   }
-  if (o.lastCallUsedAt || o.lastRevisionUsedAt) return { label: o.lastCallUsedAt ? "Last call requested" : "Last revision requested", tone: "blue" };
+  if (o.lastCallUsedAt || o.lastRevisionUsedAt) return { label: o.lastCallUsedAt ? "Last Call Requested" : "Last Revision Requested", tone: "blue" };
   if (o.status === "IN_ESCROW") return { label: "Active", tone: "brand" };
   return { label: o.status, tone: "neutral" };
 }

@@ -84,10 +84,10 @@ function SafetySheet({ t, onBlocked }: { t: SafetyTarget; onBlocked?: (blocked: 
             <Row key={v} tt={label} chevron={false} last={i === REASONS.length - 1} rr={reason === v ? <Icon name="check" color={c.primary} /> : undefined} onPress={() => setReason(v)} />
           ))}
         </View>
-        <Field label={reason === "OTHER" ? "What happened?" : "Anything to add? (optional)"} value={details} onChange={setDetails} multiline />
-        {!iBlocked ? <Toggle tt={`Also block ${t.name}`} value={block} onChange={setBlock} last /> : null}
+        <Field label={reason === "OTHER" ? "What Happened?" : "Anything to Add? (Optional)"} value={details} onChange={setDetails} multiline />
+        {!iBlocked ? <Toggle tt={`Also Block ${t.name}`} value={block} onChange={setBlock} last /> : null}
         {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-        <Btn kind="red" label={busy ? "Sending…" : "Send report"} disabled={busy} onPress={send} />
+        <Btn kind="red" label={busy ? "Sending…" : "Send Report"} disabled={busy} onPress={send} />
         <Btn kind="line" label="Back" onPress={() => setStep("menu")} />
       </>
     );

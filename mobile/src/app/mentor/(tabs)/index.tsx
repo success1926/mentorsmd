@@ -1,12 +1,11 @@
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
-import { View } from "react-native";
-import { Bar, Btn, Card, Chip, Eyebrow, Grow, Link, LoadError, Loading, Note, Row, RowV, Screen, Sec, SecH, SS, Stat, Stats, StatusBadge, T, TT } from "../../../components/ui";
+import { AttnList, type Attn, Hero, NextCall, Nums, PACK_W, PackTile, SecTop, Swipe, useTick } from "../../../components/paint";
+import { Bar, Btn, Btns2, Card, Chip, Grow, Half, Link, LoadError, Loading, Note, Screen, Sec, SecH, SS, StatusBadge, TT } from "../../../components/ui";
 import { openSite, payoutDayLabel, useReloadOnFocus } from "../../../components/mentorSheets";
 import { dollars, useApi } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { PLATFORM_FEE_PERCENT } from "../../../lib/fee";
-import { useColors } from "../../../lib/theme";
 import { dayWord, firstName, fmtTime, minutesBetween } from "../../../lib/format";
 import { finishPhase, hoursSummary, isLowOnHours, joinState, shortHours } from "../../../lib/orders";
 
@@ -21,11 +20,11 @@ type CalCall = { id: string; startTime: string; endTime: string; orderId: string
 
 const DAY = 24 * 3600_000;
 
-// Mentor home, like the website's dashboard: finish your profile, needs your
-// attention, this week's calls, active packages and earnings.
+// Mentor home, like the website's dashboard: the next call with a countdown,
+// finish your profile, needs your attention, students, earnings and this
+// week's calls.
 export default function MentorHome() {
   const router = useRouter();
-  const c = useColors();
   const { user } = useAuth();
   const nav = useApi<Nav>("/api/me/nav");
   const pay = useApi<Pay>("/api/me/payouts");
@@ -42,55 +41,54 @@ export default function MentorHome() {
   const loading = (nav.loading && !nav.data) || (pk.loading && !pk.data);
   const error = nav.error || pk.error || cal.error;
 
+  useTick();
   const now = Date.now();
   const active = (pk.data?.packages || []).filter((p) => ["WORKING", "AWAITING_STUDENT", "DISPUTED"].includes(finishPhase(p)));
   const week = (cal.data?.upcoming || []).filter((x) => new Date(x.startTime).getTime() < now + 7 * DAY);
 
   // Needs your attention (same rules as the website).
-  type Attn = { key: string; tt: string; ss?: string; go: () => void };
   const attn: Attn[] = [];
-  if (m && !m.payoutsStarted) attn.push({ key: "payouts", tt: "Connect payouts", ss: "Students can't buy from you until your bank account is connected.", go: () => router.push("/mentor/payouts") });
+  if (m && !m.payoutsStarted) attn.push({ key: "payouts", title: "Connect Payouts", sub: "Students can't buy from you until your bank account is connected.", go: () => router.push("/mentor/payouts") });
   for (const cv of convos.data?.conversations || []) {
     const last = cv.messages?.[0];
     if (!last || last.senderId === user?.id || !(cv.sellerUnread > 0 || now - new Date(last.createdAt).getTime() < 7 * DAY)) continue;
     const hours = Math.max(1, Math.round((now - new Date(last.createdAt).getTime()) / 3600_000));
-    attn.push({ key: `m${cv.id}`, tt: `Reply to ${firstName(cv.buyer?.name) || "your student"}`, ss: `Waiting ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, go: () => router.push(`/mentor/chat/${cv.id}`) });
+    attn.push({ key: `m${cv.id}`, title: `Reply to ${firstName(cv.buyer?.name) || "your student"}`, sub: `Waiting ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, go: () => router.push(`/mentor/chat/${cv.id}`) });
   }
   for (const p of active) {
     const who = firstName(p.buyer?.name) || "Student";
     const open = () => router.push(`/mentor/package/${p.id}`);
-    if (p.disputed) attn.push({ key: `pd${p.id}`, tt: `${who} opened a dispute`, ss: p.title, go: open });
-    else if (finishPhase(p) === "WORKING" && p.lastRequestNote && (p.lastCallUsedAt || p.lastRevisionUsedAt)) attn.push({ key: `pl${p.id}`, tt: `${who} asked for ${p.lastCallUsedAt ? "one last call" : "one last revision"}`, ss: p.title, go: open });
-    else if (isLowOnHours(p)) attn.push({ key: `pw${p.id}`, tt: `${who} has ${shortHours(hoursSummary(p).left)} left`, ss: `Suggest a top-up or a final call · ${p.title}`, go: open });
+    if (p.disputed) attn.push({ key: `pd${p.id}`, tone: "bad", title: `${who} opened a dispute`, sub: p.title, go: open });
+    else if (finishPhase(p) === "WORKING" && p.lastRequestNote && (p.lastCallUsedAt || p.lastRevisionUsedAt)) attn.push({ key: `pl${p.id}`, tone: "warn", title: `${who} asked for ${p.lastCallUsedAt ? "one last call" : "one last revision"}`, sub: p.title, go: open });
+    else if (isLowOnHours(p)) attn.push({ key: `pw${p.id}`, tone: "pink", title: `${who} has ${shortHours(hoursSummary(p).left)} left`, sub: `Suggest a top-up or a final call · ${p.title}`, go: open });
   }
 
-  const dot = <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary }} />;
+  // The hero shows the next call of the week, if there is one.
+  const call = week[0];
+  const callHero = call ? (
+    <NextCall name={call.withName || "Student"} start={call.startTime} when={`${call.title} · ${dayWord(call.startTime)} · ${fmtTime(call.startTime)} · ${minutesBetween(call.startTime, call.endTime)} min`}>
+      <Btns2>
+        {joinState(call) === "open" ? <Half><Btn kind="dark" label="Join Call" onPress={() => router.push(`/call/${call.id}`)} /></Half> : null}
+        <Half><Btn kind="line" label="Calendar" onPress={() => router.push("/mentor/calendar")} /></Half>
+      </Btns2>
+    </NextCall>
+  ) : undefined;
   return (
-    <Screen>
-      <View style={{ gap: 4 }}>
-        <Eyebrow>{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</Eyebrow>
-        <T>Hi{first ? `, ${first}` : ""}</T>
-      </View>
+    <Screen hero={<Hero kind="plum" title={`Welcome Back${first ? `, ${first}` : ""}`} sub={new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}>{callHero}</Hero>}>
       {loading ? <Loading /> : error && !nav.data ? <LoadError error={error} onRetry={reloadAll} /> : (
         <>
           {error ? <LoadError error={error} onRetry={reloadAll} /> : null}
-          <Stats>
-            <Stat label="Earned this month (not yet paid)" value={pay.data ? dollars(pay.data.unpaidCents) : "…"} onPress={() => router.push("/mentor/payouts")} />
-            <Stat label="Next payout" value={pay.data ? payoutDayLabel(pay.data.nextPayoutDay) : "…"} onPress={() => router.push("/mentor/payouts")} />
-          </Stats>
-          {pay.data && pay.data.heldCents > 0 ? <SS>+ {dollars(pay.data.heldCents)} held by a dispute</SS> : null}
-
           {m?.safetyHold ? (
             <Card tone="warn"><TT>Your profile is paused while our team reviews your account</TT><Note>Contact us if you have questions.</Note></Card>
           ) : m?.removed ? (
-            <Card tone="warn"><TT>Your profile is removed</TT><Note>Your profile and packages are off the site. You can still finish active orders and get paid for them.</Note><Link label="Settings" onPress={() => router.push("/mentor/settings")} /></Card>
+            <Card tone="warn"><TT>Your Profile Is Removed</TT><Note>Your profile and packages are off the site. You can still finish active orders and get paid for them.</Note><Link label="Settings" onPress={() => router.push("/mentor/settings")} /></Card>
           ) : m?.paused ? (
-            <Card tone="warn"><TT>Your profile is paused</TT><Note>Students won’t see you on Browse and can’t book you. Orders you already have keep going.</Note><Link label="Turn it back on" onPress={() => router.push("/mentor/settings")} /></Card>
+            <Card tone="warn"><TT>Your profile is paused</TT><Note>Students won’t see you on Browse and can’t book you. Orders you already have keep going.</Note><Link label="Turn It Back On" onPress={() => router.push("/mentor/settings")} /></Card>
           ) : null}
 
           {m && !m.progress.complete ? (
             <Card tone="tint" onPress={() => router.push("/mentor/profile")}>
-              <SecH><TT>Finish your profile</TT><TT>{m.progress.done} of {m.progress.total}</TT></SecH>
+              <SecH><TT>Finish Your Profile</TT><TT>{m.progress.done} of {m.progress.total}</TT></SecH>
               <Bar pct={(m.progress.done / Math.max(1, m.progress.total)) * 100} />
               <SS>Still to do: {m.progress.missing.join(" · ")}</SS>
               <Note>Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet.</Note>
@@ -98,14 +96,33 @@ export default function MentorHome() {
           ) : null}
 
           <Sec>
-            <SecH><Eyebrow>Needs your attention</Eyebrow>{attn.length ? <SS>{attn.length} {attn.length === 1 ? "thing" : "things"}</SS> : null}</SecH>
-            {attn.length ? (
-              <View>{attn.map((a, i) => <Row key={a.key} left={dot} tt={a.tt} ss={a.ss} onPress={a.go} last={i === attn.length - 1} />)}</View>
-            ) : <Note>You’re all caught up.</Note>}
+            <SecTop title="Needs Your Attention">{attn.length ? <SS>{attn.length} {attn.length === 1 ? "thing" : "things"}</SS> : null}</SecTop>
+            {attn.length ? <AttnList items={attn} /> : <Note>You’re all caught up.</Note>}
           </Sec>
 
           <Sec>
-            <SecH><Eyebrow>This week’s calls</Eyebrow><Link label="Calendar" onPress={() => router.push("/mentor/calendar")} /></SecH>
+            <SecTop title="Your Students"><Link label={active.length ? `All ${active.length}` : "All Packages"} onPress={() => router.push("/mentor/students")} /></SecTop>
+            {active.length ? (
+              <Swipe width={PACK_W}>
+                {active.slice(0, 6).map((p, i) => {
+                  const h = hoursSummary(p);
+                  return <PackTile key={p.id} i={i} title={p.buyer?.name || "Student"} sub={p.title} used={h.used + h.reserved} total={h.purchased} left={shortHours(h.left)} leftOf={`left of ${shortHours(h.purchased)}`}
+                    note={p.newMessages > 0 ? `${p.newMessages} new message${p.newMessages === 1 ? "" : "s"}` : undefined}
+                    badge={finishPhase(p) === "WORKING" && isLowOnHours(p) ? <Chip label="Running Low" tone="warn" /> : <StatusBadge order={p} audience="mentor" />} onPress={() => router.push(`/mentor/package/${p.id}`)} />;
+                })}
+              </Swipe>
+            ) : <Note>No active packages right now.</Note>}
+          </Sec>
+
+          <Nums title="Your Month" rows={[
+            { label: "Earned this month (not yet paid)", value: pay.data ? dollars(pay.data.unpaidCents) : "…", onPress: () => router.push("/mentor/payouts") },
+            ...(pay.data && pay.data.heldCents > 0 ? [{ label: "Held by a dispute", value: dollars(pay.data.heldCents), onPress: () => router.push("/mentor/payouts") }] : []),
+            { label: "Next payout", value: pay.data ? payoutDayLabel(pay.data.nextPayoutDay) : "…", onPress: () => router.push("/mentor/payouts") },
+            { label: "Active packages", value: String(active.length), onPress: () => router.push("/mentor/students") },
+          ]} />
+
+          <Sec>
+            <SecTop title="This Week’s Calls"><Link label="Calendar" onPress={() => router.push("/mentor/calendar")} /></SecTop>
             {cal.loading && !cal.data ? <Loading /> : week.length ? week.map((x) => {
               const open = joinState(x) === "open";
               return (
@@ -120,25 +137,8 @@ export default function MentorHome() {
             }) : <Note>No calls in the next 7 days.</Note>}
           </Sec>
 
-          <Sec>
-            <SecH><Eyebrow>Active students & packages</Eyebrow><Link label={active.length ? `All ${active.length}` : "All packages"} onPress={() => router.push("/mentor/students")} /></SecH>
-            {active.length ? active.slice(0, 5).map((p) => {
-              const h = hoursSummary(p);
-              return (
-                <Card key={p.id} onPress={() => router.push(`/mentor/package/${p.id}`)}>
-                  <RowV style={{ justifyContent: "space-between" }}>
-                    <Grow><TT>{p.buyer?.name}</TT><SS numberOfLines={1}>{p.title}</SS></Grow>
-                    {finishPhase(p) !== "WORKING" ? <StatusBadge order={p} audience="mentor" /> : isLowOnHours(p) ? <Chip label="Running low" tone="warn" /> : null}
-                  </RowV>
-                  <Bar pct={h.purchased ? ((h.used + h.reserved) / h.purchased) * 100 : 0} />
-                  <SS>{shortHours(h.left)} left of {shortHours(h.purchased)}{p.newMessages > 0 ? ` · ${p.newMessages} new message${p.newMessages === 1 ? "" : "s"}` : ""}</SS>
-                </Card>
-              );
-            }) : <Note>No active packages right now.</Note>}
-          </Sec>
-
           <Card tone="tint" onPress={() => openSite("/dashboard/offer-guide")}>
-            <TT>Not Sure How To Structure Your Offers?</TT>
+            <TT>Not Sure How to Structure Your Offers?</TT>
             <Note>Open the Offer Guide on mentorsmd.com. You earn {100 - PLATFORM_FEE_PERCENT}% of each hour, paid on the 24th of each month.</Note>
           </Card>
         </>

@@ -53,10 +53,10 @@ function OpenDispute({ order, onOpened }: { order: Pkg; onOpened: () => void }) 
     <Screen>
       <Hdr title="Open a Dispute" sub={pkgTitle(order)} />
       <Note>Message your mentor first. If that doesn’t sort it out, a MentorsMD admin reviews it and decides; the package is on hold meanwhile. Refunds on packages come back as MentorsMD credit you can use with any mentor.</Note>
-      <Select label="What went wrong?" options={REASONS} value={reason} onChange={setReason} />
-      <Field label="Describe the problem" value={text} onChange={setText} multiline placeholder="What happened, and what you’d like us to do" />
+      <Select label="What Went Wrong?" options={REASONS} value={reason} onChange={setReason} />
+      <Field label="Describe the Problem" value={text} onChange={setText} multiline placeholder="What happened, and what you’d like us to do" />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="red" label={busy ? "Opening…" : "Open a dispute"} disabled={busy || !text.trim()} onPress={send} />
+      <Btn kind="red" label={busy ? "Opening…" : "Open a Dispute"} disabled={busy || !text.trim()} onPress={send} />
     </Screen>
   );
 }

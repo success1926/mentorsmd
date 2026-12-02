@@ -33,7 +33,7 @@ type Doc = {
 };
 
 // Same wording as the website (lib/writingRules.ts).
-const KINDS: Record<string, string> = { PERSONAL_STATEMENT: "Personal statement", ACTIVITY: "Work and activities entry", SECONDARY: "Secondary essay", INTERVIEW: "Interview practice", NOTES: "Notes", OTHER: "Other writing" };
+const KINDS: Record<string, string> = { PERSONAL_STATEMENT: "Personal Statement", ACTIVITY: "Work and Activities Entry", SECONDARY: "Secondary Essay", INTERVIEW: "Interview Practice", NOTES: "Notes", OTHER: "Other Writing" };
 export const minutesLabel = (m: number) => { const h = Math.floor(m / 60), r = m % 60; return !h ? `${r} min` : `${h} hr${r ? ` ${r} min` : ""}`; };
 function status(s: string, shared: boolean, role: Role): [string, ChipTone] {
   if (s === "FINAL") return ["Final", "ok"];
@@ -56,7 +56,7 @@ export function WritingList({ role }: { role: Role }) {
   const list = role === "mentor" && tab === "asked" && asked.length ? asked : docs;
   return (
     <Screen>
-      <Hdr title={role === "mentor" ? "Student writing" : "Writing Room"} />
+      <Hdr title={role === "mentor" ? "Student Writing" : "Writing Room"} />
       <Note>{role === "mentor" ? "Essays your students shared with you. Tap a paragraph to comment. When you’re done, log your time and send it back." : "Read your essays and your mentors’ comments, and reply. To write or edit, use the website."}</Note>
       {q.loading && !q.data ? <Loading /> : q.error && !q.data ? <LoadError error={q.error} onRetry={q.reload} /> : null}
       {q.data && role === "mentor" && asked.length > 0 && (
@@ -66,7 +66,7 @@ export function WritingList({ role }: { role: Role }) {
         </View>
       )}
       {q.data && !docs.length ? (
-        <EmptyState title={role === "mentor" ? "Nothing shared with you yet" : "No documents yet"}>
+        <EmptyState title={role === "mentor" ? "Nothing Shared with You Yet" : "No Documents Yet"}>
           {role === "mentor" ? "Students with an active package can share their essays with you." : "Start writing on mentorsmd.com. Your documents show up here."}
         </EmptyState>
       ) : null}
@@ -143,7 +143,7 @@ export function WritingDocScreen({ id, role }: { id: string; role: Role }) {
             </Card>
           )}
 
-          <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 14, padding: 18, gap: 14 }}>
+          <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 10, padding: 18, gap: 14 }}>
             {main.paragraphs.length === 0 && <Note>Nothing written yet.</Note>}
             {main.paragraphs.map((p, i) => (
               <Pressable key={i} onPress={() => comment(p)} disabled={!d.canComment} accessibilityRole={d.canComment ? "button" : undefined} accessibilityHint={d.canComment ? "Comment on this paragraph" : undefined}>
@@ -152,9 +152,9 @@ export function WritingDocScreen({ id, role }: { id: string; role: Role }) {
             ))}
           </View>
 
-          {role === "mentor" && d.canComment && <Btn kind="dark" label="Log time and send back" onPress={() => openSheet(() => <SendBackSheet docId={id} left={Object.values(d.hoursLeft)[0] || 0} name={first(d.doc.student.name)} onDone={() => { q.reload(); toast(`Sent back to ${first(d.doc.student.name)}`); }} />)} />}
+          {role === "mentor" && d.canComment && <Btn kind="dark" label="Log Time and Send Back" onPress={() => openSheet(() => <SendBackSheet docId={id} left={Object.values(d.hoursLeft)[0] || 0} name={first(d.doc.student.name)} onDone={() => { q.reload(); toast(`Sent back to ${first(d.doc.student.name)}`); }} />)} />}
 
-          <H>Open comments ({threads.length})</H>
+          <H>Open Comments ({threads.length})</H>
           {threads.length === 0 && <Note>{role === "mentor" && d.canComment ? "Tap a paragraph to add one." : "No open comments."}</Note>}
           {threads.map((t) => <ThreadCard key={t.id} t={t} open={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)} canAct={d.canReply} onDone={q.reload} />)}
           {resolved.length > 0 && <H>Resolved ({resolved.length})</H>}
@@ -229,7 +229,7 @@ function CommentSheet({ paragraph, docId, onDone }: { paragraph: string; docId: 
     <>
       <H>Comment</H>
       <Note>{sentences.length > 1 ? "Tap the sentence (or sentences next to each other) you’re commenting on." : "You’re commenting on this paragraph."}</Note>
-      {sentences.length > 1 && <Btn sm kind={sel.length === sentences.length ? "dark" : "line"} label="Whole paragraph" onPress={() => setSel(sentences.map((_, i) => i))} />}
+      {sentences.length > 1 && <Btn sm kind={sel.length === sentences.length ? "dark" : "line"} label="Whole Paragraph" onPress={() => setSel(sentences.map((_, i) => i))} />}
       <View style={{ gap: 6 }}>
         {sentences.map((s, i) => (
           <Pressable key={i} onPress={() => toggle(i)} accessibilityRole="button" accessibilityState={{ selected: sel.includes(i) }}
@@ -238,7 +238,7 @@ function CommentSheet({ paragraph, docId, onDone }: { paragraph: string; docId: 
           </Pressable>
         ))}
       </View>
-      <Field label="Your comment" value={body} onChange={setBody} multiline />
+      <Field label="Your Comment" value={body} onChange={setBody} multiline />
       {err ? <Small style={{ color: c.danger }}>{err}</Small> : null}
       <Btn kind="dark" label={busy ? "Saving…" : "Comment"} disabled={busy || !quote || !body.trim()} onPress={send} />
     </>
@@ -256,12 +256,12 @@ function SendBackSheet({ docId, left, name, onDone }: { docId: string; left: num
   const minutes = pick === "1 hr" ? 60 : pick === "30 min" ? 30 : 0;
   return (
     <>
-      <H>Log time and send back</H>
+      <H>Log Time and Send Back</H>
       <Note>The time comes out of {name}’s hours with you ({minutesLabel(left)} left) and shows in the package’s hours log. {name} gets an email that you’re done.</Note>
-      <Select label="Time spent" options={opts} value={pick} onChange={setPick} />
-      <Field label={`Note to ${name} (optional)`} value={note} onChange={setNote} multiline />
+      <Select label="Time Spent" options={opts} value={pick} onChange={setPick} />
+      <Field label={`Note to ${name} (Optional)`} value={note} onChange={setNote} multiline />
       {err ? <Small style={{ color: c.danger }}>{err}</Small> : null}
-      <Btn kind="dark" label={busy ? "Sending…" : "Send back"} disabled={busy} onPress={async () => {
+      <Btn kind="dark" label={busy ? "Sending…" : "Send Back"} disabled={busy} onPress={async () => {
         setBusy(true);
         setErr(null);
         try { await api(`/api/writing/${docId}/send-back`, { body: { minutes, note } }); closeSheet(); onDone(); } catch (e) { setErr(errorText(e)); setBusy(false); }

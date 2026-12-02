@@ -72,13 +72,13 @@ export default function Rates() {
       {q.loading && !d ? <Loading /> : !d ? <LoadError error={q.error || "Couldn’t load your offers"} onRetry={q.reload} /> : (
         <>
           <Card>
-            <Field label="Your hourly rate (USD)" value={shown} onChange={setRate} numeric placeholder="e.g. 100" />
+            <Field label="Your Hourly Rate (USD)" value={shown} onChange={setRate} numeric placeholder="e.g. 100" />
             <Small>
               {RATE_RULE}. Students pay MentorsMD for hours at your rate.
               {current ? <> You receive <Text style={{ fontFamily: fonts.bodyBold }}>{dollars(mentorShare(current))}</Text> an hour after the {PLATFORM_FEE_PERCENT}% MentorsMD fee.</> : null}
             </Small>
             <ErrText>{error}</ErrText>
-            <Btn kind="line" sm label={busy ? "Saving…" : "Save rate"} disabled={busy} onPress={saveRate} />
+            <Btn kind="line" sm label={busy ? "Saving…" : "Save Rate"} disabled={busy} onPress={saveRate} />
           </Card>
 
           {d.hourly ? (
@@ -89,8 +89,8 @@ export default function Rates() {
 
           <Sec>
             <SecH>
-              <Eyebrow>Hour bundles</Eyebrow>
-              {current ? <Link label="Add a bundle" onPress={() => openSheet(() => <AddBundleSheet rate={current} taken={d.bundles.map((b) => (b.minutes || 0) / 60)} onSaved={q.reload} />)} /> : null}
+              <Eyebrow>Hour Bundles</Eyebrow>
+              {current ? <Link label="Add a Bundle" onPress={() => openSheet(() => <AddBundleSheet rate={current} taken={d.bundles.map((b) => (b.minutes || 0) / 60)} onSaved={q.reload} />)} /> : null}
             </SecH>
             {!current ? <Note>Set your hourly rate first.</Note> : d.bundles.length ? (
               <View>
@@ -103,7 +103,7 @@ export default function Rates() {
           </Sec>
 
           <Sec>
-            <SecH><Eyebrow>Specialized packages</Eyebrow><Link label="Add on mentorsmd.com" onPress={() => openSite("/dashboard/packages")} /></SecH>
+            <SecH><Eyebrow>Specialized Packages</Eyebrow><Link label="Add on mentorsmd.com" onPress={() => openSite("/dashboard/packages")} /></SecH>
             {d.packages.length ? d.packages.map((g) => (
               <Card key={g.id} onPress={() => openSite("/dashboard/packages")}>
                 <RowV style={{ justifyContent: "space-between" }}><TT style={{ flex: 1 }}>{g.title}</TT><Price>{dollars(g.price)}</Price></RowV>
@@ -115,7 +115,7 @@ export default function Rates() {
           </Sec>
 
           <Card tone="tint" onPress={() => openSite("/dashboard/offer-guide")}>
-            <TT>Not Sure How To Structure Your Offers?</TT>
+            <TT>Not Sure How to Structure Your Offers?</TT>
             <Note>Open the Offer Guide on mentorsmd.com</Note>
           </Card>
         </>
@@ -150,14 +150,14 @@ function AddBundleSheet({ rate, taken, onSaved }: { rate: number; taken: number[
       <H>New Hour Bundle</H>
       <Small>Hours in the bundle</Small>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {BUNDLE_HOURS.map((h) => <FChip key={h} label={`${h} hours`} on={h === hours} onPress={() => (taken.includes(h) ? setError("You already have a bundle with that many hours.") : (setHours(h), setError(null)))} />)}
+        {BUNDLE_HOURS.map((h) => <FChip key={h} label={`${h} Hours`} on={h === hours} onPress={() => (taken.includes(h) ? setError("You already have a bundle with that many hours.") : (setHours(h), setError(null)))} />)}
       </View>
       <Card tone="tint"><Note ink>Price: {hoursLabel(hours * 60)} × {dollars(rate)}/hr = {dollars(priceFor(hours * 60, rate))}. You receive {dollars(mentorShare(priceFor(hours * 60, rate)))}.</Note></Card>
       <Small>A bundle uses your hourly rate. To give it its own rate, add it on mentorsmd.com.</Small>
-      <Toggle tt="I confirm this package follows the mentor agreement" ss="I give feedback (I never write the student’s essays or applications), and payments and calls stay on MentorsMD." value={agreed} onChange={setAgreed} last />
-      <Link label="Read the mentor agreement" onPress={() => openSite("/mentor-agreement")} />
+      <Toggle tt="I Confirm This Package Follows the Mentor Agreement" ss="I give feedback (I never write the student’s essays or applications), and payments and calls stay on MentorsMD." value={agreed} onChange={setAgreed} last />
+      <Link label="Read the Mentor Agreement" onPress={() => openSite("/mentor-agreement")} />
       <ErrText>{error}</ErrText>
-      <Btn kind="dark" label={busy ? "Saving…" : "Add bundle"} disabled={busy} onPress={save} />
+      <Btn kind="dark" label={busy ? "Saving…" : "Add Bundle"} disabled={busy} onPress={save} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );

@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Btn, Field, Hdr, Link, Note, Screen, Small, T, Toggle } from "../components/ui";
 import { errorText } from "../lib/api";
-import { areaFor, useAuth } from "../lib/auth";
+import { useAuth } from "../lib/auth";
 import { useOverlay } from "../lib/overlay";
 import { useColors } from "../lib/theme";
 
@@ -39,9 +39,9 @@ export default function TwoStep() {
     setError(null);
     setBusy(true);
     try {
-      const user = await verify(p.challenge, method, code, trust);
-      const area = areaFor(user.role);
-      router.replace(area || "/");
+      await verify(p.challenge, method, code, trust);
+      // The first screen opens their own area.
+      router.dismissTo("/");
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -55,10 +55,10 @@ export default function TwoStep() {
       <T>{method === "TOTP" ? "Open Your Authenticator App" : "Check Your Email"}</T>
       <Note>{method === "TOTP" ? "Enter the 6-digit code it shows for MentorsMD." : `We sent a 6-digit code to ${p.email || "your email"}. It works for 10 minutes.`}</Note>
       <Field label="Code" value={code} onChange={setCode} numeric big />
-      <Toggle tt="Trust this phone" ss="Skip the code on this device for 30 days." value={trust} onChange={setTrust} last />
+      <Toggle tt="Trust This Phone" ss="Skip the code on this device for 30 days." value={trust} onChange={setTrust} last />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="dark" label={busy ? "Checking…" : "Verify and sign in"} disabled={busy || code.replace(/\s/g, "").length < 6} onPress={go} />
-      {method === "EMAIL" ? <Link label="Send a new code" onPress={() => send()} /> : <Link label="Email me a code instead" onPress={() => setMethod("EMAIL")} />}
+      <Btn kind="dark" label={busy ? "Checking…" : "Verify and Sign In"} disabled={busy || code.replace(/\s/g, "").length < 6} onPress={go} />
+      {method === "EMAIL" ? <Link label="Send a New Code" onPress={() => send()} /> : <Link label="Email Me a Code Instead" onPress={() => setMethod("EMAIL")} />}
     </Screen>
   );
 }

@@ -12,7 +12,7 @@ type Profile = {
   profileStatus: string; progress?: { sections: Section[]; done: number; total: number; complete: boolean };
 };
 
-const STAGE: Record<string, string> = { UNDERGRAD: "Undergrad student", GAP_YEAR: "Gap year", MS1: "MS1", MS2: "MS2", MS3: "MS3", MS4: "MS4", RESIDENT: "Resident" };
+const STAGE: Record<string, string> = { UNDERGRAD: "Undergrad Student", GAP_YEAR: "Gap Year", MS1: "MS1", MS2: "MS2", MS3: "MS3", MS4: "MS4", RESIDENT: "Resident" };
 
 // The mentor's own profile: a short summary and the website's "Finish your
 // profile" checklist (/api/profile). The full 10-step editor (photo, bio,
@@ -42,7 +42,7 @@ export default function MyProfile() {
 
           {prog ? (
             <Sec>
-              <Eyebrow>{prog.complete ? "Your profile is complete" : "Finish your profile"}</Eyebrow>
+              <Eyebrow>{prog.complete ? "Your Profile Is Complete" : "Finish Your Profile"}</Eyebrow>
               <Bar pct={(prog.done / Math.max(1, prog.total)) * 100} />
               {!prog.complete ? <Note>Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet.</Note> : null}
               <View>
@@ -55,7 +55,7 @@ export default function MyProfile() {
           ) : null}
 
           <Btn kind="dark" label="Edit on mentorsmd.com" onPress={() => openSite("/dashboard/profile")} />
-          <Btn kind="line" label="See my profile as students see it" onPress={() => router.push(`/profile/${p.id}`)} />
+          <Btn kind="line" label="See My Profile as Students See It" onPress={() => router.push(`/profile/${p.id}`)} />
           <Small>Changes you make on mentorsmd.com show here when you come back.</Small>
         </>
       )}

@@ -84,7 +84,7 @@ export default function MentorCalendar() {
       {(cal.loading && !cal.data) || (prof.loading && !prof.data) ? <Loading /> : (
         <>
           <Sec>
-            <Eyebrow>Upcoming calls</Eyebrow>
+            <Eyebrow>Upcoming Calls</Eyebrow>
             {cal.error ? <LoadError error={cal.error} onRetry={cal.reload} /> : upcoming.length ? (
               <View>
                 {upcoming.map((x, i) => {
@@ -101,7 +101,7 @@ export default function MentorCalendar() {
           </Sec>
 
           <Sec>
-            <SecH><Eyebrow>Call hours</Eyebrow><Link label="Edit on mentorsmd.com" onPress={() => openSite("/dashboard/availability#call-hours")} /></SecH>
+            <SecH><Eyebrow>Call Hours</Eyebrow><Link label="Edit on mentorsmd.com" onPress={() => openSite("/dashboard/availability#call-hours")} /></SecH>
             {prof.error ? <LoadError error={prof.error} onRetry={prof.reload} /> : p ? (
               <>
                 {!p.hasAvailability ? <Note>No call hours yet. Set your call hours so students can book the calls in your packages.</Note> : (
@@ -119,13 +119,13 @@ export default function MentorCalendar() {
 
           {p ? (
             <Sec>
-              <Eyebrow>How far ahead students can book</Eyebrow>
+              <Eyebrow>How Far Ahead Students Can Book</Eyebrow>
               <Seg options={BOOKING_WINDOW_OPTIONS.map((n) => [n, n === 7 ? "1 wk" : n === 14 ? "2 wks" : `${n} d`] as [number, string])} value={windowDays} onChange={setWindow} />
             </Sec>
           ) : null}
 
           <Sec>
-            <SecH><Eyebrow>Busy dates</Eyebrow><Link label="Add busy dates" onPress={() => openSheet(() => <AddBusySheet onAdded={(d) => busy.setData(d)} />)} /></SecH>
+            <SecH><Eyebrow>Busy Dates</Eyebrow><Link label="Add Busy Dates" onPress={() => openSheet(() => <AddBusySheet onAdded={(d) => busy.setData(d)} />)} /></SecH>
             {busy.error ? <LoadError error={busy.error} onRetry={busy.reload} /> : busy.loading && !busy.data ? <Loading /> : busyList.length ? (
               <View>
                 {busyList.map((b, i) => (
@@ -137,11 +137,11 @@ export default function MentorCalendar() {
 
           {p ? (
             <Sec>
-              <Eyebrow>Your calendar</Eyebrow>
+              <Eyebrow>Your Calendar</Eyebrow>
               <View>
                 <Row tt="Google Calendar" ss={p.googleCal ? `Connected${p.googleCal.email ? ` · ${p.googleCal.email}` : ""}. Busy times there block bookings here.` : "Not connected. Busy times in Google can block bookings here."}
                   onPress={() => openSite("/dashboard/availability#calendar")} />
-                <Row tt="Other calendar link" ss={p.externalCal ? `Connected · ${p.externalCal.host}` : "Not connected"} onPress={() => openSite("/dashboard/availability#calendar")} last />
+                <Row tt="Other Calendar Link" ss={p.externalCal ? `Connected · ${p.externalCal.host}` : "Not connected"} onPress={() => openSite("/dashboard/availability#calendar")} last />
               </View>
               <Small>Connecting a calendar opens mentorsmd.com.</Small>
             </Sec>
@@ -180,9 +180,9 @@ function AddBusySheet({ onAdded }: { onAdded: (d: { busyDates: Busy[] }) => void
       <Note>Exams, rotations, travel. Students can’t book calls with you on these days.</Note>
       <DayGrid start={start} end={end} range minDay={dayString(new Date())} onChange={(s, e) => { setStart(s); setEnd(e); }} />
       <SS>{start ? `${fmtDayString(start)}${end && end !== start ? ` to ${fmtDayString(end)}` : " (tap another day for a range)"}` : "Tap the first day, then the last day."}</SS>
-      <Field label="Note (only you see it, optional)" value={note} onChange={setNote} placeholder="Step 1 exam" />
+      <Field label="Note (Only You See It, Optional)" value={note} onChange={setNote} placeholder="Step 1 exam" />
       <ErrText>{error}</ErrText>
-      <Btn kind="dark" label={busy ? "Saving…" : "Save busy dates"} disabled={busy || !start} onPress={save} />
+      <Btn kind="dark" label={busy ? "Saving…" : "Save Busy Dates"} disabled={busy || !start} onPress={save} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );

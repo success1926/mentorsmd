@@ -9,10 +9,14 @@ import { api, ApiError, clearTokens, platform, saveTokens, saveTrustToken, saved
 export type Challenge = { challenge: string; method: "TOTP" | "EMAIL"; email: string };
 type SignInResult = { status: "signed-in"; user: AppUser } | ({ status: "needs-code" } & Challenge);
 
+export type SignUpForm = { name: string; email: string; password: string; dateOfBirth: string; agreed: boolean; timeZone?: string; parentName?: string; parentEmail?: string; parentPhone?: string };
+
 type Ctx = {
   user: AppUser | null;
   ready: boolean;
   signIn: (email: string, password: string) => Promise<SignInResult>;
+  // Creates a student account on the website; doesn't sign in.
+  signUp: (form: SignUpForm) => Promise<void>;
   sendCode: (challenge: string, auto?: boolean) => Promise<void>;
   verify: (challenge: string, method: "TOTP" | "EMAIL", code: string, trust: boolean) => Promise<AppUser>;
   signOut: () => Promise<void>;
@@ -27,6 +31,19 @@ const TEAM_ONLY = "Team accounts use the MentorsMD website. Students and mentors
 const endUnusedSession = (refreshToken: string) => api("/api/app/auth/logout", { auth: false, body: { refreshToken } }).catch(() => {});
 
 const deviceName = () => [Device.deviceName || Device.modelName || "Phone", "MentorsMD app"].join(" · ").slice(0, 80);
+
+// Runs something that proves this phone to the website. If the website
+// doesn't know this phone's key (database reset, or the key was removed):
+// make a new one and try once more.
+async function withAttest<T>(send: () => Promise<T>): Promise<T> {
+  try {
+    return await send();
+  } catch (e) {
+    if (!(e instanceof ApiError && e.data?.code === "ATTEST_UNKNOWN_KEY")) throw e;
+    await forgetAttestKey();
+    return send();
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
@@ -48,18 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (email: string, password: string): Promise<SignInResult> => {
-    const send = async () =>
-      api("/api/app/auth/login", { auth: false, body: { email: email.trim(), password, platform, deviceName: deviceName(), trustToken: (await trustToken()) || undefined, attest: await attestForLogin(email) } });
-    let r: any;
-    try {
-      r = await send();
-    } catch (e) {
-      // The website doesn't know this phone's key (database reset, or the
-      // key was removed): make a new one and try once more.
-      if (!(e instanceof ApiError && e.data?.code === "ATTEST_UNKNOWN_KEY")) throw e;
-      await forgetAttestKey();
-      r = await send();
-    }
+    const r: any = await withAttest(async () =>
+      api("/api/app/auth/login", { auth: false, body: { email: email.trim(), password, platform, deviceName: deviceName(), trustToken: (await trustToken()) || undefined, attest: await attestForLogin(email) } }));
     if (r.status === "needs-code") return { status: "needs-code", challenge: r.challenge, method: r.method, email: r.email };
     // No area in the app: don't keep the session (the screen says why).
     if (!areaFor(r.user.role)) {
@@ -69,6 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveTokens(r);
     setUser(r.user);
     return { status: "signed-in", user: r.user };
+  }, []);
+
+  const signUp = useCallback(async (form: SignUpForm) => {
+    await withAttest(async () => api("/api/app/auth/signup", { auth: false, body: { ...form, platform, attest: await attestForLogin(form.email) } }));
   }, []);
 
   // auto: the first code, sent when the screen opens; the website skips it
@@ -102,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, ready, signIn, sendCode, verify, signOut, forget }), [user, ready, signIn, sendCode, verify, signOut, forget]);
+  const value = useMemo(() => ({ user, ready, signIn, signUp, sendCode, verify, signOut, forget }), [user, ready, signIn, signUp, sendCode, verify, signOut, forget]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 

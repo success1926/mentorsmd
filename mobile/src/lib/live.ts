@@ -30,6 +30,7 @@ export type Mentor = {
   // School name -> logo address, from the website (live mentors only).
   logos?: Record<string, string>;
   bio: string;
+  summary?: string; // one or two sentences from the bio (lists only)
   bundles: [number, number][]; // [hours, price]
   pkgs: [string, string, number][]; // [title, what's in it, price]
   highlights?: string[];
@@ -66,16 +67,16 @@ const RANKS: Record<string, string> = {
   RESIDENT: "Resident Physician",
 };
 const BEST: Record<string, string> = {
-  TRADITIONAL_MD: "Traditional MD", DO: "DO", MD_PHD: "MD-PhD", NONTRADITIONAL: "Nontraditional / career changers", REAPPLICANT: "Reapplicants",
-  LOW_GPA: "Low GPA / upward trend", INTERNATIONAL: "International", BS_MD: "BS/MD", RESIDENCY: "Residency / ERAS",
+  TRADITIONAL_MD: "Traditional MD", DO: "DO", MD_PHD: "MD-PhD", NONTRADITIONAL: "Nontraditional / Career Changers", REAPPLICANT: "Reapplicants",
+  LOW_GPA: "Low GPA / Upward Trend", INTERNATIONAL: "International", BS_MD: "BS/MD", RESIDENCY: "Residency / ERAS",
 };
-const ROLE: Record<string, string> = { COMMITTEE: "Admissions committee", INTERVIEWER: "Interviewer", SCREENER: "Application screener" };
+const ROLE: Record<string, string> = { COMMITTEE: "Admissions Committee", INTERVIEWER: "Interviewer", SCREENER: "Application Screener" };
 const LEVEL: Record<string, string> = { NATIVE: "Native", FLUENT: "Fluent", CONVERSATIONAL: "Conversational" };
 
 const dollars = (cents: number | null | undefined) => Math.round((cents || 0) / 100);
 
 type Card = {
-  id: string; name: string; credential: string | null; medicalSchool: string | null; bio: string | null; photoUrl: string | null;
+  id: string; name: string; credential: string | null; medicalSchool: string | null; bio: string | null; summary?: string | null; photoUrl: string | null;
   mentorStage: string | null; bestFor: string[]; specialties: string[]; clientSchools: string[]; avgRating: number | null; reviewCount: number;
   hourlyRateCents: number | null; fromRateCents: number | null;
   // Since the Browse redesign (Nov 2026): what guided match and compare need.
@@ -92,7 +93,7 @@ function fromCard(c: Card, logos: Record<string, string>): Mentor {
     rate: dollars(c.fromRateCents ?? c.hourlyRateCents),
     rating: c.avgRating, reviews: c.reviewCount,
     specialties: c.specialties || [], best: (c.bestFor || []).map((b) => BEST[b] || b), bg: [], roles: [],
-    langs: (c.languages || []).join(", "), fun: "", reply: "", clients: c.clientSchools || [], bio: c.bio || "", bundles: [], pkgs: [],
+    langs: (c.languages || []).join(", "), fun: "", reply: "", clients: c.clientSchools || [], bio: c.bio || "", summary: c.summary || undefined, bundles: [], pkgs: [],
     knownFor: c.knownFor ? [c.knownFor] : [], credential: c.credential || undefined,
     match: {
       best: c.bestFor || [], stages: c.strongestStages || [], packageServices: c.packageServices || [], prices: c.offerPrices || [],
