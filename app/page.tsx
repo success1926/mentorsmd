@@ -18,6 +18,7 @@ import { getSiteContent } from "@/lib/siteContentStore";
 import { focusPosition, stripFocus } from "@/lib/imageFocus";
 import { PageSections } from "@/components/website/PageSections";
 import { SchoolMarquee } from "@/components/SchoolMarquee";
+import { SchoolColumns } from "@/components/SchoolColumns";
 import { FirstVisitIntro } from "@/components/FirstVisitIntro";
 import { MOMENTS } from "@/lib/moments";
 import { credentialLine, mentorRank, mentorStageTag, money } from "@/lib/options";
@@ -194,7 +195,7 @@ export default async function HomePage() {
     ),
 
     // Where students got in (Admin -> Website -> Site settings); hidden while empty.
-    accepted: settings.acceptedSchools.length > 0 && <SchoolMarquee label={settings.acceptedTitle} schools={settings.acceptedSchools} />,
+    acceptedList: settings.acceptedSchools.length > 0 && <SchoolColumns label={settings.acceptedTitle} schools={settings.acceptedSchools} />,
 
     testimonials: wall.length >= REVIEW_WALL_MIN && (
         <section id="reviews" className="wall anchor-target">
