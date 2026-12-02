@@ -659,3 +659,14 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 }
 
 @media print { .site-footer { display: none; } }
+
+/* Mentor invite (/become-a-mentor/join): the steps ahead, and grouped fields. */
+.auth-steps { list-style: none; margin: 4px 0 8px; padding: 0; counter-reset: s; max-width: 520px; }
+.auth-steps li { counter-increment: s; position: relative; padding: 14px 0 14px 46px; border-top: 1px solid rgba(255, 255, 255, 0.28); display: flex; flex-direction: column; gap: 2px; }
+.auth-steps li::before { content: counter(s); position: absolute; left: 0; top: 11px; font: 300 28px/1 var(--font-display); color: var(--tint-3); }
+.auth-steps b { font-weight: 600; font-size: 17px; }
+.auth-steps span { font-size: 15px; color: rgba(255, 255, 255, 0.84); }
+.auth-steps li[aria-current="step"]::before { color: #fff; }
+.join-group { font-size: 26px; border-top: 1px solid #d9d3e6; padding-top: 20px; margin: 10px 0 14px; }
+.join-form > .join-group:first-child { margin-top: 4px; }
+.auth-art:has(.auth-steps) { position: sticky; top: 84px; align-self: start; min-height: calc(100vh - 100px); }

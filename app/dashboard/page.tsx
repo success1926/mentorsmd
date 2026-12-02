@@ -113,18 +113,27 @@ function MentorDashboard() {
 
       {progress && !progress.complete && (
         <div className="stack" style={{ gap: 12 }}>
-          <section className="finish-banner" aria-label="Finish your profile">
-            <div className="grow stack-sm" style={{ minWidth: 240 }}>
-              <div className="row" style={{ gap: 12, alignItems: "baseline" }}>
-                <b className="block-title">Finish Your Profile</b>
-                <b style={{ color: "var(--primary-deep)" }}>{progress.done} of {progress.total}</b>
-              </div>
+          <section className="setup" aria-label="Finish your profile">
+            <div className="setup-panel">
+              <p className="setup-title">Get Set Up</p>
+              <p className="setup-count"><b>{progress.done}</b> of {progress.total} steps done</p>
               <div className="progress-track" role="progressbar" aria-label="Profile steps done" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
                 <div style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
               </div>
-              <span className="text-secondary small">Still to do: {missing.map((s) => s.label).join(" · ")}</span>
+              <p className="setup-next">Next: {missing[0]?.label || "Finish Your Profile"}</p>
+              <Link href={missing[0]?.href || "/dashboard/profile"} className="btn">Continue</Link>
             </div>
-            <Link href={missing[0]?.href || "/dashboard/profile"} className="btn btn-primary">Continue</Link>
+            <ol className="setup-list">
+              {progress.sections.map((s) => (
+                <li key={s.key || s.label} className={s.done ? "is-done" : s === missing[0] ? "is-next" : ""}>
+                  <Link href={s.href || "/dashboard/profile"}>
+                    <span className="setup-mark" aria-hidden="true">{s.done ? "✓" : ""}</span>
+                    <span className="grow">{s.label}</span>
+                    <span className="setup-state">{s.done ? "Done" : "To Do"}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
           </section>
           {profile?.listed ? (
             <div className="hidden-note">

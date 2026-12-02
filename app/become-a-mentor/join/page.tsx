@@ -142,14 +142,24 @@ function OnboardCoachForm() {
   }
 
   return (
-    <AuthShell title="Welcome to MentorsMD" body="Our senior team vetted you before sending this invite. Set up your profile, then add a photo, your packages and payouts.">
+    <AuthShell
+      title="Welcome to MentorsMD"
+      body="Our senior team vetted you before sending this invite. Here's what's ahead."
+      steps={[
+        { title: "Create Your Account", text: "Your name, school and password. You're here." },
+        { title: "Finish Your Profile", text: "Photo, bio and what you help with. Each step saves on its own." },
+        { title: "Set Your Rate and Packages", text: "One hourly rate, hour packs and a bigger package." },
+        { title: "Add Your Call Hours and Payouts", text: "When students can book you, and where you're paid." },
+      ]}
+    >
       <div className="stack" style={{ gap: 14 }}>
         <MentorWelcome />
         <div className="stack-sm">
           <h1 className="page-title">Set Up Your Mentor Profile</h1>
           <span className="badge badge-brand" style={{ alignSelf: "flex-start" }}>Invite for {email}</span>
         </div>
-        <form onSubmit={handleSubmit} className="stack" style={{ gap: 0 }}>
+        <form onSubmit={handleSubmit} className="stack join-form" style={{ gap: 0 }}>
+          <h2 className="join-group">About You</h2>
           <label className="field"><span className="field-label">Full Name</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="field"><span className="field-label">Credential</span>
@@ -163,8 +173,9 @@ function OnboardCoachForm() {
           ) : (
             <MedicalSchoolPicker value={medicalSchool} onChange={setMedicalSchool} required help="Filled in from your application when we have it. Start typing to pick from the list; not listed? Type its full name." />
           )}
-          <label className="field"><span className="field-label">Short bio (optional)</span>
+          <label className="field"><span className="field-label">Short Bio (Optional)</span>
             <textarea className="input" maxLength={3000} placeholder="Where you are on your path, what you help with, and what you went through to get in." value={bio} onChange={(e) => setBio(e.target.value)} /></label>
+          <h2 className="join-group">Your Account</h2>
           <label className="field"><span className="field-label">Set a Password</span>
             <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             <span className="field-help">At least 8 characters.</span></label>

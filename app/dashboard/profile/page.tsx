@@ -95,14 +95,43 @@ export default function MyProfilePage() {
         actions={<PreviewProfileButton mentorId={profile.id} />}
       />
 
-      <div className="stack-sm" style={{ maxWidth: 640 }}>
+      <div className="setup-band">
         <div className="between">
-          <b>{progress.done} of {progress.total} steps done</b>
-          <span className="text-secondary">{pct}%</span>
+          <b className="setup-band-n">{progress.done} of {progress.total} steps done</b>
+          <span>{pct}%</span>
         </div>
-        <div className="progress-track" role="progressbar" aria-label="Profile steps done" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} style={{ background: "var(--surface-2)" }}>
+        <div className="progress-track" role="progressbar" aria-label="Profile steps done" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
           <div style={{ width: `${pct}%` }} />
         </div>
+        <nav className="setup-rail" aria-label="Profile steps">
+          {STEP_IDS.map((id, i) => {
+            const s = statusOf(KEY_OF[id]);
+            if (!s) return null;
+            return (
+              <a
+                key={id}
+                href={`#${id}`}
+                className={s.done ? "is-done" : ""}
+                aria-current={openId === id ? "step" : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (id !== "rate") setOpenId(id);
+                  window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+                }}
+              >
+                <span aria-hidden="true">{s.done ? "✓" : id === "rate" ? 10 : i + 1}</span>
+                {s.label}
+              </a>
+            );
+          })}
+          {/* Steps done on another page (hours and packages). */}
+          {progress.sections.filter((x) => !Object.values(KEY_OF).includes(x.key)).map((x) => (
+            <Link key={x.key} href={x.href || "/dashboard/packages"} className={x.done ? "is-done" : ""}>
+              <span aria-hidden="true">{x.done ? "✓" : 11}</span>
+              {x.label}
+            </Link>
+          ))}
+        </nav>
       </div>
 
       <div className="profile-steps-grid">

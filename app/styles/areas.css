@@ -350,3 +350,35 @@ body:has(.area-shell) { background: #FAF9FD; }
   .area-main .thread-side.show { display: flex; grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--line); }
 }
 @media (max-width: 900px) { .area-main .inbox, .area-main .inbox-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Mentor onboarding: "Get Set Up" on Home and the step rail on My Profile. */
+.setup { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(20px, 4vw, 56px); align-items: start; }
+.setup-panel { border-radius: 10px; padding: clamp(22px, 3vw, 40px); color: #fff; background: #4A1F52 url(/images/home/paint-rose.webp) center / cover; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.setup-panel p { margin: 0; }
+.setup-title { font: 300 clamp(32px, 3.2vw, 46px)/1.05 var(--font-display); letter-spacing: -0.02em; }
+.setup-count b { font: 300 40px/1 var(--font-display); margin-right: 4px; }
+.setup-panel .progress-track { width: 100%; background: rgba(255, 255, 255, 0.25); height: 6px; }
+.setup-panel .progress-track > div { background: #fff; }
+.area-main .setup-panel a.btn { background: #fff !important; border-color: #fff !important; color: var(--ink); margin-top: 6px; }
+.setup-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #d9d3e6; }
+.setup-list li { border-top: 1px solid #d9d3e6; }
+.setup-list a { display: flex; align-items: center; gap: 14px; padding: 13px 0; color: inherit; font-size: 16px; }
+.setup-list a:hover { color: var(--primary-deep); opacity: 1; }
+.setup-mark { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--tint-3); display: grid; place-items: center; font-size: 13px; color: #fff; flex: none; }
+.setup-state { font-size: 14px; color: var(--muted); }
+.setup .is-done .setup-mark { background: var(--primary); border-color: var(--primary); }
+.setup .is-done .grow { color: var(--muted); }
+.setup .is-next .grow { font-weight: 600; }
+.setup .is-next .setup-state { color: var(--primary); font-weight: 600; }
+.setup-band { border-radius: 10px; padding: clamp(18px, 2.4vw, 30px); color: #fff; background: #4A1F52 url(/images/home/paint-rose.webp) center / cover; display: flex; flex-direction: column; gap: 14px; }
+.setup-band-n { font: 300 clamp(24px, 2.4vw, 34px)/1.1 var(--font-display); letter-spacing: -0.01em; }
+.setup-band .progress-track { background: rgba(255, 255, 255, 0.25); height: 6px; }
+.setup-band .progress-track > div { background: #fff; }
+.setup-rail { display: flex; flex-wrap: wrap; gap: 8px; }
+.setup-rail a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 14px; font-weight: 500; }
+.setup-rail a span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: rgba(255, 255, 255, 0.22); }
+.setup-rail a.is-done span { background: #fff; color: var(--primary-deep); }
+.setup-rail a[aria-current="step"] { background: #fff; color: var(--ink); opacity: 1; }
+.setup-rail a[aria-current="step"] span { background: var(--primary); color: #fff; }
+@media (max-width: 960px) { .setup { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .setup-rail { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .setup-rail a { white-space: nowrap; } }

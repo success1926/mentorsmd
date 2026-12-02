@@ -5,7 +5,7 @@ import type { Paint } from "@/components/PaintFrame";
 // paragraph so each page's own H1 is its only top heading.
 const TEAM_PHOTOS = ["/images/team/stephen.jpg", "/images/team/shwetabh.jpg", "/images/team/rachel.jpg"];
 
-export function AuthShell({ children, title, body, paint = "plum" }: { children: React.ReactNode; title?: string; body?: string; paint?: Paint }) {
+export function AuthShell({ children, title, body, paint = "plum", steps }: { children: React.ReactNode; title?: string; body?: string; paint?: Paint; steps?: { title: string; text: string }[] }) {
   return (
     <div className="auth-wrap">
       <div className={`auth-art paint-${paint}`}>
@@ -13,6 +13,16 @@ export function AuthShell({ children, title, body, paint = "plum" }: { children:
         <p className="auth-art-body">
           {body || "One-on-one help from med students, residents, gap-year students and more, every one vetted by our senior team. Book a free intro call, then pay by the hour."}
         </p>
+        {steps && steps.length > 0 && (
+          <ol className="auth-steps">
+            {steps.map((s, i) => (
+              <li key={s.title} aria-current={i === 0 ? "step" : undefined}>
+                <b>{s.title}</b>
+                <span>{s.text}</span>
+              </li>
+            ))}
+          </ol>
+        )}
         <div className="auth-team">
           <div className="auth-team-faces" aria-hidden="true">
             {TEAM_PHOTOS.map((src) => (
