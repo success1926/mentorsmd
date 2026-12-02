@@ -245,7 +245,7 @@ export function MentorTile({ m }: { m: Mentor }) {
           <SS numberOfLines={2} style={{ flexShrink: 1 }}>{m.school}</SS>
         </View>
       ) : null}
-      {m.rate ? <SS>From {money(m.rate)}/hr{m.rating != null && m.reviews ? ` · ★ ${m.rating.toFixed(1)} (${m.reviews})` : ""}</SS> : null}
+      {m.rate ? <SS>From {money(m.match?.fromRate || m.rate)}/hr{m.rating != null && m.reviews ? ` · ★ ${m.rating.toFixed(1)} (${m.reviews})` : ""}</SS> : null}
     </Pressable>
   );
 }

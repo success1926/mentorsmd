@@ -195,10 +195,9 @@ export function MatchCard({ m, r, picks, best }: { m: Mentor; r: MatchResult; pi
           {m.school ? <RowV gap={6}><SchoolLogo name={m.school} size={24} logo={m.logos?.[m.school]} /><SS numberOfLines={2} style={{ flexShrink: 1 }}>{m.school}</SS></RowV> : null}
           {m.rating != null ? <Stars>★ {m.rating.toFixed(1)} · {m.reviews} {m.reviews === 1 ? "review" : "reviews"}</Stars> : null}
         </View>
-        <View style={{ alignItems: "flex-end" }}>
-          {rate < m.rate ? <Small>from</Small> : null}
+        <View style={{ alignItems: "flex-end", maxWidth: 92 }}>
           <Text style={{ fontFamily: fonts.displayRegular, fontSize: 24, color: c.ink }}>{money(rate)}</Text>
-          <Small>per hour</Small>
+          <Small style={{ textAlign: "right" }}>{rate < m.rate ? `per hour with bundles\n${money(m.rate)} single` : "per hour"}</Small>
         </View>
       </View>
       <WhyLine r={r} />
