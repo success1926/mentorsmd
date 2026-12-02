@@ -15,14 +15,14 @@ export type MentorNavItem = {
 
 export const MENTOR_NAV: MentorNavItem[] = [
   { key: "home", label: "Home", href: "/dashboard", exact: true },
-  { key: "students", label: "Students & packages", href: "/dashboard/students", also: ["/orders"] },
+  { key: "students", label: "Students & Packages", href: "/dashboard/students", also: ["/orders"] },
   { key: "messages", label: "Messages", href: "/messages" },
-  { key: "writing", label: "Student writing", href: "/dashboard/writing" },
-  { key: "calendar", label: "Calendar & availability", href: "/dashboard/availability", also: ["/calendar"] },
-  { key: "profile", label: "My profile", href: "/dashboard/profile" },
-  { key: "rates", label: "Rates & packages", href: "/dashboard/packages" },
+  { key: "writing", label: "Student Writing", href: "/dashboard/writing" },
+  { key: "calendar", label: "Calendar & Availability", href: "/dashboard/availability", also: ["/calendar"] },
+  { key: "profile", label: "My Profile", href: "/dashboard/profile" },
+  { key: "rates", label: "Rates & Packages", href: "/dashboard/packages" },
   { key: "payouts", label: "Payouts", href: "/dashboard/payouts" },
-  { key: "handbook", label: "Mentor handbook", href: "/dashboard/handbook" },
+  { key: "handbook", label: "Mentor Handbook", href: "/dashboard/handbook" },
   { key: "settings", label: "Settings", href: "/dashboard/settings" },
 ];
 

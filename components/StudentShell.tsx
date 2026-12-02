@@ -19,7 +19,7 @@ export function useStudentStatus() {
   return s ? { unread: s.unread, student: s.student } : null;
 }
 
-export function StudentShell({ children }: { children: React.ReactNode }) {
+export function StudentShell({ showReviews = false, children }: { showReviews?: boolean; children: React.ReactNode }) {
   const data = useStudentStatus();
   const student = data?.student ?? null;
 
@@ -27,7 +27,18 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
     <AreaShell
       id="student"
       label="Student area"
-      role="Student"
+      area="Student"
+      role="Student Account"
+      siteLinks={[
+        { href: "/account", label: "Settings" },
+        { href: "/", label: "MentorsMD Website" },
+        { href: "/mentors", label: "Browse Mentors" },
+        { href: "/how-it-works", label: "How It Works" },
+        { href: "/senior-team", label: "Our Senior Team" },
+        ...(showReviews ? [{ href: "/reviews", label: "Reviews" }] : []),
+        { href: "/gift", label: "Gift MentorsMD" },
+        { href: "/contact", label: "Contact Us" },
+      ]}
       person={student}
       nav={STUDENT_NAV}
       isActive={isStudentNavActive}
@@ -39,7 +50,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
         if (n.key === "profile" && student && !student.profileFilled) return <span className="mentor-nav-pill">Add</span>;
         if (n.key === "mentors") {
           return (
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: "var(--faint)" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ opacity: 0.6 }}>
               <path d="M7 17L17 7M9 7h8v8" />
             </svg>
           );
@@ -48,9 +59,9 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
       }}
       card={
         <div className="mentor-status-card">
-          <b>Not sure who to pick?</b>
+          <b>Not Sure Who to Pick?</b>
           <span className="text-secondary">Book a free 15-minute intro call with any mentor first.</span>
-          <Link href="/mentors" className="link">Browse mentors</Link>
+          <Link href="/mentors" className="link">Browse Mentors</Link>
         </div>
       }
     >

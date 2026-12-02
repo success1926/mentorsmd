@@ -23,7 +23,7 @@ export function useMentorStatus() {
 // "Hidden from Browse" / "Live on Browse" / "Paused", with a preview link.
 export function BrowseStatusCard({ mentor }: { mentor: MentorStatus }) {
   const [tone, title, text] = mentor.removed
-    ? ["danger", "Profile removed", "Restore it in Settings."]
+    ? ["danger", "Profile Removed", "Restore it in Settings."]
     : mentor.safetyHold
       ? ["warn", "Hidden from Browse", "Paused by MentorsMD for a safety review."]
       : !mentor.progress.complete
@@ -44,12 +44,12 @@ export function BrowseStatusCard({ mentor }: { mentor: MentorStatus }) {
         <b>{title}</b>
       </span>
       <span className="text-secondary">{text}</span>
-      <Link href={previewHref(mentor.id)} className="link">Preview my profile</Link>
+      <Link href={previewHref(mentor.id)} className="link">Preview My Profile</Link>
     </div>
   );
 }
 
-export function MentorShell({ children }: { children: React.ReactNode }) {
+export function MentorShell({ showReviews = false, children }: { showReviews?: boolean; children: React.ReactNode }) {
   const data = useMentorStatus();
   const mentor = data?.mentor ?? null;
 
@@ -57,7 +57,19 @@ export function MentorShell({ children }: { children: React.ReactNode }) {
     <AreaShell
       id="mentor"
       label="Mentor area"
-      role="Mentor workspace"
+      area="Mentor"
+      role="Mentor Workspace"
+      siteLinks={[
+        ...(mentor ? [{ href: previewHref(mentor.id), label: "View My Public Profile" }] : []),
+        { href: "/dashboard/settings", label: "Settings" },
+        { href: "/", label: "MentorsMD Website" },
+        { href: "/mentors", label: "Browse Mentors" },
+        { href: "/how-it-works", label: "How It Works" },
+        { href: "/senior-team", label: "Our Senior Team" },
+        ...(showReviews ? [{ href: "/reviews", label: "Reviews" }] : []),
+        { href: "/gift", label: "Gift MentorsMD" },
+        { href: "/contact", label: "Contact Us" },
+      ]}
       person={mentor}
       nav={MENTOR_NAV}
       isActive={isMentorNavActive}
@@ -74,8 +86,8 @@ export function MentorShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Small "Preview my profile" button used on several mentor pages.
-export function PreviewProfileButton({ mentorId, className = "btn btn-sm", label = "Preview my profile" }: { mentorId: string | undefined; className?: string; label?: string }) {
+// Small "Preview My Profile" button used on several mentor pages.
+export function PreviewProfileButton({ mentorId, className = "btn btn-sm", label = "Preview My Profile" }: { mentorId: string | undefined; className?: string; label?: string }) {
   if (!mentorId) return null;
   return (
     <Link href={previewHref(mentorId)} className={className}>

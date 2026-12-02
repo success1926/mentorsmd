@@ -1,23 +1,21 @@
 "use client";
 
-// The student's Home (student area v2, Oct 2026; redesign section 8):
-// "What's next" at the top gathers everything waiting on the student (a
-// package marked complete with the hours left to respond, a call coming up
-// soon, unread messages, the mentor suggesting more hours, running low on
-// hours), then a card per active package (hours-left bar, Book a call /
-// Message / Add hours), the calls coming up and the MentorsMD credit
-// balance (only when there is some). With no packages: "Find your first
-// mentor".
+// The student's Home (painted look Dec 2026; components/AreaHome.tsx): the
+// greeting with the next call, "Needs Your Attention" (a package marked
+// complete with the hours left to respond, a call coming up soon, unread
+// messages, the mentor suggesting more hours, running low on hours), the
+// active packages as a list that moves on by itself (Book a Call / Message /
+// Add Hours), the calls coming up, then hours used and MentorsMD credit.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AddHoursModal, BookCallModal, postJson, showLowHours } from "@/components/Packages";
-import { PackageRow } from "@/components/PackageRow";
-import { Alert, Icon, ICONS, LoadingBlock, PageHeader } from "@/components/ui";
+import { AddHoursModal, BookCallModal, LowHoursBadge, postJson, showLowHours } from "@/components/Packages";
+import { AreaHead, AreaHero, AttentionList, NextCallCard, NumbersBand, PackageSheet, TimedList, greeting, type AttentionLine } from "@/components/AreaHome";
+import { Alert, LoadingBlock, PersonAvatar, StatusBadge } from "@/components/ui";
 import { notifyPackagesChanged, useNavStatus } from "@/components/NavStatus";
 import { finishPhase, hoursToRespond, studentActions } from "@/lib/finishing";
 import { hoursSummary, shortHours, TOP_UP_HOURS } from "@/lib/hours";
 import { JOIN_OPENS_MINUTES_BEFORE, joinState } from "@/lib/calls";
-import { firstName as first, fmtDateTime as fmtWhen, fmtTime, money } from "@/lib/format";
+import { firstName as first, fmtDateTime as fmtWhen, money } from "@/lib/format";
 import { useConfirm } from "@/components/ConfirmDialog";
 
 const DAY = 24 * 3600_000;
@@ -36,16 +34,6 @@ function suggestedHours(p: any): number | null {
   const n = Number(match[1]);
   return TOP_UP_HOURS.includes(n) ? n : null;
 }
-
-type Next = {
-  key: string;
-  tone: "" | "warn" | "danger" | "ok";
-  icon: string;
-  title: React.ReactNode;
-  sub?: React.ReactNode;
-  subTone?: "warn";
-  actions: React.ReactNode;
-};
 
 export function StudentDashboard({ name }: { name: string; viewerId: string }) {
   const [packages, setPackages] = useState<any[] | null>(null);
@@ -83,37 +71,35 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
   const firstName = first(name);
 
   // ---------- What's next ----------
-  const next: Next[] = [];
+  const next: AttentionLine[] = [];
   for (const p of active.filter((p) => finishPhase(p) === "AWAITING_STUDENT")) {
     const left = hoursToRespond(p);
     const can = studentActions(p);
     next.push({
       key: `done${p.id}`,
       tone: "ok",
-      icon: ICONS.check,
-      title: <>{p.seller?.name} marked {p.title} complete</>,
+      title: <b>{p.seller?.name} marked {p.title} complete</b>,
       sub: `Respond in ${left} h, or it's approved automatically`,
       subTone: "warn",
       actions: (
         <>
           <button className="btn btn-sm btn-primary" disabled={busy === p.id} onClick={() => approve(p)}>Approve</button>
-          <Link href={`/orders/${p.id}`} className="btn btn-sm">{can.lastRevision || can.lastCall ? "One last call or revision" : "Respond"}</Link>
+          <Link href={`/orders/${p.id}`} className="btn btn-sm">{can.lastRevision || can.lastCall ? "One Last Call or Revision" : "Respond"}</Link>
         </>
       ),
     });
   }
   for (const p of active.filter((p) => finishPhase(p) === "DISPUTED")) {
-    next.push({ key: `disp${p.id}`, tone: "warn", icon: ICONS.flag, title: <>Your dispute on {p.title} is open</>, sub: "The MentorsMD team is reviewing it. You can add details on the package page.", actions: <Link href={`/orders/${p.id}`} className="btn btn-sm">View</Link> });
+    next.push({ key: `disp${p.id}`, tone: "warn", title: <b>Your dispute on {p.title} is open</b>, sub: "The MentorsMD team is reviewing it. You can add details on the package page.", actions: <Link href={`/orders/${p.id}`} className="btn btn-sm">View</Link> });
   }
   for (const c of calls.filter((c) => new Date(c.startTime).getTime() - now < 2 * DAY)) {
     const open = joinState(c) === "open";
     next.push({
       key: `call${c.id}`,
       tone: "",
-      icon: ICONS.video,
-      title: open ? <>Your call with {c.withName} is open</> : <>Your call with {c.withName} starts {fmtWhen(c.startTime)}</>,
+      title: open ? <b>Your call with {c.withName} is open</b> : <b>Your call with {c.withName} starts {fmtWhen(c.startTime)}</b>,
       sub: `${open ? "Join now" : `Join opens ${JOIN_OPENS_MINUTES_BEFORE} minutes before`} · ${c.kind === "INTRO" ? "Free intro call" : c.title}`,
-      actions: <Link href={`/calls/${c.id}`} className={`btn btn-sm ${open ? "btn-primary" : ""}`}>{open ? "Join call" : "Call page"}</Link>,
+      actions: <Link href={`/calls/${c.id}`} className={`btn btn-sm ${open ? "btn-primary" : ""}`}>{open ? "Join Call" : "Call Page"}</Link>,
     });
   }
   let packageUnread = 0;
@@ -122,15 +108,14 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
     next.push({
       key: `msg${p.id}`,
       tone: "danger",
-      icon: ICONS.chat,
-      title: <>{p.seller?.name} replied</>,
+      title: <b>{p.seller?.name} replied</b>,
       sub: `${p.newMessages} new message${p.newMessages === 1 ? "" : "s"} · ${p.title}`,
       actions: <Link href={`/orders/${p.id}#messages`} className="btn btn-sm">Read</Link>,
     });
   }
   if (unread - packageUnread > 0) {
     const n = unread - packageUnread;
-    next.push({ key: "msgs", tone: "danger", icon: ICONS.chat, title: <>You have {n} unread message{n === 1 ? "" : "s"}</>, actions: <Link href="/messages" className="btn btn-sm">Read</Link> });
+    next.push({ key: "msgs", tone: "danger", title: <b>You have {n} unread message{n === 1 ? "" : "s"}</b>, actions: <Link href="/messages" className="btn btn-sm">Read</Link> });
   }
   for (const p of active) {
     const hours = suggestedHours(p);
@@ -138,8 +123,7 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
       next.push({
         key: `sug${p.id}`,
         tone: "",
-        icon: ICONS.clock,
-        title: <>{p.seller?.name} suggested {hours} more hour{hours === 1 ? "" : "s"}</>,
+        title: <b>{p.seller?.name} suggested {hours} more hour{hours === 1 ? "" : "s"}</b>,
         sub: `For ${p.title}${p.rateCents ? ` · ${money(p.rateCents)}/hr` : ""}`,
         actions: <button className="btn btn-sm" onClick={() => setAdding({ order: p, hours })}>Review</button>,
       });
@@ -147,10 +131,9 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
       next.push({
         key: `low${p.id}`,
         tone: "warn",
-        icon: ICONS.clock,
-        title: <>{shortHours(hoursSummary(p).left)} left on {p.title}</>,
+        title: <b>{shortHours(hoursSummary(p).left)} left on {p.title}</b>,
         sub: `with ${p.seller?.name} · booked calls count as used`,
-        actions: <button className="btn btn-sm" onClick={() => setAdding({ order: p })}>Add hours</button>,
+        actions: <button className="btn btn-sm" onClick={() => setAdding({ order: p })}>Add Hours</button>,
       });
     }
   }
@@ -159,113 +142,128 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
     next.push({
       key: "about",
       tone: "",
-      icon: ICONS.pen,
-      title: <>Tell mentors a bit about you</>,
+      title: <b>Tell mentors a bit about you</b>,
       sub: "When you apply, your stage and what you want help with. 1 minute, only your mentors see it.",
       actions: <Link href="/about-you" className="btn btn-sm">Add</Link>,
     });
   }
 
+  const days = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const usedMinutes = all.reduce((sum, p) => sum + hoursSummary(p).used, 0);
+
   return (
-    <div className="page stack-lg" style={{ gap: 20 }}>
+    <div className="page ar-home">
       {dialog}
-      <PageHeader
-        title={`Hi${firstName ? `, ${firstName}` : ""}`}
-        lede="Your packages, calls and messages in one place."
-        actions={<span className="text-muted small">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</span>}
+      <AreaHero
+        tone="lav"
+        title={`${greeting()}${firstName ? `, ${firstName}` : ""}`}
+        sub={days}
+        actions={
+          <>
+            <Link href="/mentors" className="btn btn-primary">{packages !== null && all.length === 0 ? "Find Your First Mentor" : "Find a Mentor"}</Link>
+            <Link href="/messages" className="btn">Messages{unread > 0 ? ` (${unread})` : ""}</Link>
+          </>
+        }
+        side={
+          <NextCallCard
+            call={calls[0] || null}
+            calendarHref="/calendar"
+            empty={
+              <>
+                <span className="ar-next-t">No calls booked</span>
+                <span className="ar-next-d">Book a free 15-minute intro call with any mentor, or a call from a package below.</span>
+                <div className="row-wrap">
+                  <Link href="/mentors" className="btn btn-sm btn-primary">Browse Mentors</Link>
+                  <Link href="/calendar" className="btn btn-sm">Calendar</Link>
+                </div>
+              </>
+            }
+          />
+        }
       />
 
       {error && <Alert tone="danger">{error}</Alert>}
 
       {packages !== null && next.length > 0 && (
-        <section className="whats-next" aria-label="What's next">
-          <div className="mentor-box-head">
-            <h2 className="block-title">What&apos;s next</h2>
-            <span className="text-muted small">{next.length} {next.length === 1 ? "thing" : "things"}</span>
-          </div>
-          {next.map((n) => (
-            <div key={n.key} className="mentor-row" style={{ flexWrap: "wrap" }}>
-              <span className={`mentor-row-icon ${n.tone}`}><Icon d={n.icon} size={16} /></span>
-              <div className="grow stack-sm" style={{ gap: 0, minWidth: 200 }}>
-                <b style={{ fontSize: 15 }}>{n.title}</b>
-                {n.sub && <span className="small" style={{ color: n.subTone === "warn" ? "var(--warning-fg)" : "var(--muted)" }}>{n.sub}</span>}
-              </div>
-              <span className="row-wrap" style={{ gap: 6 }}>{n.actions}</span>
-            </div>
-          ))}
+        <section aria-label="Needs your attention">
+          <AreaHead title="Needs Your Attention" note={<span className="text-muted small">{next.length} {next.length === 1 ? "thing" : "things"}</span>} />
+          <AttentionList lines={next} />
         </section>
       )}
 
-      <div className="mentor-home-grid">
-        <section className="mentor-box" style={{ minWidth: 0 }}>
-          <div className="mentor-box-head">
-            <h2>Your packages</h2>
-            {all.length > 0 && <Link href="/orders" className="link small">All {all.length}</Link>}
+      <section aria-label="Your packages">
+        <AreaHead title="Your Packages" href={all.length > 0 ? "/orders" : undefined} link={`All ${all.length} Package${all.length === 1 ? "" : "s"}`} />
+        {packages === null && <LoadingBlock title={false} lines={3} />}
+        {packages !== null && active.length === 0 && (
+          <div className="ar-empty">
+            <b>{all.length ? "No Active Packages" : "Find Your First Mentor"}</b>
+            <span>Message a mentor or book a free 15-minute intro call, then buy hours from their profile.</span>
+            <Link href="/mentors" className="btn btn-primary btn-sm">Browse Mentors</Link>
           </div>
-          {packages === null && <LoadingBlock title={false} lines={3} />}
-          {packages !== null && active.length === 0 && (
-            <div className="stack-sm" style={{ alignItems: "flex-start", padding: "12px 0" }}>
-              <b className="block-title">{all.length ? "No active packages" : "Find your first mentor"}</b>
-              <span className="text-secondary small">Message a mentor or book a free 15-minute intro call, then buy hours from their profile.</span>
-              <Link href="/mentors" className="btn btn-primary btn-sm">Browse mentors</Link>
-            </div>
-          )}
-          {active.map((p) => {
-            const h = hoursSummary(p);
-            return (
-              <PackageRow
-                key={p.id}
-                p={p}
-                audience="student"
-                actions={
-                  <>
-                    {finishPhase(p) === "WORKING" && <button className="btn btn-sm btn-primary" disabled={h.left < 30} onClick={() => setBooking(p)}>Book a call</button>}
-                    <Link href={`/orders/${p.id}#messages`} className="btn btn-sm">Message</Link>
-                    {showLowHours(p) && <button className="btn btn-sm" onClick={() => setAdding({ order: p })}>Add hours</button>}
-                  </>
-                }
-              />
-            );
-          })}
+        )}
+        <TimedList
+          label="Your packages"
+          rows={active.map((p) => ({
+            key: p.id,
+            title: (
+              <>
+                {p.title}
+                {p.newMessages > 0 && <span className="count-badge" aria-label={`${p.newMessages} new message${p.newMessages === 1 ? "" : "s"}`}>{p.newMessages}</span>}
+              </>
+            ),
+            body: (
+              <>
+                <span className="ar-timed-meta">
+                  <PersonAvatar person={p.seller} size={36} fontSize={14} />
+                  <span>{p.seller?.name}</span>
+                  <StatusBadge order={p} audience="student" />
+                  <LowHoursBadge order={p} />
+                </span>
+                <span className="row-wrap" style={{ gap: 8 }}>
+                  <Link href={`/orders/${p.id}`} className="btn btn-sm btn-primary">Open Package</Link>
+                  {finishPhase(p) === "WORKING" && <button className="btn btn-sm" disabled={hoursSummary(p).left < 30} onClick={() => setBooking(p)}>Book a Call</button>}
+                  <Link href={`/orders/${p.id}#messages`} className="btn btn-sm">Message</Link>
+                  {showLowHours(p) && <button className="btn btn-sm" onClick={() => setAdding({ order: p })}>Add Hours</button>}
+                </span>
+              </>
+            ),
+            sheet: <PackageSheet p={p} />,
+          }))}
+        />
+      </section>
+
+      {calls.length > 1 && (
+        <section aria-label="Coming up">
+          <AreaHead title="Coming Up" href="/calendar" link="Calendar" />
+          <AttentionList
+            lines={calls.slice(0, 5).map((c) => ({
+              key: c.id,
+              tone: "",
+              title: <b>{c.withName} · {Math.round((new Date(c.endTime).getTime() - new Date(c.startTime).getTime()) / 60_000)} min</b>,
+              sub: `${fmtWhen(c.startTime)} · ${c.kind === "INTRO" ? "Free intro call" : c.title}`,
+              actions: <Link href={`/calls/${c.id}`} className="btn btn-sm">Call Page</Link>,
+            }))}
+          />
         </section>
+      )}
 
-        <div className="stack" style={{ gap: 20, minWidth: 0 }}>
-          <section className="mentor-box">
-            <div className="mentor-box-head">
-              <h2>Coming up</h2>
-              <Link href="/calendar" className="link small">Calendar</Link>
-            </div>
-            {calls.length === 0 && <span className="text-muted small" style={{ padding: "6px 0" }}>No calls booked.</span>}
-            {calls.slice(0, 5).map((c) => {
-              const d = new Date(c.startTime);
-              const mins = Math.round((new Date(c.endTime).getTime() - d.getTime()) / 60_000);
-              return (
-                <Link key={c.id} href={`/calls/${c.id}`} className="mentor-row">
-                  <span className="cal-date" style={{ minWidth: 52, padding: "6px 4px" }} aria-hidden="true">
-                    <span className="small text-secondary">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
-                    <b style={{ fontSize: 18 }}>{d.getDate()}</b>
-                  </span>
-                  <div className="grow stack-sm" style={{ gap: 0, minWidth: 0 }}>
-                    <b className="small">{c.withName} · {mins} min</b>
-                    <span className="text-muted small">{fmtTime(d)} · {c.kind === "INTRO" ? "Free intro call" : c.title}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </section>
-
-          {credit !== null && credit > 0 && (
-            <section className="mentor-box" style={{ gap: 6, background: "var(--tint-soft)" }}>
-              <div className="mentor-box-head">
-                <h2>MentorsMD credit</h2>
-                <Link href="/credit" className="link small">History</Link>
-              </div>
-              <span className="stat-num">{money(credit)}</span>
-              <span className="text-muted small">Used automatically at checkout, with any mentor. It never expires.</span>
-            </section>
-          )}
-        </div>
-      </div>
+      {packages !== null && (all.length > 0 || (credit ?? 0) > 0) && (
+        <NumbersBand
+          title="Every Hour Is Logged"
+          lines={[
+            ...(all.length > 0 ? [{ label: "Hours Used So Far", value: String(Math.round(usedMinutes / 6) / 10) }, { label: "Active Packages", value: String(active.length) }] : []),
+            ...(credit !== null && credit > 0 ? [{ label: "MentorsMD Credit", value: money(credit) }] : []),
+          ]}
+          note={
+            credit !== null && credit > 0 ? (
+              <>
+                <span>Credit is used automatically at checkout, with any mentor. It never expires.</span>
+                <Link href="/credit" className="link">Credit History</Link>
+              </>
+            ) : undefined
+          }
+        />
+      )}
 
       {booking && (
         <BookCallModal
