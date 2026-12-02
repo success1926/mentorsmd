@@ -67,7 +67,7 @@ body:has(.area-shell) { background: #FAF9FD; }
 .area-side .mentor-link:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
 .area-side .mentor-link[aria-current="page"] { background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 500; }
 .area-side .mentor-link-quiet { color: #9A93C0; }
-.area-side .mentor-link .grow { overflow: hidden; text-overflow: ellipsis; }
+.area-side .mentor-link .grow { white-space: normal; line-height: 1.25; }
 .area-side .mentor-nav-count, .area-side .count-badge, .area-side .mentor-nav-pill, .area-side .tab-count { margin: 0; min-width: 20px; height: auto; padding: 0 7px; border-radius: 6px; background: var(--tint-3); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 19px; text-align: center; }
 .area-side .mentor-status-card { flex-shrink: 0; margin-top: 16px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: #fff; }
 .area-side .mentor-status-card .text-secondary { color: #B9B2DA; font-size: 13px; }
