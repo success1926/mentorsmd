@@ -30,9 +30,9 @@ export default function Credit() {
       {q.error && !d ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t load your credit" /> : null}
       {d ? (
         <>
-          <View style={{ flexDirection: "row" }}><Stat label="Your balance" value={dollars(d.balanceCents)} /></View>
+          <View style={{ flexDirection: "row" }}><Stat label="Your Balance" value={dollars(d.balanceCents)} /></View>
           <Note>Used automatically at checkout, with any mentor. It never expires, and it can’t be cashed out.</Note>
-          <Btn kind="line" label={d.balanceCents > 0 ? "Use it with a mentor" : "Find a mentor"} onPress={() => router.push("/student/find")} />
+          <Btn kind="line" label={d.balanceCents > 0 ? "Use It with a Mentor" : "Find a Mentor"} onPress={() => router.push("/student/find")} />
           <Sec>
             <Eyebrow>History</Eyebrow>
             {d.entries.length ? (

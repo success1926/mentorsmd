@@ -55,7 +55,7 @@ export function TeamRoles({ roles, isOwner, onChanged, setNotice }: { roles: Cus
   }
 
   async function rename(r: CustomRole) {
-    const name = await ask({ title: `Rename "${r.name}"`, reason: { label: "New name", initial: r.name, singleLine: true, maxLength: 40, required: true, requiredMessage: "Type a name." }, confirmLabel: "Rename" });
+    const name = await ask({ title: `Rename "${r.name}"`, reason: { label: "New Name", initial: r.name, singleLine: true, maxLength: 40, required: true, requiredMessage: "Type a name." }, confirmLabel: "Rename" });
     if (name && name !== r.name) call(`/api/admin/team/roles/${r.id}`, "PATCH", { name }, "Role renamed.");
   }
 
@@ -64,7 +64,7 @@ export function TeamRoles({ roles, isOwner, onChanged, setNotice }: { roles: Cus
       setNotice({ ok: false, text: `"${r.name}" is in use. Give its members another role (or cancel the invite) first.` });
       return;
     }
-    if (await confirm({ title: `Delete the role "${r.name}"?`, body: "Nobody uses it, so nothing else changes.", confirmLabel: "Delete role", danger: true })) call(`/api/admin/team/roles/${r.id}`, "DELETE", undefined, "Role deleted.");
+    if (await confirm({ title: `Delete the Role "${r.name}"?`, body: "Nobody uses it, so nothing else changes.", confirmLabel: "Delete Role", danger: true })) call(`/api/admin/team/roles/${r.id}`, "DELETE", undefined, "Role deleted.");
   }
 
   return (
@@ -142,7 +142,7 @@ export function TeamRoles({ roles, isOwner, onChanged, setNotice }: { roles: Cus
       {isOwner && (
         <div className="row-wrap">
           <input className="input grow" style={{ marginBottom: 0, minWidth: 200, maxWidth: 320 }} placeholder="New role name, e.g. Support" value={newName} maxLength={40} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addRole()} aria-label="New role name" />
-          <button type="button" className="btn" disabled={busy || !newName.trim()} onClick={addRole}>Add role</button>
+          <button type="button" className="btn" disabled={busy || !newName.trim()} onClick={addRole}>Add Role</button>
         </div>
       )}
       <span className="text-muted small">Refunds, releases and earnings need Orders. Disputes without Orders can talk to both sides but not move money.</span>

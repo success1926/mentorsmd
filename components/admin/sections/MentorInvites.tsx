@@ -45,7 +45,7 @@ export function MentorInvites() {
   }
 
   async function cancelInvite(inv: any) {
-    if (!(await confirm({ title: `Cancel the invite for ${inv.email}?`, body: "Their link stops working.", confirmLabel: "Cancel invite", cancelLabel: "Keep it", danger: true }))) return;
+    if (!(await confirm({ title: `Cancel the Invite for ${inv.email}?`, body: "Their link stops working.", confirmLabel: "Cancel Invite", cancelLabel: "Keep It", danger: true }))) return;
     const res = await fetch(`/api/invites/${inv.id}`, { method: "DELETE" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) setNotice({ ok: false, text: data.error || "Couldn't cancel the invite." });
@@ -65,12 +65,12 @@ export function MentorInvites() {
         </div>
       )}
       <section className="stack-sm">
-        <h2 className="block-title">Invite a mentor</h2>
+        <h2 className="block-title">Invite a Mentor</h2>
         <div className="card stack">
           <span className="text-secondary">We email a one-time link (valid 7 days). If the email fails, you get the link here to copy and send yourself.</span>
           <div className="row">
             <input className="input grow" style={{ marginBottom: 0 }} type="email" placeholder="Mentor's email" aria-label="Mentor's email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && createInvite()} />
-            <button onClick={createInvite} disabled={creating || !email.trim()} className="btn btn-primary">{creating ? "Sending…" : "Send invite"}</button>
+            <button onClick={createInvite} disabled={creating || !email.trim()} className="btn btn-primary">{creating ? "Sending…" : "Send Invite"}</button>
           </div>
         </div>
         <Collapsible title="Pending" count={pending.length} bodyClassName="adm-collapse-list">

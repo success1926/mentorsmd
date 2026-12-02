@@ -50,7 +50,7 @@ export default function AdminTeamPage() {
   }
 
   async function inviteAction(inv: any, method: "POST" | "DELETE") {
-    if (method === "DELETE" && !(await confirm({ title: `Cancel the invite for ${inv.email}?`, body: "Their link stops working.", confirmLabel: "Cancel invite", cancelLabel: "Keep it", danger: true }))) return;
+    if (method === "DELETE" && !(await confirm({ title: `Cancel the Invite for ${inv.email}?`, body: "Their link stops working.", confirmLabel: "Cancel Invite", cancelLabel: "Keep It", danger: true }))) return;
     const res = await fetch(`/api/admin/team/invites/${inv.id}`, { method });
     const d = await res.json().catch(() => ({}));
     if (res.ok && d.emailSent === false) setNotice({ ok: false, text: d.warning, link: d.link });
@@ -60,10 +60,10 @@ export default function AdminTeamPage() {
 
   async function memberAction(m: any, action: string, extra: Record<string, unknown> = {}) {
     const prompts: Record<string, { title: string; body: string; label: string; danger?: boolean }> = {
-      disable: { title: `Turn off ${m.name}'s admin access?`, body: "They're logged out right away and can't log in until you turn it back on.", label: "Disable", danger: true },
-      remove: { title: `Remove ${m.name} from the team?`, body: "They're logged out right away and lose admin access for good (you can invite them again later).", label: "Remove", danger: true },
-      "reset-2fa": { title: `Reset ${m.name}'s 2-step verification?`, body: "They're logged out and set it up again at their next login.", label: "Reset 2-step" },
-      "end-sessions": { title: `Log ${m.name} out on every device?`, body: "They'll need to log in again.", label: "Log out everywhere" },
+      disable: { title: `Turn Off ${m.name}'s Admin Access?`, body: "They're logged out right away and can't log in until you turn it back on.", label: "Disable", danger: true },
+      remove: { title: `Remove ${m.name} from the Team?`, body: "They're logged out right away and lose admin access for good (you can invite them again later).", label: "Remove", danger: true },
+      "reset-2fa": { title: `Reset ${m.name}'s 2-Step Verification?`, body: "They're logged out and set it up again at their next login.", label: "Reset 2-Step" },
+      "end-sessions": { title: `Log ${m.name} out on every device?`, body: "They'll need to log in again.", label: "Log Out Everywhere" },
     };
     const p = prompts[action];
     if (p && !(await confirm({ title: p.title, body: p.body, confirmLabel: p.label, danger: p.danger, typeToConfirm: action === "remove" ? m.name : undefined }))) return;
@@ -80,7 +80,7 @@ export default function AdminTeamPage() {
 
   return (
     <div className="page stack-lg" style={{ gap: 32 }}>
-      <PageHeader title="Team & roles" lede="Who can use Admin. Owners manage the team and roles; Admins can do everything else; a custom role only opens the areas ticked for it." />
+      <PageHeader title="Team & Roles" lede="Who can use Admin. Owners manage the team and roles; Admins can do everything else; a custom role only opens the areas ticked for it." />
       {dialog}
       {notice && (
         <div role="status" className={`alert ${notice.ok ? "alert-success" : "alert-danger"}`}>
@@ -92,12 +92,12 @@ export default function AdminTeamPage() {
 
       {isOwner && (
         <section className="card stack">
-          <h2 className="block-title">Invite someone</h2>
+          <h2 className="block-title">Invite Someone</h2>
           <span className="text-secondary">We email them a one-time link (valid 7 days). They choose their own password and set up 2-step verification. Use an email that isn&apos;t already a student or mentor account.</span>
           <div className="row-wrap">
             <input className="input grow" style={{ marginBottom: 0, minWidth: 220 }} type="email" placeholder="Their email" aria-label="Their email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <RolePicker value={role} onChange={setRole} roles={data?.roles || []} label="Role for the new team member" />
-            <button type="button" className="btn btn-primary" disabled={busy || !email.trim()} onClick={invite}>{busy ? "Sending…" : "Send invite"}</button>
+            <RolePicker value={role} onChange={setRole} roles={data?.roles || []} label="Role for the New Team Member" />
+            <button type="button" className="btn btn-primary" disabled={busy || !email.trim()} onClick={invite}>{busy ? "Sending…" : "Send Invite"}</button>
           </div>
         </section>
       )}
@@ -119,7 +119,7 @@ export default function AdminTeamPage() {
                 </div>
                 <span className={`badge ${m.adminRole === "OWNER" ? "badge-brand" : ""}`}>{m.roleName}</span>
                 <span className={`badge ${m.twoFactorMethod ? "badge-success" : "badge-warning"}`}>
-                  {m.twoFactorMethod === "TOTP" ? "2-step: app" : m.twoFactorMethod === "EMAIL" ? "2-step: email" : "2-step not set up yet"}
+                  {m.twoFactorMethod === "TOTP" ? "2-Step: App" : m.twoFactorMethod === "EMAIL" ? "2-Step: Email" : "2-Step Not Set Up Yet"}
                 </span>
                 {m.adminDisabledAt && <span className="badge badge-danger">Disabled {fmtDay(m.adminDisabledAt)}</span>}
                 {isOwner && (
@@ -131,15 +131,15 @@ export default function AdminTeamPage() {
                         roles={data.roles}
                         label={`Role for ${m.name}`}
                         onChange={async (v) => {
-                          if (v === "OWNER" && !(await confirm({ title: `Make ${m.name} an Owner?`, body: "Owners have full access and manage the team, and an Owner's role can't be changed afterwards.", confirmLabel: "Make owner", typeToConfirm: m.name }))) return;
+                          if (v === "OWNER" && !(await confirm({ title: `Make ${m.name} an Owner?`, body: "Owners have full access and manage the team, and an Owner's role can't be changed afterwards.", confirmLabel: "Make Owner", typeToConfirm: m.name }))) return;
                           memberAction(m, "role", rolePickToBody(v));
                         }}
                       />
                     )}
-                    {m.twoFactorMethod && <button type="button" className="btn btn-sm" onClick={() => memberAction(m, "reset-2fa")}>Reset 2-step</button>}
-                    {!me && <button type="button" className="btn btn-sm" onClick={() => memberAction(m, "end-sessions")}>Log out everywhere</button>}
+                    {m.twoFactorMethod && <button type="button" className="btn btn-sm" onClick={() => memberAction(m, "reset-2fa")}>Reset 2-Step</button>}
+                    {!me && <button type="button" className="btn btn-sm" onClick={() => memberAction(m, "end-sessions")}>Log Out Everywhere</button>}
                     {!me && (m.adminDisabledAt ? (
-                      <button type="button" className="btn btn-sm btn-soft" onClick={() => memberAction(m, "enable")}>Turn back on</button>
+                      <button type="button" className="btn btn-sm btn-soft" onClick={() => memberAction(m, "enable")}>Turn Back On</button>
                     ) : (
                       <button type="button" className="btn btn-sm" onClick={() => memberAction(m, "disable")}>Disable</button>
                     ))}
@@ -206,10 +206,10 @@ function SentryTest() {
   }
   return (
     <section className="card stack-sm">
-      <h2 className="block-title">Error reports (Sentry)</h2>
+      <h2 className="block-title">Error Reports (Sentry)</h2>
       <span className="text-secondary">Server and page errors are sent to Sentry when SENTRY_DSN is set. Use this to check it&apos;s connected.</span>
       <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={send}>
-        {busy ? "Sending…" : "Send a test error"}
+        {busy ? "Sending…" : "Send a Test Error"}
       </button>
       {msg && <div role="status" className={`alert ${msg.ok ? "alert-success" : "alert-warning"}`}>{msg.text}</div>}
     </section>
@@ -219,7 +219,7 @@ function SentryTest() {
 function RolePicker({ value, onChange, roles, label }: { value: string; onChange: (v: string) => void; roles: CustomRole[]; label: string }) {
   return (
     <select className="input" style={{ marginBottom: 0, width: "auto", minWidth: 160 }} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
-      <option value="ADMIN">Admin (full access)</option>
+      <option value="ADMIN">Admin (Full Access)</option>
       {roles.map((r) => (
         <option key={r.id} value={`role:${r.id}`}>{r.name}</option>
       ))}

@@ -37,7 +37,7 @@ export type LayoutItem = { id: string; type?: AddonType; hidden?: boolean; space
 export type BuiltinSection = { id: string; label: string; fields: string[]; editOn?: { page: string; section: string; label: string }; keepVisible?: boolean; hiddenByDefault?: boolean };
 
 const HOME_FIELDS = {
-  hero: ["heroTitle", "heroSub", "searchPlaceholder", "quickTopics", "schoolsLabel", "schools"],
+  hero: ["heroEyebrow", "heroTitle", "heroUnderline", "heroSub", "heroImage", "heroImageAlt", "searchPlaceholder", "quickTopics", "schoolsLabel", "schools"],
   vetting: ["vetTitle", "vetText", "vetLink", "vetPhoto", "vetItems"],
   faq: ["faqTitle", "faq"],
 };
@@ -51,42 +51,44 @@ const MENTOR_SCHOOLS_STRIP: BuiltinSection = {
   editOn: { page: "siteSettings", section: "mentorSchoolsTitle", label: "Site settings page" },
 };
 
-// "Where our students have been accepted": the scrolling strip on Reviews.
+// "Where our students have been accepted": the wall of logos on Reviews.
 const ACCEPTED_STRIP: BuiltinSection = {
   id: "accepted",
-  label: "Where our students have been accepted (scrolling strip)",
+  label: "Where our students have been accepted (logos)",
   fields: [],
   editOn: { page: "siteSettings", section: "acceptedTitle", label: "Site settings page" },
 };
 
-// The homepage's two-column list of the same schools (Dec 2026). A new id, so a layout saved with the old "accepted"
+// The homepage's wall of the same schools (Dec 2026). A new id, so a layout saved with the old "accepted"
 // strip drops it and gets this in its built-in place, above How it works.
-const ACCEPTED_LIST: BuiltinSection = { ...ACCEPTED_STRIP, id: "acceptedList", label: "Where our students have been accepted (two columns)" };
+const ACCEPTED_LIST: BuiltinSection = { ...ACCEPTED_STRIP, id: "acceptedList", label: "Where our students have been accepted (logo wall)" };
 
 export const PAGE_SECTIONS: Record<string, BuiltinSection[]> = {
   home: [
     { id: "hero", label: "Top of the page (headline, search, schools)", fields: HOME_FIELDS.hero },
     MENTOR_SCHOOLS_STRIP,
-    // Order since Dec 2026 (owner's call): where students got in, How it
-    // works, then the mentors, testimonials, and how we vet mentors near
-    // the bottom.
-    { id: "paths", label: "Getting into med school is hard", fields: ["pathsTitle", "pathsText", "paths"] },
+    // Order since the Dec 2 2026 redesign: where students got in, three
+    // paths, How it works, the mentors, testimonials, then the dark second
+    // half (senior team, safety, closing).
     ACCEPTED_LIST,
-    { id: "features", label: "How it works (rows with a picture)", fields: ["featuresTitle", "features", "featuresButton", "featuresMoreLink"] },
-    { id: "featured", label: "Featured mentors", fields: ["featuredTitle", "featuredLink"] },
+    { id: "paths", label: "Getting into med school is hard", fields: ["pathsEyebrow", "pathsTitle", "pathsUnderline", "pathsText", "paths"] },
+    { id: "features", label: "How it works (rows with the phone slideshow)", fields: ["featuresEyebrow", "featuresTitle", "featuresUnderline", "features", "featuresButton", "featuresMoreLink"] },
+    { id: "featured", label: "Featured mentors (slideshow)", fields: ["featuredEyebrow", "featuredTitle", "featuredLink"] },
     { id: "testimonials", label: "Testimonials", fields: ["testimonialsEyebrow", "testimonialsTitle", "testimonials"] },
+    { id: "team", label: "Senior team cards", fields: [], editOn: { page: "seniorTeam", section: "people", label: "Senior team page" } },
+    { id: "safety", label: "Payment and safety", fields: [], editOn: { page: "howItWorks", section: "protection", label: "How it works page" } },
     // Vetting and questions are shown in full on How it works; the
     // homepage links there from the How it works rows instead (Nov 2026
     // streamlining). Both can be turned back on in the Layout tab.
     { id: "vetting", label: "How we vet mentors", fields: HOME_FIELDS.vetting, hiddenByDefault: true },
     { id: "faq", label: "Frequently asked questions", fields: HOME_FIELDS.faq, hiddenByDefault: true },
-    { id: "cta", label: "Final call to action", fields: ["ctaTitle", "ctaText", "ctaButton"] },
+    { id: "cta", label: "Final call to action", fields: ["ctaEyebrow", "ctaTitle", "ctaText", "ctaButton"] },
   ],
   howItWorks: [
-    { id: "intro", label: "Intro", fields: ["title", "intro"] },
-    { id: "steps", label: "Steps", fields: ["stepsTitle", "steps"] },
+    { id: "intro", label: "Intro and picture", fields: ["eyebrow", "title", "intro", "image", "imageAlt"] },
+    { id: "steps", label: "Steps", fields: ["stepsEyebrow", "stepsTitle", "steps"] },
     { id: "vetting", label: "Every mentor, vetted", fields: [], editOn: { page: "home", section: "vetting", label: "Homepage" } },
-    { id: "protection", label: "Payment protection & safety", fields: ["protectTitle", "protectText", "protectItems"] },
+    { id: "protection", label: "Payment protection & safety", fields: ["protectEyebrow", "protectTitle", "protectText", "protectItems"] },
     { id: "faq", label: "Frequently asked questions", fields: [], editOn: { page: "home", section: "faq", label: "Homepage" } },
     { id: "cta", label: "Final call to action", fields: ["ctaTitle", "ctaText"] },
   ],
@@ -97,7 +99,7 @@ export const PAGE_SECTIONS: Record<string, BuiltinSection[]> = {
     { id: "cta", label: "Bottom box", fields: ["ctaTitle", "ctaText", "ctaButton"] },
   ],
   becomeMentor: [
-    { id: "intro", label: "Intro", fields: ["title", "intro", "applyButton"] },
+    { id: "intro", label: "Intro and picture", fields: ["eyebrow", "title", "intro", "image", "imageAlt", "applyButton"] },
     MENTOR_SCHOOLS_STRIP,
     { id: "perks", label: "Perks", fields: ["perks"] },
     // "How to join" (was its own box, id "how") is the top of the
@@ -106,8 +108,8 @@ export const PAGE_SECTIONS: Record<string, BuiltinSection[]> = {
   ],
   reviews: [
     { id: "intro", label: "Intro and rating summary", fields: ["title", "intro"] },
-    ACCEPTED_STRIP,
     { id: "wall", label: "Reviews (or the “no reviews yet” box)", fields: ["emptyTitle", "emptyText"] },
+    ACCEPTED_STRIP,
   ],
   press: [
     { id: "intro", label: "Intro", fields: ["title", "intro"] },

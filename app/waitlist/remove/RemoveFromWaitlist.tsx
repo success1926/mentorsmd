@@ -28,7 +28,7 @@ export function RemoveFromWaitlist({ id, sig }: { id: string; sig: string }) {
     return (
       <div className="stack">
         <Alert tone="success">You&apos;re off the waitlist. We won&apos;t email you about it again.</Alert>
-        <Link href="/mentors" className="btn" style={{ alignSelf: "flex-start" }}>Browse mentors</Link>
+        <Link href="/mentors" className="btn" style={{ alignSelf: "flex-start" }}>Browse Mentors</Link>
       </div>
     );
   }
@@ -36,7 +36,7 @@ export function RemoveFromWaitlist({ id, sig }: { id: string; sig: string }) {
     <div className="stack">
       {error && <Alert tone="danger">{error}</Alert>}
       <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={state === "busy" || !id || !sig} onClick={remove}>
-        {state === "busy" ? "Removing…" : "Remove me from the waitlist"}
+        {state === "busy" ? "Removing…" : "Remove Me from the Waitlist"}
       </button>
     </div>
   );

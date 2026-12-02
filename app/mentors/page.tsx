@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { EmptyState, Icon, ICONS, LoadingBlock } from "@/components/ui";
+import { EmptyState, LoadingBlock } from "@/components/ui";
 import { getSchoolLogos } from "@/lib/schoolLogos";
 import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
@@ -9,13 +9,14 @@ import { parseBrowseFilters, searchMentors, type BrowseFilters as Filters } from
 import { attributionFromCookieHeader } from "@/lib/activity";
 import { logBrowseSearch } from "@/lib/searchLog";
 import { getSiteContent } from "@/lib/siteContentStore";
+import { PageTop } from "@/components/PageTop";
 import { WaitlistBox } from "@/components/WaitlistBox";
 import { GuidedBrowse, type BrowseMentor } from "@/components/GuidedBrowse";
 import { matchMentor } from "@/lib/guidedMatch";
 import { MENTOR_QUICK_LINKS as QUICK, quickLinkHref } from "@/lib/options";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Find your mentor", description: "Browse vetted medical school admissions mentors by specialty, who they help most and price: personal statements, secondaries, MMI and interview prep, MCAT and more." };
+export const metadata = { title: "Find Your Mentor", description: "Browse vetted medical school admissions mentors by specialty, who they help most and price: personal statements, secondaries, MMI and interview prep, MCAT and more." };
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -56,6 +57,8 @@ export default async function BrowsePage({ searchParams }: { searchParams: SP })
     name: m.name,
     credential: m.credential,
     medicalSchool: m.medicalSchool,
+    cardSchool: m.cardSchool,
+    summary: m.summary,
     photoUrl: m.photoUrl,
     mentorStage: m.mentorStage,
     bestFor: m.bestFor,
@@ -78,76 +81,44 @@ export default async function BrowsePage({ searchParams }: { searchParams: SP })
   const activeQuick = QUICK.find((q) => (q.qs ? params.toString() === q.qs : params.toString() === "" || params.toString().startsWith("sort=")))?.label;
 
   return (
-    <div>
-      {/* The one quick-filter row (the top bar doesn't repeat it on /mentors). */}
-      <div className="browse-quick">
-        <nav aria-label="Quick filters" className="wrap tabs">
-          {QUICK.map((q) => (
-            <Link key={q.label} href={quickLinkHref(q)} className="tab" scroll={false} aria-current={activeQuick === q.label ? "page" : undefined}>
-              {q.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
-
-      {/* Same gradient and blobs as the homepage hero. */}
-      <section className="browse-hero">
-        <div className="blob hero-blob-1" />
-        <div className="blob hero-blob-2" />
-        <div className="blob hero-blob-3" />
-        <div className="browse-hero-in">
-          <div className="stack" style={{ gap: 14, minWidth: 0 }}>
-            {c.eyebrow && <span className="eyebrow">{c.eyebrow}</span>}
-            <h1 className="page-title browse-title">{c.title}</h1>
-            {c.intro && <p className="lede">{c.intro}</p>}
-          </div>
-          <form action="/mentors" method="get" className="search-inline" role="search">
-            <div className="search-field">
-              <Icon d={ICONS.search} size={20} />
-              <input name="q" defaultValue={filters.q} aria-label="Search mentors" placeholder="Search by name, school or keyword" />
-            </div>
-            {/* keep the current picks when searching */}
-            {Array.from(params.entries())
-              .filter(([k]) => k !== "q")
-              .map(([k, v], i) => (
-                <input key={`${k}-${v}-${i}`} type="hidden" name={k} value={v} />
+    <div className="wrap public-page">
+      <PageTop eyebrow={c.eyebrow} title={c.title}>
+        {c.intro && <p>{c.intro}</p>}
+      </PageTop>
+      <Suspense fallback={<LoadingBlock lines={2} cards={4} label="Loading mentors…" />}>
+        <GuidedBrowse
+          mentors={browse}
+          logos={logos}
+          q={filters.q}
+          quick={
+            // The one quick-filter row (the top bar doesn't repeat it on /mentors).
+            <nav aria-label="Quick filters" className="browse-quick">
+              {QUICK.map((q) => (
+                <Link key={q.label} href={quickLinkHref(q)} scroll={false} aria-current={activeQuick === q.label ? "page" : undefined}>
+                  {q.label}
+                </Link>
               ))}
-            <button type="submit" className="btn btn-primary">Search</button>
-          </form>
-        </div>
-      </section>
-
-      <div className="browse-body">
-        <div className="page browse-page">
-          {filters.q && (
-            <div className="row-wrap browse-results-for">
-              <span className="text-secondary">Results for &ldquo;{filters.q}&rdquo;</span>
-              <Link href={(() => { const n = new URLSearchParams(params.toString()); n.delete("q"); return `/mentors${n.toString() ? `?${n}` : ""}`; })()} className="link small" scroll={false}>
-                Clear search
-              </Link>
-            </div>
-          )}
-          {nothingListed ? (
-            <EmptyState
-              title={c.emptyTitle}
-              action={
-                <>
-                  <div className="browse-empty-waitlist">
-                    <WaitlistBox title={c.waitlistTitle} text={c.waitlistText} button={c.waitlistButton} success={c.waitlistSuccess} />
-                  </div>
-                  {c.emptyLink && <Link href="/become-a-mentor" className="link small">{c.emptyLink}</Link>}
-                </>
-              }
-            >
-              {c.emptyText}
-            </EmptyState>
-          ) : (
-            <Suspense fallback={<LoadingBlock lines={2} cards={4} label="Loading mentors…" />}>
-              <GuidedBrowse mentors={browse} logos={logos} />
-            </Suspense>
-          )}
-        </div>
-      </div>
+            </nav>
+          }
+          empty={
+            nothingListed ? (
+              <EmptyState
+                title={c.emptyTitle}
+                action={
+                  <>
+                    <div className="browse-empty-waitlist">
+                      <WaitlistBox title={c.waitlistTitle} text={c.waitlistText} button={c.waitlistButton} success={c.waitlistSuccess} />
+                    </div>
+                    {c.emptyLink && <Link href="/become-a-mentor" className="link small">{c.emptyLink}</Link>}
+                  </>
+                }
+              >
+                {c.emptyText}
+              </EmptyState>
+            ) : undefined
+          }
+        />
+      </Suspense>
     </div>
   );
 }

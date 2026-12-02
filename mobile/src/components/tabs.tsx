@@ -11,11 +11,11 @@ export function AreaTabs({ tabs }: { tabs: { name: string; title: string; icon: 
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: c.primary,
-        tabBarInactiveTintColor: c.faint,
-        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line },
+        tabBarActiveTintColor: "#FFFFFF",
+        tabBarInactiveTintColor: c.tabIdle,
+        tabBarStyle: { backgroundColor: c.tabBar, borderTopColor: c.tabLine },
         tabBarLabelStyle: { fontFamily: fonts.bodySemi, fontSize: 11 },
-        tabBarBadgeStyle: { backgroundColor: c.primary, color: c.onPrimary, fontFamily: fonts.bodyBold, fontSize: 11 },
+        tabBarBadgeStyle: { backgroundColor: c.tint3, color: "#1B1834", fontFamily: fonts.bodyBold, fontSize: 11 },
         sceneStyle: { backgroundColor: c.bg },
       }}>
       {tabs.map((t) => (

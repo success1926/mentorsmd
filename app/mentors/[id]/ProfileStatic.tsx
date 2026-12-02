@@ -1,6 +1,6 @@
 // The parts of a mentor's profile that never change while the page is open
-// (About, shown beside the photo; then Known for, Specialties, Admissions experience, Credentials,
-// Clinical & research, Languages, Fun fact, and the reviews list). They are
+// (the bio panel, then Known For, Admissions Experience, Credentials,
+// Clinical & Research, Languages, Fun Fact, and the reviews list). They are
 // rendered on the server and handed to ProfileClient, so the browser only
 // runs code for the buttons and pop-ups. No hooks here.
 import { Collapsible, EmptyState, Stars } from "@/components/ui";
@@ -41,7 +41,7 @@ function LongText({ text, className, limit = 600 }: { text: string; className?: 
     <div className="stack-sm">
       <p className={className}>{head}</p>
       {rest && (
-        <Collapsible variant="inline" title="Read more">
+        <Collapsible variant="inline" title="Read More">
           <p className={className}>{rest}</p>
         </Collapsible>
       )}
@@ -49,153 +49,129 @@ function LongText({ text, className, limit = 600 }: { text: string; className?: 
   );
 }
 
-// About: the bio, quick facts and "students got into" logos. Shown beside
-// the photo at the top of the profile (badge layout, Nov 2026), so it is
-// its own piece rather than part of ProfileBody.
-export function ProfileAbout({ seller, offers, reviews, logos = {} }: { seller: any; offers: OffersLike; reviews: { rating: number }[]; logos?: LogoMap }) {
-  const { first, clientSchools, knownFor, facts } = profileBasics(seller, offers, reviews);
-  if (!(seller.bio || facts.length || clientSchools.length)) return null;
+// The painted panel beside the photo: the bio and what they help with.
+export function ProfileAbout({ seller, offers, reviews }: { seller: any; offers: OffersLike; reviews: { rating: number }[] }) {
+  const { first, specialties } = profileBasics(seller, offers, reviews);
   return (
     <section id="pf-about" className="pf-about" aria-labelledby="about-title">
-      {knownFor[0] ? (
-        <h2 id="about-title" className="pf-lead-title">{knownFor[0]}<span className="pf-dot">.</span></h2>
-      ) : (
-        <h2 id="about-title" className="sr-only">About {first}</h2>
-      )}
-      {seller.bio && <LongText text={seller.bio} className="pf-bio" limit={420} />}
-      {facts.length > 0 && (
-        <ul className="profile-facts">
-          {facts.map((f) => (
-            <li key={f.label}>
-              <b>{f.value}</b>
-              <span>{f.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {clientSchools.length > 0 && (
-        <div className="profile-panel">
-          <ClientSchools schools={clientSchools} logos={logos} size={44} label={`${first}'s students got into:`} />
+      <h2 id="about-title" className="sr-only">About {first}</h2>
+      {seller.bio && <LongText text={seller.bio} className="pf-bio" limit={900} />}
+      {specialties.length > 0 && (
+        <div>
+          <p className="pf-helps">What {first} Helps With</p>
+          <div className="row-wrap pf-helps-tags">
+            {specialties.map((t) => <span key={t}>{t}</span>)}
+          </div>
         </div>
       )}
     </section>
   );
 }
 
+// One section: its label on the left, the content on the right.
+function Sec({ id, label, children }: { id: string; label: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section id={`pf-${id}`} className="pf-sec" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`}>{label}</h2>
+      <div>{children}</div>
+    </section>
+  );
+}
+
 export function ProfileBody({ seller, offers, reviews, logos = {} }: { seller: any; offers: OffersLike; reviews: { rating: number }[]; logos?: LogoMap }) {
-  const { first, bestFor, specialties, roles, highlights, knownFor, languages } = profileBasics(seller, offers, reviews);
+  const { first, bestFor, roles, highlights, knownFor, languages, facts, clientSchools } = profileBasics(seller, offers, reviews);
   const stages: string[] = (seller.strongestStages || []).map((s: string) => labelFor(STRONGEST_STAGES, s));
   const experience = [
-    ...roles.map((r) => ({ title: `${labelFor(ADMISSIONS_ROLE_TYPES, r.type)}${r.former ? " (former)" : ""}`, sub: [r.place, r.years].filter(Boolean).join(" · ") })),
-    ...(typeof seller.yearsAdvising === "number" ? [{ title: `${seller.yearsAdvising} ${seller.yearsAdvising === 1 ? "year" : "years"} advising applicants`, sub: "" }] : []),
-    ...(typeof seller.applicantsSupported === "number" ? [{ title: `About ${seller.applicantsSupported} applicants supported`, sub: "" }] : []),
+    ...roles.map((r) => ({ title: `${labelFor(ADMISSIONS_ROLE_TYPES, r.type)}${r.former ? " (Former)" : ""}`, sub: [r.place, r.years].filter(Boolean).join(" · ") })),
+    ...(typeof seller.yearsAdvising === "number" ? [{ title: `${seller.yearsAdvising} ${seller.yearsAdvising === 1 ? "Year" : "Years"} Advising Applicants`, sub: "" }] : []),
+    ...(typeof seller.applicantsSupported === "number" ? [{ title: `About ${seller.applicantsSupported} Applicants Supported`, sub: "" }] : []),
   ];
   return (
     <>
       {knownFor.length > 0 && (
-        <section id="pf-known" className="pf-sec" aria-labelledby="known-title">
-          <h2 id="known-title">What {first} is <em>known for</em></h2>
-          <div className="pf-known">
-            {knownFor.map((t, i) => (
-              <div key={i}>
-                <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-                {t}
-              </div>
-            ))}
-          </div>
-        </section>
+        <Sec id="known" label="Known For">
+          {knownFor.map((t, i) => <p key={i} className="pf-known">“{t}”</p>)}
+        </Sec>
       )}
 
-      {(specialties.length > 0 || bestFor.length > 0) && (
-        <section id="pf-specialties" className="pf-sec" aria-labelledby="specialties-title">
-          <h2 id="specialties-title">Specialties</h2>
-          <div className="pf-two">
-            {specialties.length > 0 && (
-              <div className="stack-sm">
-                <span className="pf-label">What {first} helps with</span>
-                <div className="row-wrap" style={{ gap: 8 }}>
-                  {specialties.map((t) => <span key={t} className="badge badge-brand badge-lg">{t}</span>)}
-                </div>
-              </div>
-            )}
-            {bestFor.length > 0 && (
-              <div className="stack-sm">
-                <span className="pf-label">Best for</span>
-                <div className="row-wrap" style={{ gap: 6 }}>
-                  {bestFor.map((t) => <span key={t} className="badge badge-lg">{t}</span>)}
-                </div>
-              </div>
-            )}
+      {(facts.length > 0 || clientSchools.length > 0) && (
+        <Sec id="facts" label="At a Glance">
+          {facts.length > 0 && (
+            <ul className="pf-facts">
+              {facts.map((f) => (
+                <li key={f.label}>
+                  <b>{f.value}</b>
+                  <span>{f.label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {clientSchools.length > 0 && <ClientSchools schools={clientSchools} logos={logos} size={44} label={`${first}'s students got into:`} />}
+        </Sec>
+      )}
+
+      {bestFor.length > 0 && (
+        <Sec id="best" label="Best For">
+          <div className="row-wrap gb-tags">
+            {bestFor.map((t) => <span key={t} className="gb-tag">{t}</span>)}
           </div>
-        </section>
+        </Sec>
       )}
 
       {(experience.length > 0 || stages.length > 0) && (
-        <section id="pf-experience" className="pf-sec" aria-labelledby="experience-title">
-          <h2 id="experience-title">Admissions experience</h2>
+        <Sec id="experience" label="Admissions Experience">
           {experience.length > 0 && (
-            <ul className="profile-timeline">
+            <ul className="pf-list">
               {experience.map((e, i) => (
                 <li key={i}>
                   <b>{e.title}</b>
-                  {e.sub && <span className="text-secondary">{e.sub}</span>}
+                  {e.sub && <span className="text-secondary"> · {e.sub}</span>}
                 </li>
               ))}
             </ul>
           )}
           {stages.length > 0 && (
-            <p className="text-secondary">
-              <b className="pf-strong">Strongest at:</b> {stages.join(", ")}
+            <p className="pf-strongest">
+              <b>Strongest At:</b> {stages.join(", ")}
             </p>
           )}
-        </section>
+        </Sec>
       )}
 
       {highlights.length > 0 && (
-        <section id="pf-credentials" className="pf-sec" aria-labelledby="highlights-title">
-          <h2 id="highlights-title">Credentials &amp; <em>highlights</em></h2>
-          <ul className="pf-creds">
+        <Sec id="credentials" label="Credentials & Highlights">
+          <ul className="pf-list">
             {highlights.map((t, i) => (
               <li key={i}>
                 <span className="pf-pre">{t}</span>
               </li>
             ))}
           </ul>
-        </section>
+        </Sec>
       )}
 
       {(seller.specialtyInterest || seller.researchSummary) && (
-        <section id="pf-research" className="pf-sec" aria-labelledby="clinical-title">
-          <h2 id="clinical-title">Clinical &amp; research</h2>
-          {seller.specialtyInterest && <span className="pf-interest">Specialty interest: {seller.specialtyInterest}</span>}
+        <Sec id="research" label="Clinical & Research">
+          {seller.specialtyInterest && <p><b>Specialty Interest:</b> {seller.specialtyInterest}</p>}
           {seller.researchSummary && <LongText text={seller.researchSummary} className="text-secondary pf-longtext" />}
-        </section>
+        </Sec>
       )}
 
-      {(languages.length > 0 || seller.funFact) && (
-        <section id="pf-more" className="pf-sec" aria-label={languages.length && seller.funFact ? "Languages and fun fact" : languages.length ? "Languages" : "Fun fact"}>
-          <div className="pf-two">
-            {languages.length > 0 && (
-              <div className="stack" style={{ gap: 12 }}>
-                <h2>Languages</h2>
-                <div className="row-wrap" style={{ gap: 10 }}>
-                  {languages.map((l) => (
-                    <span key={l.name} className="pf-lang">
-                      <b>{l.name}</b>
-                      <small>{labelFor(LANGUAGE_LEVELS, l.level)}{l.canAdvise ? " · can advise in it" : ""}</small>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-            {seller.funFact && (
-              <div className="stack" style={{ gap: 12 }}>
-                <h2>Fun fact</h2>
-                <p className="pf-fun">{seller.funFact}</p>
-              </div>
-            )}
-          </div>
-        </section>
+      {languages.length > 0 && (
+        <Sec id="languages" label="Languages">
+          <ul className="pf-list">
+            {languages.map((l) => (
+              <li key={l.name}>
+                <b>{l.name}</b> <span className="text-secondary">· {labelFor(LANGUAGE_LEVELS, l.level)}{l.canAdvise ? " · can advise in it" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </Sec>
+      )}
+      {seller.funFact && (
+        <Sec id="fun" label="Fun Fact">
+          <p className="pf-pre">{seller.funFact}</p>
+        </Sec>
       )}
     </>
   );
@@ -219,14 +195,14 @@ function ReviewCard({ r }: { r: ReviewItem }) {
 
 // The reviews list: the newest few, then "Show all reviews" for the rest.
 export function ReviewList({ reviews, first }: { reviews: ReviewItem[]; first: string }) {
-  if (reviews.length === 0) return <EmptyState title="No reviews yet">{first} is new to MentorsMD.</EmptyState>;
+  if (reviews.length === 0) return <EmptyState title="No Reviews Yet">{first} is new to MentorsMD.</EmptyState>;
   const shown = reviews.slice(0, REVIEWS_SHOWN);
   const rest = reviews.slice(REVIEWS_SHOWN);
   return (
     <>
       {shown.map((r) => <ReviewCard key={r.id} r={r} />)}
       {rest.length > 0 && (
-        <Collapsible variant="row" title="Show all reviews" count={reviews.length} bodyClassName="stack">
+        <Collapsible variant="row" title="Show All Reviews" count={reviews.length} bodyClassName="stack">
           {rest.map((r) => <ReviewCard key={r.id} r={r} />)}
         </Collapsible>
       )}

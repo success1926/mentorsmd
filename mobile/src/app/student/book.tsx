@@ -110,7 +110,7 @@ export default function Book() {
       {d?.slots.length ? <SlotPicker slots={d.slots} value={slot} onChange={setSlot} /> : null}
       {d?.slots.length ? <Small>Moving a call inside 24 hours needs a reason. The Join button opens 10 minutes before the start.</Small> : null}
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="dark" disabled={!slot || busy || tooShort} label={busy ? "Booking…" : !slot ? "Pick a time" : payPerCall ? `Book and pay ${dollars(price)}` : `Book ${fmtDateTime(slot)}`} onPress={book} />
+      <Btn kind="dark" disabled={!slot || busy || tooShort} label={busy ? "Booking…" : !slot ? "Pick a Time" : payPerCall ? `Book and Pay ${dollars(price)}` : `Book ${fmtDateTime(slot)}`} onPress={book} />
     </Screen>
   );
 }

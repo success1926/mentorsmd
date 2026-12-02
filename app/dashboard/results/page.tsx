@@ -17,7 +17,7 @@ export default async function CycleResultsPage() {
   if ((session?.user as any)?.role !== "BUYER") notFound();
   return (
     <div className="page-mid stack-lg" style={{ gap: 24 }}>
-      <PageHeader title="Cycle results" lede="Keep track of every school you applied to this cycle, and which MentorsMD mentors helped. Only you and the MentorsMD team can see this." />
+      <PageHeader title="Cycle Results" lede="Keep track of every school you applied to this cycle, and which MentorsMD mentors helped. Only you and the MentorsMD team can see this." />
       <ResultsEditor />
     </div>
   );

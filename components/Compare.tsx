@@ -184,7 +184,7 @@ export function CompareTray({ highlight = [] }: { highlight?: string[] }) {
     <div className="compare-tray" role="region" aria-label="Compare mentors">
       <div className="compare-in">
         <div className="compare-bar">
-          <b className="compare-title">{n > 1 ? `Comparing ${n} mentors` : "Pick one more to compare"}</b>
+          <b className="compare-title">{n > 1 ? `Comparing ${n} Mentors` : "Pick One More to Compare"}</b>
           <div className="compare-faces">
             {ms.map((m) => (
               <span key={m.id} className="compare-face">
@@ -193,12 +193,12 @@ export function CompareTray({ highlight = [] }: { highlight?: string[] }) {
                 <button type="button" onClick={() => c.remove(m.id)} aria-label={`Remove ${m.name} from compare`}>×</button>
               </span>
             ))}
-            {n < COMPARE_MAX && <span className="compare-slot">{n < 2 ? "+ add a mentor" : "+ add one more"}</span>}
+            {n < COMPARE_MAX && <span className="compare-slot">{n < 2 ? "+ Add a Mentor" : "+ Add One More"}</span>}
           </div>
           <div className="compare-acts">
             <button type="button" className="btn btn-sm compare-ghost" onClick={() => c.clear()}>Clear</button>
             <button type="button" className="btn btn-primary btn-sm toggle-btn" disabled={n < 2} aria-expanded={open && n > 1} aria-controls="compare-table" onClick={() => setOpen((o) => !o)}>
-              {open ? "Hide comparison" : "Compare side by side"}
+              {open ? "Hide Comparison" : "Compare Side by Side"}
             </button>
           </div>
         </div>
@@ -229,11 +229,11 @@ export function CompareTray({ highlight = [] }: { highlight?: string[] }) {
                     {m.fromRateCents && m.rateCents && m.fromRateCents < m.rateCents && <small className="cmp-sub">from {money(m.fromRateCents)}/hr with bundles</small>}
                   </>
                 )))}
-                {row("Packages", ms.map((m) => (m.packageCount ? `${m.packageCount} ${m.packageCount === 1 ? "package" : "packages"}` : "Hours only")))}
-                {row("Best for", ms.map((m) => m.bestFor.join(", ") || "—"))}
+                {row("Packages", ms.map((m) => (m.packageCount ? `${m.packageCount} ${m.packageCount === 1 ? "package" : "packages"}` : "Hours Only")))}
+                {row("Best For", ms.map((m) => m.bestFor.join(", ") || "—"))}
                 {services.map((s) => row(s.label, ms.map((m) => (m.services.includes(s.value) ? yes : no)), highlight.includes(s.value)))}
-                {row("Admissions roles", ms.map((m) => m.roles.join(" · ") || "—"))}
-                {row("Known for", ms.map((m) => (m.knownFor ? <em className="cmp-known">“{m.knownFor}”</em> : "—")))}
+                {row("Admissions Roles", ms.map((m) => m.roles.join(" · ") || "—"))}
+                {row("Known For", ms.map((m) => (m.knownFor ? <em className="cmp-known">“{m.knownFor}”</em> : "—")))}
                 {row("Languages", ms.map((m) => m.languages.join(", ") || "—"))}
                 {row("Reviews", ms.map((m) => (m.reviewCount ? <Stars value={m.avgRating ?? 0} count={m.reviewCount} compact /> : "New to MentorsMD")))}
                 <tr>
@@ -241,7 +241,7 @@ export function CompareTray({ highlight = [] }: { highlight?: string[] }) {
                   {ms.map((m) => (
                     <td key={m.id}>
                       <div className="row-wrap" style={{ gap: 8 }}>
-                        <Link href={`/mentors/${m.id}?intro=1`} className="btn btn-primary btn-sm">Free intro call</Link>
+                        <Link href={`/mentors/${m.id}?intro=1`} className="btn btn-primary btn-sm">Free Intro Call</Link>
                         <Link href={`/mentors/${m.id}`} className="btn btn-sm compare-ghost">Profile</Link>
                       </div>
                     </td>

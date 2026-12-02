@@ -1,5 +1,5 @@
 import { docOrDefault } from "@/lib/legal";
-import { LegalBody, LegalHeader } from "@/components/LegalBody";
+import { LegalPage } from "@/components/LegalBody";
 
 export const metadata = { alternates: { canonical: "/mentor-agreement" }, title: "Mentor Agreement", description: "The agreement every MentorsMD mentor accepts before working with students." };
 
@@ -10,10 +10,5 @@ export const dynamic = "force-dynamic";
 
 export default async function MentorAgreementPage() {
   const doc = await docOrDefault("MENTOR_AGREEMENT");
-  return (
-    <div className="page-narrow">
-      <LegalHeader title={doc.title} version={doc.version} publishedAt={doc.publishedAt} />
-      {doc.body && <LegalBody body={doc.body} />}
-    </div>
-  );
+  return <LegalPage current="/mentor-agreement" title={doc.title} version={doc.version} publishedAt={doc.publishedAt} body={doc.body} />;
 }

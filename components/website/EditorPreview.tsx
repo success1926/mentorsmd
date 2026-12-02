@@ -85,7 +85,7 @@ export const EditorPreview = forwardRef<EditorPreviewHandle, { pageKey: string; 
         </span>
         {loading && <span className="text-muted small" role="status">Loading…</span>}
         <span style={{ flex: 1 }} />
-        <a className="link small" href={src} target="_blank" rel="noreferrer">Open in a new tab ↗</a>
+        <a className="link small" href={src} target="_blank" rel="noreferrer">Open in a New Tab ↗</a>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onHide}>Hide</button>
       </div>
       <div ref={stage} className={`ws-preview-stage ws-preview-${device}`}>

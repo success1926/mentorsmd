@@ -11,7 +11,7 @@ export function AboutYouNudge({ style }: { style?: React.CSSProperties }) {
   if (!student || student.profileFilled) return null;
   return (
     <span className="text-muted small" style={style}>
-      Mentors can help faster when they know your stage. <Link href="/about-you" className="link">Add it in About you</Link> (1 minute).
+      Mentors can help faster when they know your stage. <Link href="/about-you" className="link">Add It in About You</Link> (1 minute).
     </span>
   );
 }

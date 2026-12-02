@@ -20,22 +20,40 @@ export const TESTIMONIALS: Testimonial[] = [
 ];
 
 // Optional photos (put files in /public/images and list the paths here).
-// Without a photo, each card shows the brand gradient instead.
+// Without a photo, each card shows its painted color only.
 export const PHOTOS = {
-  pathApplication: "", // e.g. "/images/writing.jpg"
-  pathInterviews: "",
-  pathPlan: "",
+  hero: "/images/home/whitecoat.jpg",
+  howItWorks: "/images/home/interview.jpg",
+  becomeMentor: "/images/home/coats2.jpg",
+  pathApplication: "/images/home/write.jpg",
+  pathInterviews: "/images/home/interview.jpg",
+  pathPlan: "/images/home/plan.jpg",
   vetting: "",
 };
 
 // The Senior team page (/senior-team). Photos live in /public/images/team.
 // `photoPosition` is the CSS object-position for cropping the portrait.
 // Bios are adapted for MentorsMD from the ones on admitmd.com.
-export type TeamMember = { name: string; title: string; creds?: string; photo: string; photoPosition?: string; bio: string[]; focus: string[] };
+export type TeamMember = { name: string; title: string; school?: string; creds?: string; photo: string; photoPosition?: string; bio: string[]; focus: string[] };
 export const SENIOR_TEAM: TeamMember[] = [
+  {
+    name: "Shwetabh Tarun",
+    title: "Co-founder",
+    school: "University of Pittsburgh School of Medicine",
+    creds: "Admissions committee interviewer, University of Pittsburgh School of Medicine",
+    photo: "/images/team/shwetabh.jpg",
+    photoPosition: "50% 15%",
+    bio: [
+      "Shwetabh is a graduate of the University of Pittsburgh School of Medicine with a clinical interest in internal medicine and a focus on health policy. He has served as an interviewer on the admissions committee, evaluating applicants and contributing to the selection process.",
+      "He has guided numerous students to acceptance at highly competitive institutions, including Harvard, Stanford, Penn and Johns Hopkins, as well as several top BS/MD programs. His approach is highly individualized: finding each student’s own path to medical school and positioning them for long-term success.",
+      "At MentorsMD, Shwetabh interviews every prospective mentor and looks for that same individualized approach, so students get advice built around them rather than a template.",
+    ],
+    focus: ["MD admissions strategy", "Post-bacc & SMP admissions", "BS/MD admissions"],
+  },
   {
     name: "Stephen Frederico",
     title: "Co-founder",
+    school: "University of Pittsburgh School of Medicine",
     creds: "Four years on the University of Pittsburgh School of Medicine admissions committee",
     photo: "/images/team/stephen.jpg",
     photoPosition: "50% 0%",
@@ -49,21 +67,9 @@ export const SENIOR_TEAM: TeamMember[] = [
     focus: ["Application strategy", "School selection", "Personal statements & secondaries", "Interview preparation"],
   },
   {
-    name: "Shwetabh Tarun",
-    title: "Co-founder",
-    creds: "Admissions committee interviewer, University of Pittsburgh School of Medicine",
-    photo: "/images/team/shwetabh.jpg",
-    photoPosition: "50% 15%",
-    bio: [
-      "Shwetabh is a graduate of the University of Pittsburgh School of Medicine with a clinical interest in internal medicine and a focus on health policy. He has served as an interviewer on the admissions committee, evaluating applicants and contributing to the selection process.",
-      "He has guided numerous students to acceptance at highly competitive institutions, including Harvard, Stanford, Penn and Johns Hopkins, as well as several top BS/MD programs. His approach is highly individualized: finding each student’s own path to medical school and positioning them for long-term success.",
-      "At MentorsMD, Shwetabh interviews every prospective mentor and looks for that same individualized approach, so students get advice built around them rather than a template.",
-    ],
-    focus: ["MD admissions strategy", "Post-bacc & SMP admissions", "BS/MD admissions"],
-  },
-  {
     name: "Rachel Rozelle",
     title: "Director of Operations & Client Experience",
+    school: "Trinity College Dublin · University of British Columbia",
     creds: "More than five years in higher education administration and admissions consulting",
     photo: "/images/team/rachel.jpg",
     photoPosition: "50% 15%",

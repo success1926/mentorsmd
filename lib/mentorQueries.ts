@@ -47,6 +47,9 @@ export type MentorCardData = {
   name: string;
   credential: string | null;
   medicalSchool: string | null;
+  // The medical school itself when there is one (BS/MD students list the one
+  // their program leads to), otherwise the same as medicalSchool.
+  cardSchool: string | null;
   bio: string | null;
   // One or two sentences from the bio, for the homepage cards.
   summary: string | null;
@@ -104,7 +107,7 @@ const gigSelect = {
 // mentor's strongest stages, so hourly-only mentors can be found too.
 // Shared by all visitors for up to a minute (lib/publicCache.ts), one cached
 // result per set of filters.
-const cachedSearch = publicCache("browse-mentors-v3", (f: BrowseFilters) => searchMentorsFresh(f));
+const cachedSearch = publicCache("browse-mentors-v4", (f: BrowseFilters) => searchMentorsFresh(f));
 
 export async function searchMentors(f: BrowseFilters): Promise<MentorCardData[]> {
   const cards = await cachedSearch(f);
@@ -203,6 +206,7 @@ async function searchMentorsFresh(f: BrowseFilters): Promise<MentorCardData[]> {
       credential: m.credential,
       // The school shown on the card: the college for undergrads.
       medicalSchool: mentorSchoolName(m),
+      cardSchool: m.medicalSchool || mentorSchoolName(m),
       bio: m.bio,
       summary: bioSummary(m.bio),
       photoUrl: m.photoUrl,

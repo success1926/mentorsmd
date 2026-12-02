@@ -107,7 +107,7 @@ export function LayoutEditor({
                     className="ws-layout-remove"
                     aria-label={`Remove ${label}`}
                     onClick={() => {
-                      void confirmDialog({ title: `Remove the “${label}” section?`, body: "Its text goes too.", confirmLabel: "Remove", danger: true }).then((ok) => ok && onChange(value.filter((_, n) => n !== i)));
+                      void confirmDialog({ title: `Remove the “${label}” Section?`, body: "Its text goes too.", confirmLabel: "Remove", danger: true }).then((ok) => ok && onChange(value.filter((_, n) => n !== i)));
                     }}
                   >
                     Remove
@@ -130,7 +130,7 @@ export function LayoutEditor({
           return (
             <li key={it.id} className={`ws-layout-item${changed ? " ws-changed" : ""}`}>
               {row}
-              <Collapsible id={`ws-lay-${it.id}`} variant="inline" title="Edit this section" className="ws-layout-fields" bodyClassName="ws-layout-fields-body">
+              <Collapsible id={`ws-lay-${it.id}`} variant="inline" title="Edit This Section" className="ws-layout-fields" bodyClassName="ws-layout-fields-body">
                   <span className="field-help">{def.help}</span>
                   {Object.entries(def.fields).map(([k, f]) =>
                     f.type === "list" ? (
@@ -150,7 +150,7 @@ export function LayoutEditor({
             <option key={k} value={k}>{ADDON_TYPES[k].label}</option>
           ))}
         </select>
-        <button type="button" className="btn btn-soft" disabled={addons >= MAX_ADDONS} onClick={add}>+ Add a section</button>
+        <button type="button" className="btn btn-soft" disabled={addons >= MAX_ADDONS} onClick={add}>+ Add a Section</button>
         <span className="text-muted small">Added at the bottom; move it with the arrows.</span>
       </div>
     </div>

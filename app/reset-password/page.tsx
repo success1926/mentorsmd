@@ -37,7 +37,7 @@ function ResetPasswordForm() {
     return (
       <>
         <p className="text-secondary">This link is missing its reset code. Request a new one.</p>
-        <Link href="/forgot-password" className="btn btn-primary btn-block">Request a new link</Link>
+        <Link href="/forgot-password" className="btn btn-primary btn-block">Request a New Link</Link>
       </>
     );
   }
@@ -46,27 +46,27 @@ function ResetPasswordForm() {
     return (
       <>
         <p className="text-secondary">Your password has been changed. You can log in with it now.</p>
-        <Link href="/login" className="btn btn-primary btn-block">Log in</Link>
+        <Link href="/login" className="btn btn-primary btn-block">Log In</Link>
       </>
     );
   }
 
   return (
     <form onSubmit={handleSubmit}>
-      <Field id="pw" label="New password" help="At least 8 characters.">
+      <Field id="pw" label="New Password" help="At least 8 characters.">
         <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
-      <Field id="pw2" label="Confirm new password">
+      <Field id="pw2" label="Confirm New Password">
         <input className="input" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       </Field>
       {error && (
         <Alert tone="danger" style={{ marginBottom: 12 }}>
           {error}{" "}
-          {error.includes("Request a new one") && <Link href="/forgot-password" className="link">Request a new link</Link>}
+          {error.includes("Request a new one") && <Link href="/forgot-password" className="link">Request a New Link</Link>}
         </Alert>
       )}
       <button className="btn btn-primary btn-lg btn-block" disabled={loading || !password || !confirm}>
-        {loading ? "Saving…" : "Set new password"}
+        {loading ? "Saving…" : "Set New Password"}
       </button>
     </form>
   );
@@ -74,9 +74,9 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <AuthShell title="Almost there" body="Choose a new password and you'll be back to your messages, packages and calls.">
+    <AuthShell title="Almost There" body="Choose a new password and you'll be back to your messages, packages and calls.">
       <div className="stack">
-        <h1 className="auth-title">Choose a new password</h1>
+        <h1 className="auth-title">Choose a New Password</h1>
         {/* useSearchParams needs a Suspense boundary in the Next.js app router */}
         <Suspense fallback={<p className="text-secondary">Loading…</p>}>
           <ResetPasswordForm />

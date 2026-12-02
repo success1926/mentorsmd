@@ -108,7 +108,7 @@ export default function MentorChat() {
         <Hdr title={name} sub={student?.minorStatus ? "Student · Under 18" : "Student"} />
         {student ? (
           <RowV style={{ justifyContent: "flex-end" }}>
-            <Link label="Report or block" onPress={() => safety({ userId: student.id, name, conversationId: id }, () => head.reload())} />
+            <Link label="Report or Block" onPress={() => safety({ userId: student.id, name, conversationId: id }, () => head.reload())} />
           </RowV>
         ) : null}
         {head.error && !head.data ? <LoadError error={head.error} onRetry={head.reload} /> : null}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { LoadingBlock, PageHeader } from "@/components/ui";
+import { titleCase } from "@/lib/titleCase";
 import { fmtDateTime } from "@/lib/format";
 
 type PageRow = { key: string; label: string; path: string; about: string | null; hasDraft: boolean; updatedAt: string | null; publishedAt: string | null };
@@ -43,14 +44,14 @@ export default function AdminWebsitePage() {
         {pages?.map((p) => (
           <Link key={p.key} href={`/admin/website/${p.key}`} className="card row" style={{ gap: 16, justifyContent: "space-between", flexWrap: "wrap" }}>
             <span className="stack-sm" style={{ gap: 2 }}>
-              <b className="card-title">{p.label}</b>
+              <b className="card-title">{titleCase(p.label)}</b>
               <span className="text-secondary small">
                 {p.about || p.path}
                 {p.publishedAt ? ` · last published ${fmtDateTime(p.publishedAt)}` : " · built-in text"}
               </span>
             </span>
             <span className="row" style={{ gap: 10 }}>
-              {p.hasDraft ? <span className="badge badge-pink">Unpublished changes</span> : <span className="badge">Up to date</span>}
+              {p.hasDraft ? <span className="badge badge-pink">Unpublished Changes</span> : <span className="badge">Up to Date</span>}
               <span aria-hidden="true">→</span>
             </span>
           </Link>

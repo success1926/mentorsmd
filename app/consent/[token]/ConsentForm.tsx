@@ -54,15 +54,15 @@ export function ConsentForm({ token, studentName, expiresAt }: { token: string; 
           I am {studentName}&apos;s parent or legal guardian. I have read the Parental Consent form and the Terms of Service, and I consent to {first} using MentorsMD.
         </span>
       </label>
-      <Field id="consent-signature" label="Type your full name as your signature" help="Typing your name here counts as your electronic signature. We record it with the date, time, your IP address and browser.">
+      <Field id="consent-signature" label="Type Your Full Name as Your Signature" help="Typing your name here counts as your electronic signature. We record it with the date, time, your IP address and browser.">
         <input className="input" autoComplete="name" value={signature} onChange={(e) => setSignature(e.target.value)} placeholder="First and last name" />
       </Field>
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="row-wrap">
         <button className="btn btn-primary btn-lg" disabled={busy || !confirm || signature.trim().length < 3} onClick={() => send("consent")}>
-          {busy ? "Saving…" : "I consent"}
+          {busy ? "Saving…" : "I Consent"}
         </button>
-        <button className="btn btn-ghost" disabled={busy} onClick={() => send("decline")}>I don&apos;t consent</button>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => send("decline")}>I Don&apos;t Consent</button>
       </div>
       <span className="text-muted small">This link works until {fmtDay(expiresAt)}.</span>
     </section>

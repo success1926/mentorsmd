@@ -48,9 +48,9 @@ function LiveProfile({ id }: { id: string }) {
     );
   return (
     <Screen>
-      <Hdr title={card?.name || "Mentor"} sub={card?.stage} />
+      <Hdr title={card?.name || "Mentor"} />
       {loading ? <Loading label="Loading the profile" /> : null}
-      {error ? <Card tone="warn"><TT>Couldn’t load this profile</TT><Note>{error}</Note><Btn kind="line" label="Try again" onPress={reload} /></Card> : null}
+      {error ? <Card tone="warn"><TT>Couldn’t Load This Profile</TT><Note>{error}</Note><Btn kind="line" label="Try Again" onPress={reload} /></Card> : null}
     </Screen>
   );
 }
@@ -80,7 +80,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
   const notStudent = () => {
     if (!user) {
       toast("Sign in with a student account first");
-      router.push("/");
+      router.push("/sign-in");
     } else toast(isMe ? "This is how students see your profile" : "Only student accounts can message, book or buy");
   };
   const message = async () => {
@@ -126,14 +126,14 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
       <RowV style={{ justifyContent: "space-between", alignItems: "flex-start" }}><H style={{ flex: 1 }}>{o.title}</H><Price>{dollars(o.price)}</Price></RowV>
       <Small>About {hrsLabel(o)}{o.rateCents ? ` · ${dollars(o.rateCents)}/hr` : ""} · calls + written work</Small>
       {o.description ? <ReadMore text={o.description} /> : null}
-      {!isMe ? <Btn kind="dark" label={isStudent && unlocked ? `Buy for ${dollars(o.price)}` : "Buy this package"} onPress={() => { closeSheet(); buy(o, o.title); }} /> : null}
+      {!isMe ? <Btn kind="dark" label={isStudent && unlocked ? `Buy for ${dollars(o.price)}` : "Buy This Package"} onPress={() => { closeSheet(); buy(o, o.title); }} /> : null}
       <Btn kind="line" label="Close" onPress={closeSheet} />
       <Small>The hours are an estimate: if it takes longer, you add hours at the same rate. Unused hours aren’t refunded if you finish early.</Small>
     </>
   ));
   const allPackages = () => openSheet(() => (
     <>
-      <H>{name1}’s packages ({offers.packages.length})</H>
+      <H>{name1}’s Packages ({offers.packages.length})</H>
       {offers.packages.map((o) => (
         <Pressable key={o.id} accessibilityRole="button" onPress={() => showPackage(o)} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderColor: c.line, minHeight: 44 }}>
           <View style={{ flex: 1 }}><TT>{o.title}</TT><Small>About {hrsLabel(o)}</Small></View>
@@ -163,11 +163,11 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
   const secs: Sec[] = [];
   if (knownFor.length) {
     const tints = [c.blue, c.tint, c.pinkSoft];
-    secs.push({ id: "known", label: "Known for", body: (
+    secs.push({ id: "known", label: "Known For", body: (
       <>
-        <SecTitle a={`What ${name1} is `} b="known for" />
+        <SecTitle a={`What ${name1} Is `} b="Known For" />
         {knownFor.map((k, i) => (
-          <View key={k} style={{ backgroundColor: tints[i % 3], borderRadius: 18, padding: 16, gap: 8 }}>
+          <View key={k} style={{ backgroundColor: tints[i % 3], borderRadius: 10, padding: 16, gap: 8 }}>
             <Text style={{ fontFamily: fonts.displayRegular, fontStyle: "italic", fontSize: 15, color: c.primary }}>{String(i + 1).padStart(2, "0")}</Text>
             <Text style={{ fontFamily: fonts.displayRegular, fontSize: 18, lineHeight: 24, color: c.ink }}>{k}</Text>
           </View>
@@ -179,15 +179,15 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
     secs.push({ id: "specialties", label: "Specialties", body: (
       <>
         <SecTitle a="Specialties" />
-        {m.specialties.length ? <><Label>What {name1} helps with</Label><Chips>{m.specialties.map((s) => <Chip key={s} label={s} />)}</Chips></> : null}
-        {m.best.length ? <><Label>Best for</Label><Chips>{m.best.map((s) => <Chip key={s} label={s} tone="gray" />)}</Chips></> : null}
+        {m.specialties.length ? <><Label>What {name1} Helps With</Label><Chips>{m.specialties.map((s) => <Chip key={s} label={s} />)}</Chips></> : null}
+        {m.best.length ? <><Label>Best For</Label><Chips>{m.best.map((s) => <Chip key={s} label={s} tone="gray" />)}</Chips></> : null}
       </>
     ) });
   }
   if (m.roles.length || m.stagesLabel) {
     secs.push({ id: "experience", label: "Experience", body: (
       <>
-        <SecTitle a="Admissions experience" />
+        <SecTitle a="Admissions Experience" />
         <View style={{ borderLeftWidth: 2, borderColor: c.avatar, paddingLeft: 16, gap: 12 }}>
           {m.roles.map((r) => {
             const [title, ...rest] = r.split(" · ");
@@ -210,7 +210,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
       <>
         <SecTitle a="Credentials & " b="highlights" />
         {highlights.map((h) => (
-          <View key={h} style={{ flexDirection: "row", gap: 12, backgroundColor: c.wash, borderWidth: 1, borderColor: c.line, borderRadius: 14, padding: 14 }}>
+          <View key={h} style={{ flexDirection: "row", gap: 12, backgroundColor: c.wash, borderWidth: 1, borderColor: c.line, borderRadius: 10, padding: 14 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.primary, marginTop: 6 }} />
             <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{h}</Text>
           </View>
@@ -221,20 +221,20 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
   if (m.specialtyInterest || m.research) {
     secs.push({ id: "research", label: "Research", body: (
       <>
-        <SecTitle a="Clinical & research" />
-        {m.specialtyInterest ? <View style={{ alignSelf: "flex-start", backgroundColor: c.tint, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}><Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.deep }}>Specialty interest: {m.specialtyInterest}</Text></View> : null}
+        <SecTitle a="Clinical & Research" />
+        {m.specialtyInterest ? <View style={{ alignSelf: "flex-start", backgroundColor: c.tint, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 }}><Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.deep }}>Specialty interest: {m.specialtyInterest}</Text></View> : null}
         {m.research ? <ReadMore text={m.research} /> : null}
       </>
     ) });
   }
   if (m.langs || m.fun) {
-    secs.push({ id: "more", label: m.langs && m.fun ? "Languages & fun fact" : m.langs ? "Languages" : "Fun fact", body: (
+    secs.push({ id: "more", label: m.langs && m.fun ? "Languages & Fun Fact" : m.langs ? "Languages" : "Fun Fact", body: (
       <>
         {m.langs ? <><SecTitle a="Languages" /><Chips>{m.langs.split(", ").map((l) => <Chip key={l} label={l} tone="gray" />)}</Chips></> : null}
         {m.fun ? (
           <>
-            <SecTitle a="Fun fact" />
-            <View style={{ borderRadius: 20, padding: 18, overflow: "hidden" }}>
+            <SecTitle a="Fun Fact" />
+            <View style={{ borderRadius: 10, padding: 18, overflow: "hidden" }}>
               <HeroGlow id={`fun${m.id}`} />
               <Text style={{ fontFamily: fonts.displayRegular, fontSize: 18, lineHeight: 26, color: c.ink }}>{m.fun}</Text>
             </View>
@@ -249,7 +249,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
       {liveReviews.length ? liveReviews.slice(0, 5).map((r) => (
         <Card key={r.id}><Stars>{"★".repeat(r.rating)}</Stars>{r.comment ? <Note ink>“{r.comment}”</Note> : null}<Small>{r.author} · {r.bought}</Small></Card>
       )) : (
-        <View style={{ borderWidth: 1, borderStyle: "dashed", borderColor: c.avatar, borderRadius: 18, padding: 18, gap: 2 }}>
+        <View style={{ borderWidth: 1, borderStyle: "dashed", borderColor: c.avatar, borderRadius: 10, padding: 18, gap: 2 }}>
           <Text style={{ fontFamily: fonts.displayRegular, fontSize: 21, color: c.ink }}>No reviews yet</Text>
           <Note>{name1} is new to MentorsMD.</Note>
         </View>
@@ -276,7 +276,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
         <View>
           <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16, overflow: "hidden" }}>
             <HeroGlow id={`pf${m.id}`} />
-            <Hdr title={m.name} sub={m.stage} />
+            <Hdr title={m.name} />
             {isMe ? <Card tone="tint"><Note>This is how students see your profile.</Note></Card> : null}
             {!seller.available ? <Card tone="warn"><Note>{name1} is away right now. New orders are paused.</Note></Card> : null}
 
@@ -286,7 +286,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
                 <View style={{ width: 28, height: 22, backgroundColor: c.primary, alignItems: "center", justifyContent: "flex-end" }}>
                   <View style={{ width: 20, height: 12, marginBottom: -6, borderWidth: 3, borderBottomWidth: 0, borderColor: "#A7A3B8", borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: c.surface }} />
                 </View>
-                <View style={{ width: "100%", backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.line, overflow: "hidden", transform: [{ rotate: "-1.5deg" }], shadowColor: "#3F24B0", shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 4 }}>
+                <View style={{ width: "100%", backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.line, overflow: "hidden", transform: [{ rotate: "-1.5deg" }], shadowColor: "#3F24B0", shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 4 }}>
                   <View style={{ backgroundColor: "#5536D6", paddingHorizontal: 10, paddingVertical: 6, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                     <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: "#FFFFFF" }}>MentorsMD</Text>
                     <Text style={{ fontFamily: fonts.mono, fontSize: 8.5, letterSpacing: 1.2, color: "#FFFFFF" }}>MENTOR</Text>
@@ -313,13 +313,13 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
 
               {/* The person, beside the badge */}
               <View style={{ flex: 1, minWidth: 0, gap: 6, paddingTop: 20 }}>
-                <Text style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 30, letterSpacing: -0.5, color: c.ink }}>{m.name}</Text>
+                <Text style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.8, color: c.ink }}>{m.name}</Text>
                 {!m.reviews ? <View style={{ alignSelf: "flex-start" }}><Chip label="New" /></View> : null}
                 {m.credential ? <Text style={{ fontFamily: fonts.body, fontSize: 13.5, lineHeight: 18, color: c.ink }}>{m.credential}</Text> : null}
                 {m.school ? (
-                  <View>
-                    <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13.5, lineHeight: 18, color: c.ink }}>{m.school}</Text>
-                    {m.stage ? <Text style={{ fontFamily: fonts.body, fontSize: 12.5, lineHeight: 17, color: c.muted }}>{m.stage}</Text> : null}
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
+                    <SchoolLogo name={m.school} size={34} logo={m.logos?.[m.school]} />
+                    <Text style={{ flex: 1, fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 18, color: c.ink }}>{m.school}</Text>
                   </View>
                 ) : null}
                 {m.rating != null ? <Stars>★ {m.rating.toFixed(1)} · {m.reviews} {m.reviews === 1 ? "review" : "reviews"}</Stars> : null}
@@ -328,12 +328,12 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
 
             {m.best.length ? <Chips>{m.best.map((s) => <Chip key={s} label={s} tone="gray" />)}</Chips> : null}
             {knownFor[0] ? <Text style={{ fontFamily: fonts.display, fontSize: 25, lineHeight: 29, letterSpacing: -0.4, color: c.ink }}>{knownFor[0]}<Text style={{ color: c.primary }}>.</Text></Text> : null}
-            {m.bio ? <ReadMore text={m.bio} /> : null}
+            {m.bio ? <ReadMore ink text={m.bio} /> : null}
             {facts.length ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {facts.map((f) => (
-                  <View key={f.label} style={{ flexBasis: "47%", flexGrow: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 }}>
-                    <Text style={{ fontFamily: fonts.displayRegular, fontSize: 24, lineHeight: 28, color: c.ink }}>{f.value}</Text>
+                  <View key={f.label} style={{ flexBasis: "47%", flexGrow: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12 }}>
+                    <Text style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: c.ink }}>{f.value}</Text>
                     <Text style={{ fontFamily: fonts.body, fontSize: 12.5, lineHeight: 16, color: c.muted }}>{f.label}</Text>
                   </View>
                 ))}
@@ -343,21 +343,21 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
           </View>
 
           {/* Prices: hourly, hour packs, then bigger packages */}
-          <View style={{ paddingHorizontal: 20, paddingBottom: 22, gap: 20 }}>
-            <View style={{ backgroundColor: c.surface, borderRadius: 20, borderWidth: 1, borderColor: c.line, padding: 18, gap: 10, shadowColor: "#1B1834", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 2 }}>
+          <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 22, gap: 20 }}>
+            <View style={{ backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.line, padding: 18, gap: 10 }}>
               {m.rate ? (
                 <View style={{ gap: 2, marginBottom: 4 }}>
                   <Label>Hourly</Label>
-                  <Text style={{ fontFamily: fonts.displayRegular, fontSize: 44, lineHeight: 50, color: c.ink }}>{money(m.rate)}<Text style={{ fontFamily: fonts.body, fontSize: 16, color: c.muted }}> / hour</Text></Text>
+                  <Text style={{ fontFamily: fonts.display, fontSize: 48, lineHeight: 54, color: c.ink }}>{money(m.rate)}<Text style={{ fontFamily: fonts.body, fontSize: 16, color: c.muted }}> / hour</Text></Text>
                   <Small>Calls and written work</Small>
                 </View>
               ) : null}
               {!isMe ? (
                 <>
-                  <Btn kind="line" icon="video" label={unlock.data?.introCall?.status === "BOOKED" ? "Intro call booked · see calendar" : "Book free 15-min intro call"} disabled={!canTake && isStudent} onPress={intro} />
+                  <Btn kind="line" icon="video" label={unlock.data?.introCall?.status === "BOOKED" ? "Intro Call Booked · See Calendar" : "Book Free 15-Min Intro Call"} disabled={!canTake && isStudent} onPress={intro} />
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     <View style={{ flex: 1 }}><Btn kind="line" label={busy ? "Opening…" : `Message ${name1}`} disabled={busy || (isStudent && (!seller.available || seller.adultsOnlyForViewer))} onPress={message} /></View>
-                    {offers.hourly ? <View style={{ flex: 1 }}><Btn kind="dark" label="Purchase hours" onPress={() => buy(offers.hourly!, hoursTitle(offers.hourly!))} /></View> : null}
+                    {offers.hourly ? <View style={{ flex: 1 }}><Btn kind="dark" label="Purchase Hours" onPress={() => buy(offers.hourly!, hoursTitle(offers.hourly!))} /></View> : null}
                   </View>
                 </>
               ) : null}
@@ -367,11 +367,11 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
 
             {packs.length ? (
               <View style={{ gap: 8 }}>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>Hour packs <Text style={{ fontFamily: fonts.body, color: c.muted }}>· calls or written work</Text></Text>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>Hour Packs <Text style={{ fontFamily: fonts.body, color: c.muted }}>· calls or written work</Text></Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                   {packs.map((o) => (
                     <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={`${hrsLabel(o)} for ${dollars(o.price)}`} onPress={() => buy(o, hoursTitle(o))}
-                      style={({ pressed }) => ({ flexGrow: 1, flexBasis: "30%", minWidth: 0, backgroundColor: pressed ? c.tintSoft : c.surface, borderWidth: 1.5, borderColor: pressed ? c.primary : c.line, borderRadius: 14, padding: 12, gap: 1 })}>
+                      style={({ pressed }) => ({ flexGrow: 1, flexBasis: "30%", minWidth: 0, backgroundColor: pressed ? c.tintSoft : c.surface, borderWidth: 1.5, borderColor: pressed ? c.primary : c.line, borderRadius: 10, padding: 12, gap: 1 })}>
                       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>{hrsLabel(o)}</Text>
                       <Text style={{ fontFamily: fonts.displayRegular, fontSize: 24, lineHeight: 28, color: c.ink }}>{dollars(o.price)}</Text>
                       <Text style={{ fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: c.muted }}>{dollars(o.rateCents || Math.round(o.price / hrs(o)))}/hr{saveOf(o) ? ` · save ${saveOf(o)}%` : ""}</Text>
@@ -383,10 +383,10 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
 
             {offers.packages.length ? (
               <View style={{ gap: 8 }}>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>Bigger packages <Text style={{ fontFamily: fonts.body, color: c.muted }}>· a set plan, a finished result</Text></Text>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>Bigger Packages <Text style={{ fontFamily: fonts.body, color: c.muted }}>· a set plan, a finished result</Text></Text>
                 {offers.packages.slice(0, PACKAGES_SHOWN).map((o, i) => (
                   <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={`${o.title}, ${dollars(o.price)}`} onPress={() => showPackage(o)}
-                    style={({ pressed }) => ({ flexDirection: "row", backgroundColor: c.surface, borderWidth: 1, borderColor: pressed ? c.primary : c.line, borderRadius: 14, overflow: "hidden", minHeight: 64 })}>
+                    style={({ pressed }) => ({ flexDirection: "row", backgroundColor: c.surface, borderWidth: 1, borderColor: pressed ? c.primary : c.line, borderRadius: 10, overflow: "hidden", minHeight: 64 })}>
                     <View style={{ flex: 1, minWidth: 0, paddingHorizontal: 14, paddingVertical: 12, gap: 2 }}>
                       <TT>{o.title}</TT>
                       <Small>About {hrsLabel(o)} · calls + written</Small>
@@ -396,7 +396,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
                     </View>
                   </Pressable>
                 ))}
-                {offers.packages.length > PACKAGES_SHOWN ? <Link label={`See all ${offers.packages.length} packages →`} onPress={allPackages} /> : null}
+                {offers.packages.length > PACKAGES_SHOWN ? <Link label={`See All ${offers.packages.length} Packages →`} onPress={allPackages} /> : null}
               </View>
             ) : null}
 
@@ -410,8 +410,8 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
               </Text>
             </View>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-              <CompareTick m={m} label="Add to compare" />
-              {isStudent ? <Link label={`Report or block ${name1}`} onPress={() => safety({ userId: m.id, name: m.name }, () => blocks.reload())} /> : null}
+              <CompareTick m={m} label="Add to Compare" />
+              {isStudent ? <Link label={`Report or Block ${name1}`} onPress={() => safety({ userId: m.id, name: m.name }, () => blocks.reload())} /> : null}
             </View>
           </View>
         </View>
@@ -430,7 +430,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
 
         {/* 2…: the sections */}
         {secs.map((s, i) => (
-          <View key={s.id} onLayout={place(s.id)} style={{ paddingHorizontal: 20, paddingVertical: 24, gap: 12, borderBottomWidth: i === secs.length - 1 ? 0 : 1, borderColor: c.line }}>
+          <View key={s.id} onLayout={place(s.id)} style={{ paddingHorizontal: 20, paddingVertical: 28, gap: 14, borderBottomWidth: i === secs.length - 1 ? 0 : 1, borderColor: c.rule }}>
             {s.body}
           </View>
         ))}
@@ -443,7 +443,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
 function SecTitle({ a, b }: { a: string; b?: string }) {
   const c = useColors();
   return (
-    <Text style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.4, color: c.ink }}>
+    <Text style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 37, letterSpacing: -0.7, color: c.ink }}>
       {a}{b ? <Text style={{ fontStyle: "italic", color: c.primary }}>{b}</Text> : null}
     </Text>
   );
@@ -451,7 +451,7 @@ function SecTitle({ a, b }: { a: string; b?: string }) {
 
 function Label({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Text style={{ fontFamily: fonts.mono, fontSize: 10.5, letterSpacing: 1.3, textTransform: "uppercase", color: c.faint }}>{children}</Text>;
+  return <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 15, color: c.muted }}>{children}</Text>;
 }
 
 function UnlockNote({ unlock, first, blockedNote, adultsOnly }: { unlock: Unlock | null; first: string; blockedNote: string; adultsOnly: boolean }) {

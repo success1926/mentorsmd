@@ -25,10 +25,10 @@ export const APPLICATION_LIMITS = {
 // "Where are you now?" on the application. MEDICAL is stored as empty, like
 // every application from before these options.
 export const APPLICATION_STAGES = [
-  { value: "MEDICAL", label: "Medical student or resident" },
+  { value: "MEDICAL", label: "Medical Student or Resident" },
   { value: "UNDERGRAD", label: "Undergrad (BS/MD)" },
-  { value: "GAP_YEAR", label: "Gap year" },
-  { value: "OTHER", label: "Something else" },
+  { value: "GAP_YEAR", label: "Gap Year" },
+  { value: "OTHER", label: "Something Else" },
 ] as const;
 export type ApplicationStage = (typeof APPLICATION_STAGES)[number]["value"];
 

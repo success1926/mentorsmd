@@ -11,9 +11,9 @@ import { fmtDateTime, fmtDay } from "@/lib/format";
 const fmtDate = (d: string) => fmtDay(d, { timeZone: "UTC" });
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  PENDING: { label: "Waiting for consent", cls: "badge-warning" },
-  CONSENTED: { label: "Consent given", cls: "badge-success" },
-  WITHDRAWN: { label: "No consent (declined or withdrawn)", cls: "badge-danger" },
+  PENDING: { label: "Waiting for Consent", cls: "badge-warning" },
+  CONSENTED: { label: "Consent Given", cls: "badge-success" },
+  WITHDRAWN: { label: "No Consent (Declined or Withdrawn)", cls: "badge-danger" },
 };
 const REQUEST: Record<string, string> = {
   PENDING: "Waiting",
@@ -64,11 +64,11 @@ export default function AdminMinorsPage() {
 
   return (
     <div className="page stack-lg" style={{ gap: 32 }}>
-      <PageHeader title="Students under 18" lede="Accounts for students aged 13 to 17, their parent or guardian, and the consent records." />
+      <PageHeader title="Students Under 18" lede="Accounts for students aged 13 to 17, their parent or guardian, and the consent records." />
       {notice && <div role="status" className={`alert ${notice.ok ? "alert-success" : "alert-danger"}`}>{notice.text}</div>}
       <div className="tabs" role="tablist" aria-label="Students under 18">
         <button type="button" role="tab" className="tab" aria-selected={tab === "current"} onClick={() => setTab("current")}>Under 18 {users && <span className="tab-count">{current.length}</span>}</button>
-        <button type="button" role="tab" className="tab" aria-selected={tab === "adult"} onClick={() => setTab("adult")}>Turned 18 / closed {users && <span className="tab-count">{adults.length}</span>}</button>
+        <button type="button" role="tab" className="tab" aria-selected={tab === "adult"} onClick={() => setTab("adult")}>Turned 18 / Closed {users && <span className="tab-count">{adults.length}</span>}</button>
       </div>
       {users === null && <LoadingBlock lines={4} title={false} />}
       {users && list.length === 0 && <EmptyState>Nobody here yet.</EmptyState>}
@@ -115,7 +115,7 @@ export default function AdminMinorsPage() {
                   </div>
                 ))}
                 {u.minorStatus && u.minorStatus !== "CONSENTED" && (
-                  <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => resend(u)}>Email the parent a new link</button>
+                  <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => resend(u)}>Email the Parent a New Link</button>
                 )}
               </div>
             </Collapsible>

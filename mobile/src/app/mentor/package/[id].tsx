@@ -11,7 +11,7 @@ import { mentorShare, PLATFORM_FEE_PERCENT } from "../../../lib/fee";
 import { finishPhase, hoursLabel, hoursSummary, hoursToRespond, isLowOnHours, joinState, markCompleteBlocker, priceFor, shortHours, TOP_UP_HOURS } from "../../../lib/orders";
 import { dayString, dayWord, firstName, fmtDay, fmtTime } from "../../../lib/format";
 
-const KIND_LABEL: Record<string, string> = { HOURLY: "Hourly", BUNDLE: "Hour bundle", SPECIALIZED: "Specialized package", PAY_PER_CALL: "Pay-per-call" };
+const KIND_LABEL: Record<string, string> = { HOURLY: "Hourly", BUNDLE: "Hour Bundle", SPECIALIZED: "Specialized Package", PAY_PER_CALL: "Pay-Per-Call" };
 
 // One package (the website's /orders/[id] for the mentor): hours used and
 // left, log written work, suggest more hours, calls, the hours log and
@@ -31,7 +31,7 @@ function Safety({ o, reload }: { o: any; reload: () => void }) {
   const name = o.buyer?.name || "Student";
   return (
     <Sec>
-      <Link label={`Report or block ${firstName(name) || "this student"}`} onPress={() => safety({ userId: o.buyerId, name, conversationId: o.conversationId || undefined, orderId: o.id }, () => reload())} />
+      <Link label={`Report or Block ${firstName(name) || "this student"}`} onPress={() => safety({ userId: o.buyerId, name, conversationId: o.conversationId || undefined, orderId: o.id }, () => reload())} />
       <Small>Asked to do something you’re not comfortable with? Tell us privately. You can also block them, which stops messages and calls until we’ve looked into it.</Small>
     </Sec>
   );
@@ -56,7 +56,7 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
     confirm({
       title: `Mark ${title} Complete?`,
       body: `${who} then has 48 hours to approve it or ask for one last call or revision.`,
-      confirmLabel: "Mark complete",
+      confirmLabel: "Mark Complete",
       onConfirm: async () => {
         await api(`/api/orders/${encodeURIComponent(o.id)}/finish`, { body: { action: "MARK_COMPLETE" } });
         toast(`${who} has 48 hours to respond`);
@@ -70,9 +70,9 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
       <RowV gap={6} style={{ flexWrap: "wrap" }}>
         <StatusBadge order={o} audience="mentor" />
         {o.buyer?.minorStatus ? <Chip label="Under 18" tone="gray" /> : null}
-        {isLowOnHours(o) ? <Chip label="Running low" tone="warn" /> : null}
+        {isLowOnHours(o) ? <Chip label="Running Low" tone="warn" /> : null}
       </RowV>
-      {o.buyer?.minorStatus ? <Card tone="tint"><TT>Student under 18</TT><Note>Their parent gave consent and gets a receipt for every order. Calls are recorded.</Note></Card> : null}
+      {o.buyer?.minorStatus ? <Card tone="tint"><TT>Student Under 18</TT><Note>Their parent gave consent and gets a receipt for every order. Calls are recorded.</Note></Card> : null}
 
       {phase === "AWAITING_STUDENT" && left !== null ? (
         <Card tone="tint"><Note ink>You marked this complete. {who} has {left} hours to respond; it’s approved automatically after that.</Note></Card>
@@ -97,9 +97,9 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
 
       {phase === "WORKING" ? (
         <>
-          <Btn kind="dark" label="Log written work" disabled={h.left < 30} onPress={() => openSheet(() => <LogWorkSheet o={o} onLogged={reload} />)} />
+          <Btn kind="dark" label="Log Written Work" disabled={h.left < 30} onPress={() => openSheet(() => <LogWorkSheet o={o} onLogged={reload} />)} />
           {h.left < 30 ? <Small>No hours left to log. The student can add hours.</Small> : null}
-          <Btn kind="line" label="Suggest more hours" onPress={() => openSheet(() => <SuggestHoursSheet o={o} />)} />
+          <Btn kind="line" label="Suggest More Hours" onPress={() => openSheet(() => <SuggestHoursSheet o={o} />)} />
         </>
       ) : null}
       {o.conversationId ? <Btn kind="line" label={`Message ${who}`} onPress={() => router.push(`/mentor/chat/${o.conversationId}`)} /> : null}
@@ -123,7 +123,7 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
       ) : null}
 
       {(o.hourEntries || []).length ? (
-        <Collapsible title="Hours log" count={o.hourEntries.length}>
+        <Collapsible title="Hours Log" count={o.hourEntries.length}>
           <View>
             {(o.hourEntries as any[]).map((e) => (
               <View key={e.id} style={{ opacity: e.voidedAt ? 0.55 : 1 }}>
@@ -136,26 +136,26 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
         </Collapsible>
       ) : (
         <Sec>
-          <Eyebrow>Hours log</Eyebrow>
+          <Eyebrow>Hours Log</Eyebrow>
           <Note>Nothing logged yet. Held calls are added automatically; log written work here.</Note>
         </Sec>
       )}
 
       <Card>
-        <TT>Your totals</TT>
+        <TT>Your Totals</TT>
         <View>
-          <KV k="Hours used" v={shortHours(h.used)} />
-          <KV k="Hours left" v={shortHours(h.left)} />
-          <KV k="Calls held" v={String(h.callsHeld)} />
-          <KV k="Earned so far" v={dollars(earned)} />
-          {h.left > 0 && phase !== "CLOSED" ? <KV k="Unused hours, paid on approval" v={dollars(unused)} /> : null}
+          <KV k="Hours Used" v={shortHours(h.used)} />
+          <KV k="Hours Left" v={shortHours(h.left)} />
+          <KV k="Calls Held" v={String(h.callsHeld)} />
+          <KV k="Earned So Far" v={dollars(earned)} />
+          {h.left > 0 && phase !== "CLOSED" ? <KV k="Unused Hours, Paid on Approval" v={dollars(unused)} /> : null}
         </View>
         <Small>You earn {100 - PLATFORM_FEE_PERCENT}% of each hour, paid monthly on the 24th.</Small>
       </Card>
 
       {phase === "WORKING" ? (
         <Card>
-          <Btn kind="black" label="Mark work complete" disabled={!!blocker} onPress={markComplete} />
+          <Btn kind="black" label="Mark Work Complete" disabled={!!blocker} onPress={markComplete} />
           <Small>{blocker || "When you’re done (any time). The student then has 48 hours to approve, or to ask for one last call or revision."}</Small>
         </Card>
       ) : null}
@@ -164,7 +164,7 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
         <TT>Details</TT>
         <View>
           <KV k="Bought" v={`${hoursLabel(o.minutesPurchased - (o.topUps || []).reduce((s: number, t: any) => s + t.minutes, 0))} · ${dollars(o.amount)}`} />
-          {(o.topUps || []).map((t: any) => <KV key={t.id} k={`Hours added ${t.paidAt ? fmtDay(t.paidAt) : ""}`} v={`${hoursLabel(t.minutes)} · ${dollars(t.amountCents)}`} />)}
+          {(o.topUps || []).map((t: any) => <KV key={t.id} k={`Hours Added ${t.paidAt ? fmtDay(t.paidAt) : ""}`} v={`${hoursLabel(t.minutes)} · ${dollars(t.amountCents)}`} />)}
           <KV k="Started" v={fmtDay(o.paidAt || o.createdAt)} />
         </View>
         {o.packageDescription ? <Note>{o.packageDescription}</Note> : null}
@@ -205,10 +205,10 @@ function LogWorkSheet({ o, onLogged }: { o: any; onLogged: () => void }) {
       <Seg options={([30, 60] as const).filter((m) => m <= left).map((m) => [m, `${m} min`] as [30 | 60, string])} value={minutes} onChange={setMinutes} />
       <Small>The day you did the work</Small>
       <DayChips value={day} onChange={setDay} from={-13} to={0} />
-      <Field label="What you worked on" value={note} onChange={setNote} multiline placeholder="E.g. Edited the second draft of the personal statement." />
+      <Field label="What You Worked On" value={note} onChange={setNote} multiline placeholder="E.g. Edited the second draft of the personal statement." />
       <Small>{shortHours(left)} left to log (booked calls count as used). The student sees every entry on their package page. To attach a file, log the work on mentorsmd.com.</Small>
       <ErrText>{error}</ErrText>
-      <Btn kind="dark" label={busy ? "Saving…" : `Log ${minutes} minutes`} disabled={busy || minutes > left} onPress={save} />
+      <Btn kind="dark" label={busy ? "Saving…" : `Log ${minutes} Minutes`} disabled={busy || minutes > left} onPress={save} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );
@@ -254,10 +254,10 @@ function SuggestHoursSheet({ o }: { o: any }) {
       <Note>If the work will take longer than the hours left, let {student} know how many more you expect. They can add them in one click, at this package’s rate.</Note>
       <Seg options={TOP_UP_HOURS.map((n) => [n, `${n} h`] as [number, string])} value={hours} onChange={setHours} />
       {rate > 0 ? <SS>{hoursLabel(hours * 60)} × {dollars(rate)}/hr = {dollars(priceFor(hours * 60, rate))} for {student}</SS> : null}
-      <Field label="Why, in a sentence (optional)" value={note} onChange={setNote} multiline placeholder="E.g. The secondaries for your top three schools will take about three more hours." />
+      <Field label="Why, in a Sentence (Optional)" value={note} onChange={setNote} multiline placeholder="E.g. The secondaries for your top three schools will take about three more hours." />
       {warnings ? <WarningsCard warnings={warnings} busy={busy} onEdit={() => setWarnings(null)} onSendAnyway={() => send(true)} /> : null}
       <ErrText>{error}</ErrText>
-      <Btn kind="dark" label={busy ? "Sending…" : `Suggest ${hours} hour${hours === 1 ? "" : "s"}`} disabled={busy} onPress={() => send(false)} />
+      <Btn kind="dark" label={busy ? "Sending…" : `Suggest ${hours} Hour${hours === 1 ? "" : "s"}`} disabled={busy} onPress={() => send(false)} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );

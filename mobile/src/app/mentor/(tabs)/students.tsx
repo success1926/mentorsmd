@@ -7,7 +7,7 @@ import { finishPhase, hoursSummary, isLowOnHours, shortHours } from "../../../li
 import { initialsOf } from "../../../lib/format";
 
 type Filter = "active" | "waiting" | "done";
-const FILTERS: [Filter, string][] = [["active", "Active"], ["waiting", "Waiting on student"], ["done", "Completed"]];
+const FILTERS: [Filter, string][] = [["active", "Active"], ["waiting", "Waiting on Student"], ["done", "Completed"]];
 
 function inFilter(p: any, f: Filter) {
   const phase = finishPhase(p);
@@ -37,9 +37,9 @@ export default function Students() {
         <>
           <FChipRow>{FILTERS.map(([k, l]) => <FChip key={k} label={`${l} ${count(k)}`} on={filter === k} onPress={() => setFilter(k)} />)}</FChipRow>
           {!shown.length ? (
-            filter === "active" ? <EmptyState title="No active packages right now">When a student buys hours or a package from you, it shows up here.</EmptyState>
-              : filter === "waiting" ? <EmptyState title="Nothing is waiting on a student" />
-              : <EmptyState title="No completed packages yet" />
+            filter === "active" ? <EmptyState title="No Active Packages Right Now">When a student buys hours or a package from you, it shows up here.</EmptyState>
+              : filter === "waiting" ? <EmptyState title="Nothing Is Waiting on a Student" />
+              : <EmptyState title="No Completed Packages Yet" />
           ) : shown.map((p) => {
             const h = hoursSummary(p);
             return (
@@ -50,7 +50,7 @@ export default function Students() {
                     <RowV gap={6}><TT>{p.buyer?.name}</TT>{p.buyer?.minorStatus ? <Chip label="Under 18" tone="gray" /> : null}</RowV>
                     <SS numberOfLines={1}>{p.title}</SS>
                   </Grow>
-                  {isLowOnHours(p) ? <Chip label="Running low" tone="warn" /> : <StatusBadge order={p} audience="mentor" />}
+                  {isLowOnHours(p) ? <Chip label="Running Low" tone="warn" /> : <StatusBadge order={p} audience="mentor" />}
                 </RowV>
                 <Bar pct={h.purchased ? ((h.used + h.reserved) / h.purchased) * 100 : 0} />
                 <SS>

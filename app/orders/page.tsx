@@ -20,7 +20,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: { id?
   if (user.role !== "BUYER") {
     return (
       <div className="page-narrow">
-        <div className="alert">My packages is for student accounts. <Link href="/" className="link">Go home</Link></div>
+        <div className="alert">My packages is for student accounts. <Link href="/" className="link">Go Home</Link></div>
       </div>
     );
   }

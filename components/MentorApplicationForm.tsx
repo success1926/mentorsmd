@@ -113,7 +113,7 @@ export function MentorApplicationForm() {
         </p>
         <div className="row-wrap">
           <Link href="/" className="btn btn-primary">Back to MentorsMD</Link>
-          <Link href="/mentors" className="btn">See our mentors</Link>
+          <Link href="/mentors" className="btn">See Our Mentors</Link>
         </div>
       </div>
     );
@@ -122,7 +122,7 @@ export function MentorApplicationForm() {
   return (
     <form onSubmit={submit} className="card stack" style={{ gap: 0 }} noValidate>
       <div className="field">
-        <span className="field-label">Where are you now?</span>
+        <span className="field-label">Where Are You Now?</span>
         <div className="seg" style={{ flexWrap: "wrap" }}>
           {APPLICATION_STAGES.map((s) => (
             <button type="button" key={s.value} className="seg-opt" aria-pressed={stage === s.value} onClick={() => setStage(s.value)}>{s.label}</button>
@@ -130,7 +130,7 @@ export function MentorApplicationForm() {
         </div>
       </div>
       <div className="grid-2" style={{ gap: "0 20px" }}>
-        <Field id="apply-name" label="Full name">
+        <Field id="apply-name" label="Full Name">
           <input className="input" autoComplete="name" maxLength={L.name} value={form.name} onChange={set("name")} required />
         </Field>
         <Field id="apply-email" label="Email">
@@ -140,7 +140,7 @@ export function MentorApplicationForm() {
           <input className="input" type="tel" autoComplete="tel" maxLength={L.phone} value={form.phone} onChange={set("phone")} required />
         </Field>
         {undergrad ? (
-          <Field id="apply-undergrad" label={stage === "OTHER" ? "School or organization" : "Undergraduate school"}>
+          <Field id="apply-undergrad" label={stage === "OTHER" ? "School or Organization" : "Undergraduate School"}>
             <input className="input" maxLength={L.undergradSchool} placeholder={stage === "OTHER" ? "e.g. Johns Hopkins University" : "e.g. Brown University"} value={form.undergradSchool} onChange={set("undergradSchool")} required />
           </Field>
         ) : (
@@ -148,7 +148,7 @@ export function MentorApplicationForm() {
         )}
       </div>
       {undergrad ? (
-        <MedicalSchoolPicker label="Medical school (optional)" value={form.medicalSchool} onChange={(v) => setForm({ ...form, medicalSchool: v })} help={stage === "GAP_YEAR" ? "If you've been accepted." : stage === "OTHER" ? "If you have one." : "The medical school your BS/MD program leads to."} />
+        <MedicalSchoolPicker label="Medical School (Optional)" value={form.medicalSchool} onChange={(v) => setForm({ ...form, medicalSchool: v })} help={stage === "GAP_YEAR" ? "If you've been accepted." : stage === "OTHER" ? "If you have one." : "The medical school your BS/MD program leads to."} />
       ) : (
         <Field id="apply-residency" label="Residency" optional>
           <input className="input" maxLength={L.residency} placeholder="e.g. Internal Medicine, PGY-2" value={form.residency} onChange={set("residency")} />
@@ -158,7 +158,7 @@ export function MentorApplicationForm() {
       {/* The word count turns into the error line (red) once it's too long. */}
       <Field
         id="apply-blurb"
-        label="About you"
+        label="About You"
         help={words > BLURB_MAX_WORDS ? undefined : <span aria-live="polite">{words} / {BLURB_MAX_WORDS} words{words < BLURB_MIN_WORDS ? ` (at least ${BLURB_MIN_WORDS})` : ""}</span>}
         error={words > BLURB_MAX_WORDS ? <span aria-live="polite">{words} / {BLURB_MAX_WORDS} words</span> : undefined}
       >
@@ -177,7 +177,7 @@ export function MentorApplicationForm() {
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => { setResume(null); if (fileRef.current) fileRef.current.value = ""; }}>Remove</button>
           </div>
         ) : (
-          <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => fileRef.current?.click()}>Choose file</button>
+          <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => fileRef.current?.click()}>Choose File</button>
         )}
         <span className="field-help">PDF or Word, up to 5MB.</span>
       </div>
@@ -187,7 +187,7 @@ export function MentorApplicationForm() {
 
       {error && <Alert tone="danger" style={{ marginBottom: 14 }}>{error}</Alert>}
       <button className="btn btn-primary btn-lg btn-block" disabled={!ready || busy}>
-        {status === "uploading" ? "Uploading resume…" : status === "sending" ? "Sending…" : "Submit application"}
+        {status === "uploading" ? "Uploading Resume…" : status === "sending" ? "Sending…" : "Submit Application"}
       </button>
       <RecaptchaNotice />
     </form>

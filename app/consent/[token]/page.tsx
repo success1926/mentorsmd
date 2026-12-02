@@ -5,7 +5,7 @@ import { LegalBody } from "@/components/LegalBody";
 import { ConsentForm } from "./ConsentForm";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Parental consent", robots: { index: false } };
+export const metadata = { title: "Parental Consent", robots: { index: false } };
 
 // The page a parent or guardian opens from the consent email (#108): the
 // Terms and the Parental Consent form, then a typed full name as their
@@ -19,13 +19,13 @@ export default async function ConsentPage({ params }: { params: { token: string 
     return (
       <div className="page-narrow">
         <div className="card-narrow stack">
-          <h1 className="auth-title">{done ? "Consent already given" : "This link isn't valid any more"}</h1>
+          <h1 className="auth-title">{done ? "Consent Already Given" : "This Link Isn't Valid Any More"}</h1>
           <p className="text-secondary">
             {done
               ? "Thank you, your consent is already recorded. We emailed you a private link to see your student's orders and calls."
               : "Consent links work for 7 days and only the newest one works. Ask your student to send a new one from their MentorsMD account, or contact us."}
           </p>
-          <Link href="/contact" className="link">Contact us</Link>
+          <Link href="/contact" className="link">Contact Us</Link>
         </div>
       </div>
     );
@@ -37,7 +37,7 @@ export default async function ConsentPage({ params }: { params: { token: string 
   return (
     <div className="page-narrow stack-lg">
       <div className="stack-sm">
-        <span className="eyebrow">For parents and guardians</span>
+        <span className="eyebrow">For Parents and Guardians</span>
         <h1 className="page-title">Consent for {consent.user.name}</h1>
         <p className="lede">
           {consent.user.name}{age !== null ? ` (age ${age})` : ""} created a student account on MentorsMD and listed you, {consent.parentName}, as their parent or guardian.

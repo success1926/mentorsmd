@@ -92,22 +92,22 @@ export function ResultsEditor() {
       {dialog}
       {!form && (
         <button type="button" className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={() => { setError(""); setForm({ ...EMPTY }); }}>
-          Add a school
+          Add a School
         </button>
       )}
 
       {form && (
         <form onSubmit={save} className="card stack" style={{ gap: 12 }}>
-          <h2 className="block-title">{form.id ? "Update school" : "Add a school"}</h2>
+          <h2 className="block-title">{form.id ? "Update School" : "Add a School"}</h2>
           <label className="field" style={{ marginBottom: 0, maxWidth: 260 }}>
-            <span className="field-label">Cycle (the year you&apos;d start medical school)</span>
+            <span className="field-label">Cycle (the Year You&apos;d Start Medical School)</span>
             <select className="input" value={form.cycle} onChange={(e) => setForm({ ...form, cycle: Number(e.target.value) })}>
               {cycleOptions().map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </label>
           <MedicalSchoolPicker value={form.school} onChange={(school) => setForm({ ...form, school })} label="School" help="Start typing and pick the school." required />
           <label className="field" style={{ marginBottom: 0, maxWidth: 260 }}>
-            <span className="field-label">Where it stands</span>
+            <span className="field-label">Where It Stands</span>
             <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
               {RESULT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
@@ -115,13 +115,13 @@ export function ResultsEditor() {
           <div className="row-wrap" style={{ gap: 12 }}>
             {([["appliedOn", "Applied on"], ["interviewOn", "Interview on"], ["decisionOn", "Decision on"]] as const).map(([k, label]) => (
               <label key={k} className="field" style={{ marginBottom: 0 }}>
-                <span className="field-label">{label} (optional)</span>
+                <span className="field-label">{label} (Optional)</span>
                 <input className="input" type="date" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
               </label>
             ))}
           </div>
           <fieldset className="stack-sm" style={{ border: "none", padding: 0, margin: 0 }}>
-            <legend className="field-label">MentorsMD mentors who helped (optional)</legend>
+            <legend className="field-label">MentorsMD Mentors Who Helped (Optional)</legend>
             {mentors.length === 0 ? (
               <span className="text-muted small">Mentors you&apos;ve messaged or booked show here.</span>
             ) : (
@@ -138,7 +138,7 @@ export function ResultsEditor() {
             )}
           </fieldset>
           <label className="field" style={{ marginBottom: 0 }}>
-            <span className="field-label">Note (optional)</span>
+            <span className="field-label">Note (Optional)</span>
             <input className="input" maxLength={RESULT_NOTE_MAX} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </label>
           {error && <div role="alert" className="alert alert-danger">{error}</div>}
@@ -153,7 +153,7 @@ export function ResultsEditor() {
       {rows && rows.length === 0 && !form && <EmptyState>No schools yet. Add the schools you applied to, and update each one as you hear back.</EmptyState>}
       {cycles.map((cycle) => (
         <section key={cycle} className="stack-sm">
-          <h2 className="block-title">{cycle} cycle</h2>
+          <h2 className="block-title">{cycle} Cycle</h2>
           <div className="card" style={{ padding: "4px 20px" }}>
             {rows!.filter((r) => r.cycle === cycle).map((r) => (
               <div key={r.id} className="list-row" style={{ flexWrap: "wrap" }}>

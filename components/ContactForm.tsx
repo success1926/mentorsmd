@@ -70,7 +70,7 @@ export function ContactForm({ title, intro, success, defaultTopic = "STUDENT" }:
           <input className="input" type="email" autoComplete="email" maxLength={L.email} value={form.email} onChange={set("email")} required />
         </Field>
       </div>
-      <Field id="contact-topic" label="About you">
+      <Field id="contact-topic" label="About You">
         <select className="input" value={form.topic} onChange={set("topic")}>
           {CONTACT_TOPICS.map((t) => (
             <option key={t.value} value={t.value}>{t.formLabel}</option>
@@ -83,7 +83,7 @@ export function ContactForm({ title, intro, success, defaultTopic = "STUDENT" }:
       <Honeypot value={honeypot} onChange={setHoneypot} />
       {error && !fieldErr && <Alert tone="danger" style={{ marginBottom: 14 }}>{error}</Alert>}
       <button className="btn btn-primary btn-lg" disabled={busy} style={{ alignSelf: "flex-start" }}>
-        {busy ? "Sending…" : "Send message"}
+        {busy ? "Sending…" : "Send Message"}
       </button>
       <RecaptchaNotice />
     </form>

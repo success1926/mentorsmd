@@ -6,14 +6,14 @@
 export type Option = { value: string; label: string };
 
 export const SERVICES: Option[] = [
-  { value: "PERSONAL_STATEMENT", label: "Personal statement" },
+  { value: "PERSONAL_STATEMENT", label: "Personal Statement" },
   { value: "SECONDARIES", label: "Secondaries" },
-  { value: "ACTIVITIES", label: "Activities & experiences" },
-  { value: "MMI", label: "MMI prep" },
-  { value: "TRADITIONAL_INTERVIEW", label: "Traditional interview prep" },
-  { value: "SCHOOL_LIST", label: "School list & strategy" },
-  { value: "MCAT", label: "MCAT tutoring" },
-  { value: "REAPPLICANT", label: "Reapplicant review" },
+  { value: "ACTIVITIES", label: "Activities & Experiences" },
+  { value: "MMI", label: "MMI Prep" },
+  { value: "TRADITIONAL_INTERVIEW", label: "Traditional Interview Prep" },
+  { value: "SCHOOL_LIST", label: "School List & Strategy" },
+  { value: "MCAT", label: "MCAT Tutoring" },
+  { value: "REAPPLICANT", label: "Reapplicant Review" },
   // "Other" packages carry their own short service name (Gig.serviceOther),
   // which is shown everywhere in place of the word "Other".
   { value: "OTHER", label: "Other" },
@@ -32,9 +32,9 @@ export function serviceLabel(service: string | null | undefined, serviceOther?: 
 // redesign (WRITTEN_CALL was "written feedback + call", LIVE was "live
 // video session"), so old packages and orders keep a sensible label.
 export const FORMATS: Option[] = [
-  { value: "LIVE", label: "Calls only" },
-  { value: "WRITTEN", label: "Written only" },
-  { value: "WRITTEN_CALL", label: "Calls + written" },
+  { value: "LIVE", label: "Calls Only" },
+  { value: "WRITTEN", label: "Written Only" },
+  { value: "WRITTEN_CALL", label: "Calls + Written" },
 ];
 
 export const TURNAROUNDS: Option[] = [
@@ -47,10 +47,10 @@ export const TURNAROUNDS: Option[] = [
 export const STAGES: Option[] = [
   // Undergrads in a BS/MD program (approved Oct 2026): they give their
   // college (User.undergradSchool); the medical school is optional.
-  { value: "UNDERGRAD", label: "Undergrad student" },
+  { value: "UNDERGRAD", label: "Undergrad Student" },
   // Between college and medical school (approved Nov 2026). Same school
   // rules as undergrads, without the BS/MD setup.
-  { value: "GAP_YEAR", label: "Gap year" },
+  { value: "GAP_YEAR", label: "Gap Year" },
   { value: "MS1", label: "MS1" },
   { value: "MS2", label: "MS2" },
   { value: "MS3", label: "MS3" },
@@ -120,9 +120,9 @@ export const BEST_FOR: Option[] = [
   { value: "TRADITIONAL_MD", label: "Traditional MD" },
   { value: "DO", label: "DO" },
   { value: "MD_PHD", label: "MD-PhD" },
-  { value: "NONTRADITIONAL", label: "Nontraditional / career changers" },
+  { value: "NONTRADITIONAL", label: "Nontraditional / Career Changers" },
   { value: "REAPPLICANT", label: "Reapplicants" },
-  { value: "LOW_GPA", label: "Low GPA / upward trend" },
+  { value: "LOW_GPA", label: "Low GPA / Upward Trend" },
   { value: "INTERNATIONAL", label: "International" },
   { value: "BS_MD", label: "BS/MD" },
   { value: "RESIDENCY", label: "Residency / ERAS" },
@@ -130,12 +130,12 @@ export const BEST_FOR: Option[] = [
 
 // The application stages a mentor is strongest at.
 export const STRONGEST_STAGES: Option[] = [
-  { value: "SCHOOL_LIST", label: "School list" },
-  { value: "PERSONAL_STATEMENT", label: "Personal statement" },
+  { value: "SCHOOL_LIST", label: "School List" },
+  { value: "PERSONAL_STATEMENT", label: "Personal Statement" },
   { value: "ACTIVITIES", label: "Activities" },
   { value: "SECONDARIES", label: "Secondaries" },
-  { value: "INTERVIEW_PREP", label: "Interview prep" },
-  { value: "WAITLIST_LETTERS", label: "Waitlist / update letters" },
+  { value: "INTERVIEW_PREP", label: "Interview Prep" },
+  { value: "WAITLIST_LETTERS", label: "Waitlist / Update Letters" },
 ];
 
 // Browse "Service" filter: a mentor also matches a service when it's one

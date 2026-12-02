@@ -77,7 +77,7 @@ export default function MyProfilePage() {
     notifyProfileChanged();
   }, [loadProfile]);
 
-  if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your account</Link></div></div>;
+  if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your Account</Link></div></div>;
   if (!profile || !basics) return <div className="page-mid"><LoadingBlock lines={3} cards={4} /></div>;
 
   const progress = profile.progress as { sections: ProfileSection[]; done: number; total: number; complete: boolean };
@@ -90,19 +90,48 @@ export default function MyProfilePage() {
   return (
     <div className="page stack-lg" style={{ gap: 24 }}>
       <PageHeader
-        title="My profile"
+        title="My Profile"
         lede="Nine short steps and your hourly rate, plus one optional step. Each step saves on its own."
         actions={<PreviewProfileButton mentorId={profile.id} />}
       />
 
-      <div className="stack-sm" style={{ maxWidth: 640 }}>
+      <div className="setup-band">
         <div className="between">
-          <b>{progress.done} of {progress.total} steps done</b>
-          <span className="text-secondary">{pct}%</span>
+          <b className="setup-band-n">{progress.done} of {progress.total} steps done</b>
+          <span>{pct}%</span>
         </div>
-        <div className="progress-track" role="progressbar" aria-label="Profile steps done" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} style={{ background: "var(--surface-2)" }}>
+        <div className="progress-track" role="progressbar" aria-label="Profile steps done" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
           <div style={{ width: `${pct}%` }} />
         </div>
+        <nav className="setup-rail" aria-label="Profile steps">
+          {STEP_IDS.map((id, i) => {
+            const s = statusOf(KEY_OF[id]);
+            if (!s) return null;
+            return (
+              <a
+                key={id}
+                href={`#${id}`}
+                className={s.done ? "is-done" : ""}
+                aria-current={openId === id ? "step" : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (id !== "rate") setOpenId(id);
+                  window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+                }}
+              >
+                <span aria-hidden="true">{s.done ? "✓" : id === "rate" ? 10 : i + 1}</span>
+                {s.label}
+              </a>
+            );
+          })}
+          {/* Steps done on another page (hours and packages). */}
+          {progress.sections.filter((x) => !Object.values(KEY_OF).includes(x.key)).map((x) => (
+            <Link key={x.key} href={x.href || "/dashboard/packages"} className={x.done ? "is-done" : ""}>
+              <span aria-hidden="true">{x.done ? "✓" : 11}</span>
+              {x.label}
+            </Link>
+          ))}
+        </nav>
       </div>
 
       <div className="profile-steps-grid">
@@ -135,36 +164,36 @@ export default function MyProfilePage() {
           {/* The rate is set in Rates & packages; here it's a link. */}
           <section id="rate" className="card stack-sm profile-rate-card">
             <div className="between" style={{ gap: 12, flexWrap: "wrap" }}>
-              <b>Hourly rate</b>
-              <span className={`badge ${statusOf("rate")?.done ? "badge-success" : "badge-warning"}`}>{rateCents ? `${money(rateCents)}/hr` : "Not set"}</span>
+              <b>Hourly Rate</b>
+              <span className={`badge ${statusOf("rate")?.done ? "badge-success" : "badge-warning"}`}>{rateCents ? `${money(rateCents)}/hr` : "Not Set"}</span>
             </div>
             <span className="text-secondary">
               {rateCents ? <>Your rate is <b>{money(rateCents)}/hr</b>. Every price on your profile is hours × rate.</> : "Set one hourly rate (at least $50). Every price on your profile is hours × rate."}
             </span>
             <div className="row-wrap">
               <Link href="/dashboard/packages#rate" className={`btn btn-sm ${rateCents ? "" : "btn-primary"}`}>
-                {rateCents ? "Edit in Rates & packages" : "Set your rate"}
+                {rateCents ? "Edit in Rates & Packages" : "Set Your Rate"}
               </Link>
-              <OfferGuideButton rateCents={rateCents} tab="hourly" className="btn-link small">How hourly work, bundles and packages fit together</OfferGuideButton>
+              <OfferGuideButton rateCents={rateCents} tab="hourly" className="btn-link small">How Hourly Work, Bundles and Packages Fit Together</OfferGuideButton>
             </div>
           </section>
         </div>
 
         <aside className="profile-side">
-          <b>How students see you</b>
+          <b>How Students See You</b>
           <PreviewCard profile={profile} basics={basics} photoUrl={photoUrl} draft={draft} rateCents={rateCents} />
           <span className="text-muted small">Updates as you edit. The roles line only shows if you answered Yes.</span>
           <div className="card stack-sm" style={{ padding: 16 }}>
             {!progress.complete ? (
               <>
-                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Hidden until all required steps are done</b></span>
+                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Hidden Until All Required Steps Are Done</b></span>
                 <span className="text-secondary small">
                   {left.length} step{left.length === 1 ? "" : "s"} left: {left.map((s) => s.label).join(", ")}.
                 </span>
               </>
             ) : status?.mentor && !status.mentor.listed ? (
               <>
-                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Complete, but hidden from Browse</b></span>
+                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Complete, but Hidden from Browse</b></span>
                 <span className="text-secondary small">
                   {status.mentor.removed || status.mentor.safetyHold || status.mentor.paused ? (
                     <>
@@ -181,14 +210,14 @@ export default function MyProfilePage() {
                 <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot" aria-hidden="true" /><b>Live on Browse</b></span>
                 <span className="text-secondary small">
                   {status?.mentor && !status.mentor.payoutsStarted ? (
-                    <>Students can find you. <Link href="/dashboard/payouts" className="link">Set up payouts</Link> so they can buy.</>
+                    <>Students can find you. <Link href="/dashboard/payouts" className="link">Set Up Payouts</Link> so they can buy.</>
                   ) : (
                     "Students can find you and buy from you."
                   )}
                 </span>
               </>
             )}
-            <Link href={previewHref(profile.id)} className="btn btn-sm" style={{ alignSelf: "flex-start", marginTop: 4 }}>Preview my profile</Link>
+            <Link href={previewHref(profile.id)} className="btn btn-sm" style={{ alignSelf: "flex-start", marginTop: 4 }}>Preview My Profile</Link>
           </div>
         </aside>
       </div>
@@ -246,7 +275,7 @@ function BasicsStep({ profile, basics, setBasics, photoUrl, setPhotoUrl, status,
     <ProfileStep
       id="basics"
       num={1}
-      title="Photo & basics"
+      title="Photo & Basics"
       help="Your photo, a one-line credential, and your school, stage and school type. Shown on your profile and used by the Browse mentors filters."
       status={status}
       open={open}
@@ -258,11 +287,11 @@ function BasicsStep({ profile, basics, setBasics, photoUrl, setPhotoUrl, status,
     >
       <ProfilePhoto name={profile.name} photoUrl={photoUrl} onChanged={setPhotoUrl} />
       <label className="field" style={{ marginBottom: 0 }}>
-        <span className="field-label">One-line credential</span>
+        <span className="field-label">One-Line Credential</span>
         <input className="input" placeholder={undergrad ? "e.g. BS/MD junior at [school]" : gapYear ? "e.g. Gap year, starting at [school] in 2027" : stage === "OTHER" ? "e.g. PhD candidate at [school]" : "e.g. MS3 at [school] · Admissions interviewer"} value={basics.credential} maxLength={LIMITS.credential} onChange={(e) => set({ credential: e.target.value })} />
       </label>
       <div className="field" style={{ marginBottom: 0 }}>
-        <span className="field-label">Your stage</span>
+        <span className="field-label">Your Stage</span>
         <div className="seg" style={{ flexWrap: "wrap" }}>
           {STAGES.map((o) => (
             <button type="button" key={o.value} className="seg-opt" aria-pressed={basics.mentorStage === o.value} onClick={() => set({ mentorStage: o.value })}>{o.label}</button>
@@ -282,7 +311,7 @@ function BasicsStep({ profile, basics, setBasics, photoUrl, setPhotoUrl, status,
           <MedicalSchoolPicker
             value={basics.medicalSchool}
             onChange={(v) => set({ medicalSchool: v })}
-            label={undergrad ? "Medical school your BS/MD program leads to (optional)" : gapYear ? "Medical school you're starting (optional)" : "Medical school (optional)"}
+            label={undergrad ? "Medical School Your BS/MD Program Leads to (Optional)" : gapYear ? "Medical School You're Starting (Optional)" : "Medical School (Optional)"}
             help={gapYear ? "If you've been accepted. Leave blank if not, or if you'd rather not say." : "Leave blank if you'd rather not say."}
           />
         </>
@@ -290,7 +319,7 @@ function BasicsStep({ profile, basics, setBasics, photoUrl, setPhotoUrl, status,
         <MedicalSchoolPicker value={basics.medicalSchool} onChange={(v) => set({ medicalSchool: v })} required help="Start typing and pick your school; not listed? Type its full name." />
       )}
       <div className="field" style={{ marginBottom: 0 }}>
-        <span className="field-label">{undergrad ? "Your BS/MD program leads to" : gapYear ? "Heading to (optional)" : typeOptional ? "School type (optional)" : "School type"}</span>
+        <span className="field-label">{undergrad ? "Your BS/MD Program Leads To" : gapYear ? "Heading to (Optional)" : typeOptional ? "School Type (Optional)" : "School Type"}</span>
         <div className="seg">
           {SCHOOL_TYPES.map((o) => (
             <button type="button" key={o.value} className="seg-opt" aria-pressed={basics.schoolType === o.value} onClick={() => set({ schoolType: typeOptional && basics.schoolType === o.value ? "" : o.value })}>{o.label}</button>
@@ -333,7 +362,7 @@ function PreviewCard({ profile, basics, photoUrl, draft, rateCents }: { profile:
       )}
       <div className="between" style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 4 }}>
         <b>{rateCents ? `${money(rateCents)}/hr` : <span className="text-muted">No rate yet</span>}</b>
-        <Link href={previewHref(profile.id)} className="link small">View profile</Link>
+        <Link href={previewHref(profile.id)} className="link small">View Profile</Link>
       </div>
     </div>
   );

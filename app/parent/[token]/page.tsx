@@ -25,9 +25,9 @@ export default async function ParentPage({ params }: { params: { token: string }
     return (
       <div className="page-narrow">
         <div className="card-narrow stack">
-          <h1 className="auth-title">This link isn&apos;t active</h1>
+          <h1 className="auth-title">This Link Isn&apos;t Active</h1>
           <p className="text-secondary">Parent links stop working when consent is withdrawn or when the student turns 18. Contact us if you need help.</p>
-          <Link href="/contact" className="link">Contact us</Link>
+          <Link href="/contact" className="link">Contact Us</Link>
         </div>
       </div>
     );
@@ -60,8 +60,8 @@ export default async function ParentPage({ params }: { params: { token: string }
   return (
     <div className="page-narrow stack-lg">
       <div className="stack-sm">
-        <span className="eyebrow">Parent page</span>
-        <h1 className="page-title">{consent.user.name}&apos;s orders and calls</h1>
+        <span className="eyebrow">Parent Page</span>
+        <h1 className="page-title">{consent.user.name}&apos;s Orders and Calls</h1>
         <p className="lede">
           You gave consent on {consent.consentedAt ? fmtDay(consent.consentedAt, { timeZone: tz }) : "file"} (signed &ldquo;{consent.signatureName}&rdquo;). Keep this link private.
         </p>
@@ -82,7 +82,7 @@ export default async function ParentPage({ params }: { params: { token: string }
               </div>
               <b>{money(o.amount)}</b>
               <span className={`badge ${o.status === "REFUNDED" ? "badge-pink" : o.status === "RELEASED" ? "badge-success" : "badge-brand"}`}>
-                {o.disputed && ["IN_ESCROW", "COMPLETED"].includes(o.status) ? "Under review" : ORDER_STATUS[o.status] || o.status}
+                {o.disputed && ["IN_ESCROW", "COMPLETED"].includes(o.status) ? "Under Review" : ORDER_STATUS[o.status] || o.status}
               </span>
             </div>
           ))}
@@ -114,13 +114,13 @@ export default async function ParentPage({ params }: { params: { token: string }
           <h2 className="block-title">Writing</h2>
           <div className="card row-wrap" style={{ justifyContent: "space-between", gap: 12 }}>
             <span className="text-secondary">{first} lets you read their essays and their mentors&apos; comments ({writingCount} document{writingCount === 1 ? "" : "s"}).</span>
-            <Link href={`/parent/${params.token}/writing`} className="btn btn-sm">Read {first}&apos;s writing</Link>
+            <Link href={`/parent/${params.token}/writing`} className="btn btn-sm">Read {first}&apos;s Writing</Link>
           </div>
         </section>
       )}
 
       <section className="card stack-sm">
-        <h2 className="card-title">Withdraw consent</h2>
+        <h2 className="card-title">Withdraw Consent</h2>
         <p className="text-secondary">
           If you withdraw consent, {first}&apos;s account is paused right away: they can&apos;t message mentors or book anything. Our team will contact you about any orders still in progress.
         </p>

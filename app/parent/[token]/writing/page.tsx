@@ -26,8 +26,8 @@ export default async function ParentWritingPage({ params }: { params: { token: s
   return (
     <div className="page-mid stack-lg">
       <div className="stack-sm">
-        <Link className="link small" href={`/parent/${params.token}`}>← Parent page</Link>
-        <h1 className="page-title">{first}&apos;s writing</h1>
+        <Link className="link small" href={`/parent/${params.token}`}>← Parent Page</Link>
+        <h1 className="page-title">{first}&apos;s Writing</h1>
         <p className="lede">{first} chose to let you read their essays and their mentors&apos; comments. You can&apos;t edit or comment. Documents {first} keeps private don&apos;t show here.</p>
       </div>
       {docs.length === 0 ? (

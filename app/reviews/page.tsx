@@ -5,9 +5,10 @@ import { paragraphs } from "@/lib/siteContent";
 import { getSiteContent } from "@/lib/siteContentStore";
 import { getReviewWall } from "@/lib/reviewWall";
 import { PageSections } from "@/components/website/PageSections";
-import { SchoolMarquee } from "@/components/SchoolMarquee";
+import { SchoolWall } from "@/components/SchoolWall";
+import { PageTop } from "@/components/PageTop";
 import { getReviewStats } from "@/lib/mentorQueries";
-import { Collapsible, EmptyState, SectionHead, Stars } from "@/components/ui";
+import { Collapsible, Stars } from "@/components/ui";
 
 export const dynamic = "force-dynamic"; // reads the latest reviews
 
@@ -35,54 +36,55 @@ export default async function ReviewsPage() {
   const rest = wall.slice(FIRST_REVIEWS);
   const sections: Record<string, React.ReactNode> = {
     intro: (
-      <div className="center-head">
-        <SectionHead center as="h1" titleClassName="page-title" eyebrow={c.eyebrow} title={c.title} />
-        {paragraphs(c.intro).map((p, i) => (
-          <p key={i} className="lede reviews-lede">{p}</p>
-        ))}
-        {/* Rating summary (Leland-style, Nov 2026): only real reviews count. */}
-        {stats.count > 0 && stats.avg !== null && (
-          <div className="review-summary">
-            <span className="review-summary-avg">{stats.avg.toFixed(1)}</span>
-            <span className="stack-sm review-summary-text">
-              <Stars value={stats.avg} showValue={false} />
-              <span className="text-secondary">
-                from {stats.count} {stats.count === 1 ? "review" : "reviews"} of completed packages
+      <section className="wrap">
+        <PageTop eyebrow={c.eyebrow} title={c.title}>
+          {paragraphs(c.intro).map((p, i) => <p key={i}>{p}</p>)}
+          {/* Rating summary: only real reviews count. */}
+          {stats.count > 0 && stats.avg !== null && (
+            <div className="review-summary">
+              <span className="review-summary-avg">{stats.avg.toFixed(1)}</span>
+              <span className="stack-sm review-summary-text">
+                <Stars value={stats.avg} showValue={false} />
+                <span className="text-secondary">
+                  from {stats.count} {stats.count === 1 ? "review" : "reviews"} of completed packages
+                </span>
               </span>
-            </span>
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+        </PageTop>
+      </section>
     ),
-    // The schools ticker (Admin -> Website -> Site settings); hidden while empty.
-    accepted: settings.acceptedSchools.length > 0 && <SchoolMarquee label={settings.acceptedTitle} schools={settings.acceptedSchools} contained />,
-    // The first 12, then the rest behind "Show all", then one call to action.
+    // The wall of schools (Admin -> Website -> Site settings); hidden while empty.
+    accepted: settings.acceptedSchools.length > 0 && <SchoolWall label={settings.acceptedTitle} schools={settings.acceptedSchools} />,
+    // The first 12, then the rest behind "Show All", then one call to action.
     wall:
       wall.length > 0 ? (
-        <div className="stack reviews-wall">
+        <section className="wrap stack reviews-wall">
           <ReviewWall items={first} />
           {rest.length > 0 && (
-            <Collapsible variant="inline" title={`Show all ${wall.length} reviews`} className="reviews-more">
+            <Collapsible variant="inline" title={`Show All ${wall.length} Reviews`} className="reviews-more">
               <ReviewWall items={rest} />
             </Collapsible>
           )}
           <div className="reviews-cta">
-            <Link href="/mentors" className="btn btn-primary btn-lg">Find your mentor</Link>
+            <Link href="/mentors" className="btn btn-primary">Find Your Mentor</Link>
           </div>
-        </div>
+        </section>
       ) : (
-        <EmptyState title={c.emptyTitle} action={<Link href="/how-it-works" className="btn">How it works</Link>}>
-          {paragraphs(c.emptyText).map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </EmptyState>
+        <section className="wrap">
+          <div className="paint-frame paint-plum paint-box is-center">
+            <h2>{c.emptyTitle}</h2>
+            {paragraphs(c.emptyText).map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+            <Link href="/how-it-works" className="btn btn-ghost-line">How It Works</Link>
+          </div>
+        </section>
       ),
   };
   return (
-    <div className="wall reviews-page">
-      <div className="wrap stack reviews-stack">
-        <PageSections page="reviews" layout={c.layout} sections={sections} contained unit={40} />
-      </div>
+    <div className="public-page">
+      <PageSections page="reviews" layout={c.layout} sections={sections} unit={40} />
     </div>
   );
 }

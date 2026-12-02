@@ -5,7 +5,8 @@ import { getSiteContent } from "@/lib/siteContentStore";
 import { currentAdmin } from "@/lib/adminTeam";
 import { stripFocus } from "@/lib/imageFocus";
 import { PageSections } from "@/components/website/PageSections";
-import { Alert, Callout, EmptyState, Icon, SectionHead } from "@/components/ui";
+import { PageTop } from "@/components/PageTop";
+import { Alert, Callout, EmptyState, Icon } from "@/components/ui";
 
 export const dynamic = "force-dynamic"; // who's looking decides whether the page exists
 
@@ -34,7 +35,9 @@ export default async function PressPage() {
   // Sections by id (lib/pageLayout.ts), in the order set in Admin -> Website -> Layout.
   const sections: Record<string, React.ReactNode> = {
     intro: (
-      <SectionHead as="h1" titleClassName="page-title" title={c.title} lede={c.intro} />
+      <PageTop title={c.title}>
+        {paragraphs(c.intro).map((p, i) => <p key={i}>{p}</p>)}
+      </PageTop>
     ),
     items: c.items.length ? (
       <div className="grid-2">
@@ -56,7 +59,7 @@ export default async function PressPage() {
               ))}
               {href && (
                 <span className="press-more">
-                  Read the piece <Icon d="M7 17L17 7M9 7h8v8" size={14} stroke={2.2} />
+                  Read the Piece <Icon d="M7 17L17 7M9 7h8v8" size={14} stroke={2.2} />
                 </span>
               )}
             </>
@@ -81,8 +84,8 @@ export default async function PressPage() {
   };
 
   return (
-    <div className="page">
-      <div className="stack-lg public-stack">
+    <div className="wrap public-page">
+      <div className="stack-lg">
         {!visible && (
           <Alert tone="warning">
             <b>Only admins can see this page.</b> Visitors get “page not found” until you switch on “Press page” in Admin → Website → Site settings.

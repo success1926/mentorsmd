@@ -33,10 +33,6 @@
 .mm-gift-box::after, .mm-gift-lid::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 12px; margin-left: -6px; background: var(--pink); }
 .mm-gift-note { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 200px; padding: 5px 9px; border-radius: 6px; background: #fff; box-shadow: var(--shadow-sm); font: 600 11px var(--font-body); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
 
-/* 8. How it works: each row's line (drawn in when the list scrolls into view). */
-.how-list.mm-how .how-row { position: relative; }
-.how-list.mm-how .how-row::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--primary); transform: scaleX(0); transform-origin: left; pointer-events: none; }
-
 @media (prefers-reduced-motion: no-preference) {
   .mm-fly-chip { animation: mmFly 1.4s cubic-bezier(.4, 0, .2, 1) forwards; }
   @keyframes mmFly {
@@ -71,27 +67,16 @@
   @keyframes mmDraw { from { stroke-dashoffset: 126; } to { stroke-dashoffset: 0; } }
   @keyframes mmDraw2 { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
 
-  /* 6. Mentor cards: lift and photo zoom on hover. */
-  .mm-cards .gb-card { transition: transform .25s, box-shadow .25s, border-color .25s; }
-  .mm-cards .gb-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  /* 6. Mentor cards: photo zoom on hover. */
   .mm-cards .gb-photo { overflow: hidden; }
-  .mm-cards .gb-photo > * { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
-  .mm-cards .gb-card:hover .gb-photo > * { transform: scale(1.05); }
+  .mm-cards .gb-photo > * { transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+  .mm-cards .gb-card:hover .gb-photo > * { transform: scale(1.04); }
 
   /* 7. Profile: stars fill one at a time; the Book button pulses once. */
   .mm-stars.mm-play .fg { animation: mmStarFill .35s both; animation-delay: calc(.25s + var(--i) * 150ms); }
   @keyframes mmStarFill { from { clip-path: inset(0 100% 0 0); } }
   .mm-glow-once { animation: mmGlow 1.4s 1.25s ease-out both; }
   @keyframes mmGlow { 0% { box-shadow: 0 0 0 0 rgba(85, 54, 214, .5); } 100% { box-shadow: 0 0 0 16px rgba(85, 54, 214, 0); } }
-
-  /* 8. How it works: the lines draw in turn. */
-  .how-list.mm-how.mm-in .how-row::after { animation: mmLine .7s cubic-bezier(.4, 0, .2, 1) both, mmFade .5s 1.4s both; }
-  .how-list.mm-how.mm-in .how-row:nth-child(2)::after { animation-delay: .35s, 1.75s; }
-  .how-list.mm-how.mm-in .how-row:nth-child(3)::after { animation-delay: .7s, 2.1s; }
-  .how-list.mm-how.mm-in .how-row:nth-child(4)::after { animation-delay: 1.05s, 2.45s; }
-  .how-list.mm-how.mm-in .how-row:nth-child(n+5)::after { animation-delay: 1.4s, 2.8s; }
-  @keyframes mmLine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  @keyframes mmFade { from { opacity: 1; } to { opacity: 0; } }
 
   /* 9. Reviews wall: cards drift in. */
   .wall-grid.mm-pending > * { opacity: 0; }
@@ -136,13 +121,11 @@
   .mm-hover-on .btn { transition: background .15s, border-color .15s, opacity .15s, transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s; }
   .mm-hover-on .btn-primary:not(:disabled):hover, .mm-hover-on .btn-dark:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 22px -10px rgba(85, 54, 214, .55); }
   .mm-hover-on .btn:not(:disabled):active { transform: translateY(0) scale(.98); }
-  .mm-hover-on .path-card, .mm-hover-on .mentor-tile, .mm-hover-on .press-card { transition: border-color .2s, box-shadow .25s, transform .25s cubic-bezier(.2, .8, .2, 1); }
-  .mm-hover-on .path-card:hover, .mm-hover-on .press-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
-  .mm-hover-on .mentor-tile:hover { transform: translateY(-4px); }
-  .mm-hover-on .path-photo { overflow: hidden; }
-  .mm-hover-on .path-photo img, .mm-hover-on .mentor-tile-photo img { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
-  .mm-hover-on .path-card:hover .path-photo img, .mm-hover-on .mentor-tile:hover .mentor-tile-photo img { transform: scale(1.05); }
-  .mm-hover-on .nav-links a { text-decoration: none !important; background: linear-gradient(var(--primary), var(--primary)) left calc(100% + 0px) / 0 2px no-repeat; padding-bottom: 6px; margin-bottom: -6px; transition: background-size .25s cubic-bezier(.2, .8, .2, 1); }
+  .mm-hover-on .path-pic { transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+  .mm-hover-on .path-card:hover .path-pic { transform: translateY(-10px); }
+  .mm-hover-on .press-card { transition: border-color .2s, box-shadow .25s, transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .mm-hover-on .press-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+  .mm-hover-on .nav-links a { text-decoration: none !important; background: linear-gradient(var(--nav-active), var(--nav-active)) left calc(100% + 0px) / 0 2px no-repeat; padding-bottom: 6px; margin-bottom: -6px; transition: background-size .25s cubic-bezier(.2, .8, .2, 1); }
   .mm-hover-on .nav-links a:hover, .mm-hover-on .nav-links a[aria-current="page"] { background-size: 100% 2px; }
 }
 /* 18. Homepage intro (components/FirstVisitIntro.tsx). Hidden unless the <head> script added "mm-intro"; hides

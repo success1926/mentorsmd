@@ -1,5 +1,6 @@
 "use client";
 
+import { titleCase } from "@/lib/titleCase";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -185,7 +186,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
         const b = builtins.find((x) => x.id === item.id);
         if (!b) continue;
         b.fields.forEach((n) => used.add(n));
-        out.push({ key: b.id, title: b.label, names: b.fields.filter((n) => n in fields), hidden: item.hidden, editOn: b.editOn });
+        out.push({ key: b.id, title: titleCase(b.label), names: b.fields.filter((n) => n in fields), hidden: item.hidden, editOn: b.editOn });
       }
       const rest = Object.keys(fields).filter((n) => !used.has(n));
       if (rest.length) out.push({ key: "other", title: "Other", names: rest });
@@ -293,7 +294,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
   };
 
   const onDiscard = async () => {
-    if (!(await confirm({ title: "Discard all unpublished changes to this page?", body: "It goes back to what's live now. This can't be undone.", confirmLabel: "Discard changes", danger: true }))) return;
+    if (!(await confirm({ title: "Discard all unpublished changes to this page?", body: "It goes back to what's live now. This can't be undone.", confirmLabel: "Discard Changes", danger: true }))) return;
     run("discard", async () => {
       window.clearTimeout(timer.current);
       timer.current = undefined;
@@ -317,8 +318,8 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
       <div className={showPanel ? "ws-ed-grid" : undefined}>
         <div className="stack-lg" style={{ gap: 28, minWidth: 0, maxWidth: showPanel ? undefined : 980 }}>
           <PageHeader
-            back={{ href: "/admin/website", label: "All website pages" }}
-            title={data.page.label}
+            back={{ href: "/admin/website", label: "All Website Pages" }}
+            title={titleCase(data.page.label)}
             lede={
               <>
                 {data.page.about ? data.page.about : <>The page at <a className="link" href={data.page.path} target="_blank" rel="noreferrer">{data.page.path}</a>.</>}{" "}
@@ -333,18 +334,18 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
                 {statusText ?? (
                   <>
                     Couldn&apos;t save —{" "}
-                    <button type="button" className="ws-linkbtn" onClick={() => saveNow()}>retry</button>
+                    <button type="button" className="ws-linkbtn" onClick={() => saveNow()}>Retry</button>
                   </>
                 )}
               </span>
               <span style={{ flex: 1 }} />
               {(!wide || !previewOpen) && (
                 <button type="button" className="btn btn-soft" disabled={!!busy} onClick={wide ? () => setPreview(true) : onPreviewTab}>
-                  {busy === "preview" ? "Opening…" : wide ? "Show preview" : "Preview"}
+                  {busy === "preview" ? "Opening…" : wide ? "Show Preview" : "Preview"}
                 </button>
               )}
               <button type="button" className="btn btn-primary" disabled={!!busy || !unpublished || saveState === "error"} onClick={onPublish}>{busy === "publish" ? "Publishing…" : "Publish"}</button>
-              <button type="button" className="btn" disabled={!!busy || !(data.hasDraft || unsaved)} onClick={onDiscard}>Discard draft</button>
+              <button type="button" className="btn" disabled={!!busy || !(data.hasDraft || unsaved)} onClick={onDiscard}>Discard Draft</button>
             </div>
             {layoutPage ? (
               <nav className="ws-jump" aria-label="Jump to a section (in page order)">
@@ -402,13 +403,13 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
               {g.title && (
                 <h2 className="block-title">
                   {g.title}
-                  {g.hidden && <span className="badge" style={{ marginLeft: 10, verticalAlign: 4 }}>Hidden on the page</span>}
+                  {g.hidden && <span className="badge" style={{ marginLeft: 10, verticalAlign: 4 }}>Hidden on the Page</span>}
                 </h2>
               )}
               {g.editOn && (
                 <p className="text-secondary">
                   This section shows the same text as on the {g.editOn.label}.{" "}
-                  <Link className="link" href={`/admin/website/${g.editOn.page}?section=${g.editOn.section}`}>Edit it there →</Link>
+                  <Link className="link" href={`/admin/website/${g.editOn.page}?section=${g.editOn.section}`}>Edit It There →</Link>
                 </p>
               )}
               {g.names.length === 0 && !g.editOn && <p className="text-secondary">This section has no text to edit; it can be moved or hidden on the Layout tab.</p>}
@@ -435,7 +436,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
                           if (await confirm({ title: `Put “${f.label}” back to the built-in default?`, confirmLabel: "Reset" })) change(name, structuredClone(data.defaults[name]));
                         }}
                       >
-                        Reset to default
+                        Reset to Default
                       </button>
                     )}
                   </div>

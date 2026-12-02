@@ -41,7 +41,7 @@ export function UpcomingCalls({ calls, days = 14, empty }: { calls: any[] | null
                 {fmtTime(start)} · {c.title}
               </span>
             </div>
-            <Link href={`/calls/${c.id}`} className={`btn btn-sm ${open ? "btn-primary" : "btn-soft"}`}>{open ? "Join" : "Call page"}</Link>
+            <Link href={`/calls/${c.id}`} className={`btn btn-sm ${open ? "btn-primary" : "btn-soft"}`}>{open ? "Join" : "Call Page"}</Link>
           </div>
         );
       })}

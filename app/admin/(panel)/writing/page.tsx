@@ -25,20 +25,20 @@ export default function AdminWritingPage() {
 
   return (
     <div className="page stack-lg" style={{ gap: 20 }}>
-      <PageHeader title="Student writing" lede="Every student's Writing Room: documents, drafts and every mentor's comments. Read-only: admins can't edit or comment." />
+      <PageHeader title="Student Writing" lede="Every student's Writing Room: documents, drafts and every mentor's comments. Read-only: admins can't edit or comment." />
       <div className="row-wrap" style={{ gap: 10 }}>
         <div className="wr-tabs" role="group" aria-label="Show">
           <button className="wr-tab" aria-pressed={tab === "docs"} onClick={() => setTab("docs")}>Documents ({data.docs.length})</button>
           <button className="wr-tab" aria-pressed={tab === "history"} onClick={() => setTab("history")}>History</button>
-          <button className="wr-tab" aria-pressed={tab === "time"} onClick={() => setTab("time")}>Writing time</button>
+          <button className="wr-tab" aria-pressed={tab === "time"} onClick={() => setTab("time")}>Writing Time</button>
         </div>
         <input className="input" type="search" style={{ maxWidth: 280 }} placeholder="Search students, mentors or titles" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
-      {tab === "docs" && (docs.length === 0 ? <EmptyState title="No documents yet">Students' documents show here once they start writing.</EmptyState> : (
+      {tab === "docs" && (docs.length === 0 ? <EmptyState title="No Documents Yet">Students' documents show here once they start writing.</EmptyState> : (
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>Student</th><th>Document</th><th>Shared with</th><th>Status</th><th>Open comments</th><th>Edited</th></tr></thead>
+            <thead><tr><th>Student</th><th>Document</th><th>Shared With</th><th>Status</th><th>Open Comments</th><th>Edited</th></tr></thead>
             <tbody>
               {docs.map((d: any) => {
                 const s = statusLabel(d.status, { shared: d.shared });

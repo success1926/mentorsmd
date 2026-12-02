@@ -16,6 +16,9 @@ export function profileBasics(seller: any, offers: OffersLike, reviews: { rating
     typeof seller.avgRating === "number" ? seller.avgRating : reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : null;
   const bestFor: string[] = [...(seller.bestFor || []).map((b: string) => labelFor(BEST_FOR, b)), ...(seller.bestForOther ? [seller.bestForOther] : [])];
   const school = mentorSchoolName(seller);
+  // Shown at the top: the medical school when there is one (BS/MD students list
+  // the one their program leads to), otherwise their own school.
+  const cardSchool: string | null = seller.medicalSchool || school;
   const rank = mentorRank(seller.mentorStage) || mentorStageTag(seller.mentorStage);
   const clientSchools: string[] = seller.clientSchools || [];
   const specialties = specialtiesOf(seller.strongestStages, offers.packages.map((p) => p.service));
@@ -23,13 +26,13 @@ export function profileBasics(seller: any, offers: OffersLike, reviews: { rating
   const highlights: string[] = seller.highlights || [];
   const knownFor: string[] = seller.knownFor || [];
   const languages: Language[] = seller.languages || [];
-  // The quick facts under the About heading.
+  // The quick facts.
   const facts: { value: string; label: string }[] = [
-    ...(typeof seller.yearsAdvising === "number" && seller.yearsAdvising > 0 ? [{ value: `${seller.yearsAdvising}+`, label: seller.yearsAdvising === 1 ? "year advising" : "years advising" }] : []),
-    ...(typeof seller.applicantsSupported === "number" && seller.applicantsSupported > 0 ? [{ value: `${seller.applicantsSupported}+`, label: "applicants helped" }] : []),
-    ...(roles.length > 0 ? [{ value: String(roles.length), label: roles.length === 1 ? "admissions role" : "admissions roles" }] : []),
-    ...(clientSchools.length > 0 ? [{ value: String(clientSchools.length), label: clientSchools.length === 1 ? "school students got into" : "schools students got into" }] : []),
-    ...(reviewCount > 0 && avg !== null ? [{ value: `${avg.toFixed(1)}★`, label: `${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}` }] : []),
+    ...(typeof seller.yearsAdvising === "number" && seller.yearsAdvising > 0 ? [{ value: `${seller.yearsAdvising}+`, label: seller.yearsAdvising === 1 ? "Year Advising" : "Years Advising" }] : []),
+    ...(typeof seller.applicantsSupported === "number" && seller.applicantsSupported > 0 ? [{ value: `${seller.applicantsSupported}+`, label: "Applicants Helped" }] : []),
+    ...(roles.length > 0 ? [{ value: String(roles.length), label: roles.length === 1 ? "Admissions Role" : "Admissions Roles" }] : []),
+    ...(clientSchools.length > 0 ? [{ value: String(clientSchools.length), label: clientSchools.length === 1 ? "School Students Got Into" : "Schools Students Got Into" }] : []),
+    ...(reviewCount > 0 && avg !== null ? [{ value: `${avg.toFixed(1)}★`, label: `${reviewCount} ${reviewCount === 1 ? "Review" : "Reviews"}` }] : []),
   ].slice(0, 4);
-  return { first, reviewCount, avg, bestFor, school, rank, clientSchools, specialties, roles, highlights, knownFor, languages, facts };
+  return { first, reviewCount, avg, bestFor, school, cardSchool, rank, clientSchools, specialties, roles, highlights, knownFor, languages, facts };
 }

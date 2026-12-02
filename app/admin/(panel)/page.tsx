@@ -8,7 +8,9 @@ import { firstAdminPage } from "@/lib/adminNav";
 import { NEEDS_ADMIN } from "@/lib/callOutcomes";
 import { LEAD_KIND_LABEL } from "@/lib/leadOptions";
 import { money } from "@/lib/options";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { addDays, dayInZone, fmtDayLabel, zonedToUtc } from "@/lib/tz";
+import { AreaHead, AttentionList, NumbersBand } from "@/components/AreaHome";
 import { firstName, fmtDateTime } from "@/lib/format";
 
 export const metadata = { title: "Overview" };
@@ -40,6 +42,11 @@ export default async function AdminOverviewPage() {
   const now = Date.now();
   const weekAgo = new Date(now - 7 * 86400_000);
   const sixtyDaysAgo = new Date(now - 60 * 86400_000);
+  // 30 days counting today, from midnight Eastern (so the chart's first bar is a whole day).
+  const tz = "America/New_York";
+  const today = dayInZone(new Date(now), tz);
+  const firstDay = addDays(today, -29);
+  const thirtyDaysAgo = zonedToUtc(firstDay, "00:00", tz);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const paidStatuses = ["IN_ESCROW", "COMPLETED", "RELEASED", "REFUNDED"] as const;
   // Each query runs only if the role includes its area (null otherwise),
@@ -55,7 +62,7 @@ export default async function AdminOverviewPage() {
 
   const [
     disputes, flags, highFlags, applications, contacts, waitlist, undecidedCalls, failedPayouts, giftsToReview, drafts, consents,
-    sales, held, newStudents, newMentors, recentLeads, recentApps, recentOrders,
+    sales, held, newStudents, newMentors, recentLeads, recentApps, recentOrders, monthOrders, visitDays, searches,
   ] = await Promise.all([
     when("disputes", () => prisma.order.count({ where: { disputed: true, status: { in: ["IN_ESCROW", "COMPLETED"] } } })),
     when("flags", () => prisma.flag.count({ where: { status: "OPEN" } })),
@@ -93,24 +100,49 @@ export default async function AdminOverviewPage() {
         select: { id: true, amount: true, packageTitle: true, createdAt: true, paidAt: true, gig: { select: { title: true } }, buyer: { select: { name: true } }, seller: { select: { name: true } } },
       })
     ),
+    // For the two charts and the search list (all cheap, read-only).
+    when("orders", () =>
+      prisma.order.findMany({
+        where: { status: { in: [...paidStatuses] }, OR: [{ paidAt: { gte: monthStart } }, { paidAt: null, createdAt: { gte: monthStart } }] },
+        select: { amount: true, paidAt: true, createdAt: true },
+        take: 5000,
+      })
+    ),
+    // Different visitors on each of the last 30 days (Eastern time).
+    when("insights", () =>
+      prisma.$queryRaw<{ day: string; n: number }[]>`
+        SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/New_York', 'YYYY-MM-DD') AS day,
+               COUNT(DISTINCT COALESCE("visitorId", "userId", "id"))::int AS n
+        FROM "ActivityEvent" WHERE "kind" = 'VISIT' AND "createdAt" >= ${thirtyDaysAgo} GROUP BY 1`
+    ),
+    when("insights", () =>
+      prisma.activityEvent.groupBy({
+        by: ["query"],
+        where: { kind: "SEARCH", createdAt: { gte: thirtyDaysAgo }, query: { not: null } },
+        _count: { query: true },
+        orderBy: { _count: { query: "desc" } },
+        take: 6,
+      })
+    ),
   ]);
 
   // What needs someone's attention, most important first. Rows with
   // nothing waiting are left out.
   const leadsHref = (tab: string, id?: string) => `/admin/leads?tab=${tab}${id ? `&open=${id}` : ""}`;
   const appsHref = (id?: string) => (can(admin, "leads") ? leadsHref("APPLICATION", id) : "/admin/applications");
-  const todo: { count: number; label: string; href: string }[] = [
-    { count: disputes ?? 0, label: `Open ${plural(disputes ?? 0, "dispute")}`, href: "/admin/disputes#disputes" },
-    { count: flags ?? 0, label: `Open ${plural(flags ?? 0, "flag")}${highFlags ? ` (${highFlags} high)` : ""}`, href: "/admin/disputes#flags" },
-    { count: failedPayouts ?? 0, label: `Failed ${plural(failedPayouts ?? 0, "payout")} to retry`, href: "/admin/orders" },
+  type Todo = { count: number; label: string; href: string; tone?: "danger" | "warn" | "pink" };
+  const todo = ([
+    { count: disputes ?? 0, label: `Open ${plural(disputes ?? 0, "dispute")}`, href: "/admin/disputes#disputes", tone: "danger" },
+    { count: flags ?? 0, label: `Open ${plural(flags ?? 0, "flag")}${highFlags ? ` (${highFlags} high)` : ""}`, href: "/admin/disputes#flags", tone: "warn" },
+    { count: failedPayouts ?? 0, label: `Failed ${plural(failedPayouts ?? 0, "payout")} to retry`, href: "/admin/orders", tone: "danger" },
     { count: undecidedCalls ?? 0, label: `Past ${plural(undecidedCalls ?? 0, "call")} waiting for your decision`, href: "/admin/calls" },
-    { count: consents ?? 0, label: `Under-18 ${plural(consents ?? 0, "student")} waiting for parent consent`, href: "/admin/minors" },
+    { count: consents ?? 0, label: `Under-18 ${plural(consents ?? 0, "student")} waiting for parent consent`, href: "/admin/minors", tone: "pink" },
     { count: applications ?? 0, label: `New mentor ${plural(applications ?? 0, "application")}`, href: appsHref() },
     { count: contacts ?? 0, label: `New contact ${plural(contacts ?? 0, "message")}`, href: leadsHref("CONTACT") },
     { count: waitlist ?? 0, label: `New waitlist ${plural(waitlist ?? 0, "signup")}`, href: leadsHref("WAITLIST") },
     { count: giftsToReview ?? 0, label: `Parent ${plural(giftsToReview ?? 0, "gift")} needing a look`, href: "/admin/orders" },
     { count: drafts ?? 0, label: `Website ${plural(drafts ?? 0, "page")} with unpublished changes`, href: "/admin/website" },
-  ].filter((t) => t.count > 0);
+  ] as Todo[]).filter((t) => t.count > 0);
 
   // Latest activity: newest leads, applications and paid packages together.
   const activity = [
@@ -126,7 +158,7 @@ export default async function AdminOverviewPage() {
       key: `app-${a.id}`,
       at: a.createdAt,
       title: a.name,
-      sub: "Mentor application",
+      sub: "Mentor Application",
       isNew: a.status === "PENDING",
       href: appsHref(a.id),
     })),
@@ -142,94 +174,164 @@ export default async function AdminOverviewPage() {
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 8);
 
-  const glance: { label: string; value: string }[] = [];
-  if (sales) glance.push({ label: "Package sales this month", value: `${money(sales._sum.amount ?? 0)} · ${sales._count} ${plural(sales._count, "package")}` });
-  if (held) glance.push({ label: "Held for mentors (not paid out yet)", value: money(held._sum.amount ?? 0) });
-  if (newStudents !== null) glance.push({ label: "New students (7 days)", value: String(newStudents) });
-  if (newMentors !== null) glance.push({ label: "New mentors (7 days)", value: String(newMentors) });
-  glance.push({ label: "Your role", value: admin.roleName });
+  const glance: { label: string; value: string; note?: string; still?: boolean }[] = [];
+  if (sales) glance.push({ label: "Package Sales This Month", value: money(sales._sum.amount ?? 0), note: `${sales._count} ${plural(sales._count, "package")}` });
+  if (held) glance.push({ label: "Held for Mentors", value: money(held._sum.amount ?? 0), note: "Not paid out yet" });
+  if (newStudents !== null) glance.push({ label: "New Students", value: String(newStudents), note: "Last 7 days" });
+  if (newMentors !== null) glance.push({ label: "New Mentors", value: String(newMentors), note: "Last 7 days" });
+  glance.push({ label: "Your Role", value: admin.roleName, still: true });
+
+  // Sales for each day of this month so far (Eastern), and visitors for the last 30 days.
+  const perDay = (days: string[], sums: Map<string, number>) => days.map((d) => ({ day: d, value: sums.get(d) ?? 0 }));
+  const range = (from: string, to: string) => {
+    const out: string[] = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+    return out;
+  };
+  const salesSums = new Map<string, number>();
+  for (const o of monthOrders ?? []) {
+    const d = dayInZone(o.paidAt ?? o.createdAt, tz);
+    salesSums.set(d, (salesSums.get(d) ?? 0) + o.amount);
+  }
+  const salesBars = perDay(range(`${today.slice(0, 7)}-01`, today), salesSums);
+  const visitBars = perDay(range(firstDay, today), new Map((visitDays ?? []).map((v) => [v.day, Number(v.n)])));
+  // "Visits": someone seen on more than one day counts once per day.
+  const visitTotal = visitBars.reduce((sum, v) => sum + v.value, 0);
+  const topSearches = (searches ?? []).filter((q) => q.query?.trim()).slice(0, 5);
 
   // Shortcuts to the most common jobs, each only if the role includes it.
   const quick = [
-    { label: "Invite a mentor", href: "/admin/mentors", perm: "mentors" },
-    { label: "Edit the website", href: "/admin/website", perm: "website" },
-    { label: "Open leads", href: "/admin/leads", perm: "leads" },
+    { label: "Invite a Mentor", href: "/admin/mentors", perm: "mentors" },
+    { label: "Edit the Website", href: "/admin/website", perm: "website" },
+    { label: "Open Leads", href: "/admin/leads", perm: "leads" },
   ].filter((q) => can(admin, q.perm as AdminPermission));
   const showActivity = can(admin, ["leads", "applications", "orders"]);
   const first = firstName(admin.name);
 
   return (
-    <div className="page stack-lg adm-dash" style={{ gap: 28 }}>
-      <PageHeader
-        title={first ? `Hi, ${first}` : "Welcome"}
-        lede="What needs attention right now. Everything else is in the menu."
-        actions={
-          <>
+    <div className="page ar-home">
+      <section className="ar-painted is-plum ar-cc">
+        <div className="ar-cc-head">
+          <div>
+            <h1>Overview</h1>
+            <p>{first ? `Hi, ${first}. ` : ""}What needs attention right now. Everything else is in the menu.</p>
+          </div>
+          <div className="row-wrap">
             {quick.map((q) => (
-              <Link key={q.href} href={q.href} className="btn btn-soft btn-sm">{q.label}</Link>
+              <Link key={q.href} href={q.href} className="btn btn-sm">{q.label}</Link>
             ))}
             <a href="/" target="_blank" rel="noopener noreferrer" className="btn btn-sm">
-              View the website <span aria-hidden="true">↗</span>
+              View the Website <span aria-hidden="true">↗</span>
             </a>
-          </>
-        }
-      />
-
-      <section className="card adm-dash-card" aria-labelledby="dash-todo">
-        <h2 id="dash-todo" className="adm-card-title">Needs attention</h2>
-        {todo.length === 0 ? (
-          <p className="text-muted">All caught up. Nothing is waiting for you.</p>
-        ) : (
-          <ul className="adm-todo">
-            {todo.map((t) => (
-              <li key={t.label}>
-                <Link href={t.href}>
-                  <b className="adm-todo-count">{t.count}</b>
+          </div>
+        </div>
+        <div className="ar-cc-grid">
+          {sales && monthOrders && (
+            <section className="card">
+              <span className="ar-cc-k">Sales This Month</span>
+              <div className="ar-cc-big">{money(sales._sum.amount ?? 0)}</div>
+              <Bars bars={salesBars} label="Sales by day this month" fmt={(v) => money(v)} />
+            </section>
+          )}
+          {visitDays && (
+            <section className="card">
+              <span className="ar-cc-k">Visits, Last 30 Days</span>
+              <div className="ar-cc-big">{visitTotal.toLocaleString("en-US")}</div>
+              <Bars bars={visitBars} label="Visitors by day, last 30 days" fmt={(v) => `${v} ${plural(v, "visitor")}`} />
+            </section>
+          )}
+          {searches && (
+            <section className="card">
+              <div className="between" style={{ marginBottom: 12 }}>
+                <h2 className="adm-card-title" style={{ margin: 0 }}>Top Searches</h2>
+                <Link href="/admin/insights" className="link">Insights <span aria-hidden="true">→</span></Link>
+              </div>
+              {topSearches.length === 0 && <span className="text-muted">No searches typed in the last 30 days.</span>}
+              {topSearches.map((q) => (
+                <div key={q.query} className="ar-hbar">
+                  <span>{q.query}</span>
+                  <div aria-hidden="true"><i style={{ width: `${(q._count.query / topSearches[0]._count.query) * 100}%` }} /></div>
+                  <span>{q._count.query}</span>
+                </div>
+              ))}
+            </section>
+          )}
+          <section className="card">
+            <h2 className="adm-card-title" style={{ marginBottom: 12 }}>Waiting on You</h2>
+            {todo.length === 0 ? (
+              <span className="text-muted">All caught up.</span>
+            ) : (
+              todo.slice(0, 4).map((t) => (
+                <Link key={t.label} href={t.href} className="ar-wait">
                   <span>{t.label}</span>
-                  <span aria-hidden="true">›</span>
+                  <b>{t.count}</b>
                 </Link>
-              </li>
-            ))}
-          </ul>
+              ))
+            )}
+          </section>
+        </div>
+      </section>
+
+      <section aria-label="Needs attention">
+        <AreaHead title="Needs Attention" />
+        {todo.length === 0 ? (
+          <div className="ar-empty">All caught up. Nothing is waiting for you.</div>
+        ) : (
+          <AttentionList
+            lines={todo.map((t) => ({
+              key: t.label,
+              tone: t.tone ?? "",
+              title: <><b>{t.count}</b> {t.label}</>,
+              actions: <Link href={t.href} className={`btn btn-sm${t.tone === "danger" ? " btn-primary" : ""}`} aria-label={`Open: ${t.label}`}>Open</Link>,
+            }))}
+          />
         )}
       </section>
 
-      <div className="adm-dash-grid">
-        {showActivity && (
-          <section className="card adm-dash-card" aria-labelledby="dash-recent">
-            <h2 id="dash-recent" className="adm-card-title">Latest activity</h2>
-            {activity.length === 0 ? (
-              <EmptyState>Nothing here yet. New leads, applications and packages show up here.</EmptyState>
-            ) : (
-              <ul className="adm-feed">
-                {activity.map((a) => (
-                  <li key={a.key}>
-                    <Link href={a.href}>
-                      <span className="stack-sm" style={{ gap: 2, minWidth: 0 }}>
-                        <b>{a.title}</b>
-                        <span className="text-muted small">{a.sub} · {fmtWhen(a.at)}</span>
-                      </span>
-                      {a.isNew && <span className="badge badge-brand">New</span>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
+      <NumbersBand title="At a Glance" lines={glance} />
 
-        <section className="card adm-dash-card" aria-labelledby="dash-glance">
-          <h2 id="dash-glance" className="adm-card-title">At a glance</h2>
-          <dl className="adm-glance">
-            {glance.map((g) => (
-              <div key={g.label}>
-                <dt>{g.label}</dt>
-                <dd>{g.value}</dd>
-              </div>
-            ))}
-          </dl>
+      {showActivity && (
+        <section aria-label="Latest activity">
+          <AreaHead title="Latest Activity" href={can(admin, "actionlog") ? "/admin/action-log" : undefined} link="Action Log" />
+          {activity.length === 0 ? (
+            <EmptyState>Nothing here yet. New leads, applications and packages show up here.</EmptyState>
+          ) : (
+            <ul className="ar-feed">
+              {activity.map((a) => (
+                <li key={a.key}>
+                  <Link href={a.href}>
+                    <time dateTime={a.at.toISOString()}>{fmtWhen(a.at)}</time>
+                    <span>
+                      <b>{a.title}</b>
+                      <small>{a.sub}</small>
+                    </span>
+                    {a.isNew && <span className="badge badge-brand">New</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-      </div>
+      )}
     </div>
+  );
+}
+
+// A small bar chart: one bar per day, with the value on hover.
+function Bars({ bars, label, fmt }: { bars: { day: string; value: number }[]; label: string; fmt: (v: number) => string }) {
+  const max = Math.max(1, ...bars.map((b) => b.value));
+  const day = (d: string) => fmtDayLabel(d, { month: "short", day: "numeric" });
+  return (
+    <>
+      <div className="ar-bars" role="img" aria-label={`${label}: ${bars.filter((b) => b.value > 0).map((b) => `${day(b.day)} ${fmt(b.value)}`).join(", ") || "none yet"}`}>
+        {bars.map((b) => (
+          <i key={b.day} title={`${day(b.day)}: ${fmt(b.value)}`} style={{ "--h": `${(b.value / max) * 100}%` } as React.CSSProperties} />
+        ))}
+      </div>
+      <div className="ar-axis">
+        <span>{bars.length > 0 && day(bars[0].day)}</span>
+        {bars.length > 1 && <span>{day(bars[bars.length - 1].day)}</span>}
+      </div>
+    </>
   );
 }

@@ -107,10 +107,10 @@ export default function StudentSignupPage() {
   }
 
   return (
-    <AuthShell>
+    <AuthShell paint="blue">
       <div className="stack" style={{ gap: 14 }}>
         <div className="stack-sm">
-          <h1 className="auth-title">Create your account</h1>
+          <h1 className="auth-title">Create Your Account</h1>
           <span className="text-secondary">Free for students. Message any vetted mentor before you book.</span>
         </div>
 
@@ -118,7 +118,7 @@ export default function StudentSignupPage() {
             and the agreement, then Create account. Google sign-up sits below
             and uses the same date of birth and agreement. */}
         <form onSubmit={handleSubmit} className="stack" style={{ gap: 0 }}>
-          <Field id="signup-name" label="Full name">
+          <Field id="signup-name" label="Full Name">
             <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field id="signup-email" label="Email">
@@ -127,7 +127,7 @@ export default function StudentSignupPage() {
           <Field id="signup-password" label="Password" help="At least 8 characters.">
             <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
-          <Field id="signup-dob" label="Date of birth" help={<>You need to be at least 13. Students under 18 need a parent or guardian&apos;s consent.</>} error={tooYoung ? UNDER_13_MESSAGE : undefined}>
+          <Field id="signup-dob" label="Date of Birth" help={<>You need to be at least 13. Students under 18 need a parent or guardian&apos;s consent.</>} error={tooYoung ? UNDER_13_MESSAGE : undefined}>
             <input className="input" type="date" autoComplete="bday" value={dob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDob(e.target.value)} />
           </Field>
           {tooYoung && <Alert tone="danger" style={{ marginBottom: 14 }}>{UNDER_13_MESSAGE}</Alert>}
@@ -136,7 +136,7 @@ export default function StudentSignupPage() {
           <Honeypot value={trap} onChange={setTrap} />
           {error && <Alert tone="danger" style={{ marginBottom: 14 }}>{error}</Alert>}
           <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name || !email || password.length < 8 || tooYoung}>
-            {loading ? "Creating account…" : "Create account"}
+            {loading ? "Creating Account…" : "Create Account"}
           </button>
           <RecaptchaNotice />
         </form>
@@ -152,10 +152,10 @@ export default function StudentSignupPage() {
           New here? Read our <Link href="/safety" className="link">safety tips</Link>.
         </span>
         <span className="text-secondary" style={{ textAlign: "center" }}>
-          Already have an account? <Link href={loginLink} className="link">Log in</Link>
+          Already have an account? <Link href={loginLink} className="link">Log In</Link>
         </span>
         <span className="text-muted" style={{ textAlign: "center" }}>
-          Want to mentor? <Link href="/become-a-mentor" className="link">Apply to mentor</Link>.
+          Want to mentor? <Link href="/become-a-mentor" className="link">Apply to Mentor</Link>.
         </span>
       </div>
     </AuthShell>

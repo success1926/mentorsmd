@@ -21,9 +21,11 @@ const REVEAL = [
   ".site-main .grid-2 > *",
   ".site-main .grid-4 > *",
   ".site-main .marquee",
-  ".site-main .vet-grid > *",
+  ".site-main .paths > *",
   ".site-main .press-card",
-  ".site-main .home-cta .btn",
+  ".site-main .person > *",
+  ".site-main .rule-rows > *",
+  ".site-main .step-grid > *",
 ].join(",");
 
 export function PublicMotion() {

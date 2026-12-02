@@ -33,7 +33,7 @@ export const showLowHours = (order: any) => finishPhase(order) === "WORKING" && 
 // "Running low" pill: 1 hour or less left on an active package.
 export function LowHoursBadge({ order }: { order: any }) {
   if (!showLowHours(order)) return null;
-  return <span className="badge badge-warning">Running low</span>;
+  return <span className="badge badge-warning">Running Low</span>;
 }
 
 // Hours left, as a bar: calls used, written work used, booked (reserved),
@@ -145,9 +145,9 @@ export function BookCallModal({
   ) : info === null ? null : fitting.length > 1 ? (
     <>
       <label className="stack-sm small">
-        <span className="text-secondary">Use the hours from</span>
+        <span className="text-secondary">Use the Hours From</span>
         <select className="input" value={chosen} onChange={(e) => setPick(e.target.value)} style={{ marginBottom: 0 }}>
-          {fitting.map((p) => <option key={p.id} value={p.id}>{p.title} ({shortHours(p.left)} left)</option>)}
+          {fitting.map((p) => <option key={p.id} value={p.id}>{p.title} ({shortHours(p.left)} Left)</option>)}
         </select>
       </label>
       {using(fitting.find((p) => p.id === chosen)?.left ?? fitting[0].left)}
@@ -176,7 +176,7 @@ export function BookCallModal({
     <Modal open={open} onClose={onClose} label={`Book a call with ${first}`} booker>
       {done ? (
         <div className="stack" style={{ gap: 14 }}>
-          <h2 className="modal-title">Book a call with {first}</h2>
+          <h2 className="modal-title">Book a Call with {first}</h2>
           <div className="alert alert-success">Booked for {fmtDateTime(done)}. You&apos;ll both get an email with a calendar invite.</div>
           <button className="btn" style={{ alignSelf: "flex-start" }} onClick={onClose}>Done</button>
         </div>
@@ -185,12 +185,12 @@ export function BookCallModal({
           slotsUrl={orderId ? (canBook ? `/api/orders/${orderId}/slots?minutes=${minutes}` : null) : `/api/mentors/${mentorId}/call-slots?minutes=${minutes}`}
           onLoaded={orderId ? undefined : onLoaded}
           mentor={{ id: mentorId, name: mentorName, photoUrl: mentorPhotoUrl }}
-          title={payPerCall && ppc?.available ? "Pay-per-call" : "Package call"}
+          title={payPerCall && ppc?.available ? "Pay-per-Call" : "Package Call"}
           description={`A one-to-one video call with ${first}.`}
           durations={{ options: [30, 60], value: minutes, onChange: (m) => setMinutes(m === 30 ? 30 : 60) }}
           details={details}
           blocked={blocked}
-          confirmLabel={payPerCall ? "Continue to payment" : "Confirm"}
+          confirmLabel={payPerCall ? "Continue to Payment" : "Confirm"}
           onConfirm={confirm}
           onCancel={onClose}
         />
@@ -232,12 +232,12 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
   return (
     <Modal open={open} onClose={onClose} label="Add hours">
       <div className="stack" style={{ gap: 14 }}>
-        <h2 className="modal-title">Add hours</h2>
+        <h2 className="modal-title">Add Hours</h2>
         <span className="text-secondary">At this package&apos;s rate, {money(rate)} an hour. The hours are added as soon as the payment goes through.</span>
         <div className="seg" role="radiogroup" aria-label="Hours to add">
           {TOP_UP_HOURS.map((h) => (
             <button key={h} type="button" role="radio" aria-checked={hours === h} className={`seg-opt${hours === h ? " is-on" : ""}`} onClick={() => setHours(h)}>
-              {h} hour{h === 1 ? "" : "s"}
+              {h} Hour{h === 1 ? "" : "s"}
             </button>
           ))}
         </div>
@@ -303,12 +303,12 @@ export function SuggestHoursModal({ open, onClose, order, onSent }: { open: bool
         </div>
       ) : (
         <div className="stack" style={{ gap: 14 }}>
-          <h2 className="modal-title">Suggest more hours</h2>
+          <h2 className="modal-title">Suggest More Hours</h2>
           <span className="text-secondary">If the work will take longer than the hours left, let {student} know how many more you expect. They can add them in one click, at this package&apos;s rate.</span>
           <div className="seg" role="radiogroup" aria-label="Hours to suggest">
             {TOP_UP_HOURS.map((h) => (
               <button key={h} type="button" role="radio" aria-checked={hours === h} className={`seg-opt${hours === h ? " is-on" : ""}`} onClick={() => setHours(h)}>
-                {h} hour{h === 1 ? "" : "s"}
+                {h} Hour{h === 1 ? "" : "s"}
               </button>
             ))}
           </div>
@@ -355,10 +355,10 @@ export function DecisionBanner({ order, isBuyer, onChanged }: { order: any; isBu
   async function request(action: "LAST_CALL" | "LAST_REVISION" | "DISPUTE") {
     const opts =
       action === "LAST_CALL"
-        ? { title: "Request one last call", body: "Then book the call from this page. It uses the package's hours; if none are left, add hours first.", label: "What would you like to cover in the last call?", confirmLabel: "Request one last call" }
+        ? { title: "Request One Last Call", body: "Then book the call from this page. It uses the package's hours; if none are left, add hours first.", label: "What would you like to cover in the last call?", confirmLabel: "Request One Last Call" }
         : action === "LAST_REVISION"
-          ? { title: "Request one last revision", body: `${mentor} makes the changes, then marks the work complete again.`, label: "What would you like changed?", confirmLabel: "Request one last revision" }
-          : { title: "Open a dispute", body: "An admin reviews it and decides; the package stays on hold meanwhile.", label: "Describe the problem", confirmLabel: "Open a dispute" };
+          ? { title: "Request One Last Revision", body: `${mentor} makes the changes, then marks the work complete again.`, label: "What Would You Like Changed?", confirmLabel: "Request One Last Revision" }
+          : { title: "Open a Dispute", body: "An admin reviews it and decides; the package stays on hold meanwhile.", label: "Describe the Problem", confirmLabel: "Open a Dispute" };
     const note = await ask({ title: opts.title, body: opts.body, reason: { label: opts.label, required: true, requiredMessage: "Add a few words first." }, confirmLabel: opts.confirmLabel, danger: action === "DISPUTE", run: run(action) });
     if (note !== null) onChanged();
   }
@@ -367,7 +367,7 @@ export function DecisionBanner({ order, isBuyer, onChanged }: { order: any; isBu
     <div className="card stack decision-banner">
       {dialog}
       <div className="stack-sm">
-        <b className="card-title">{mentor} marked this package complete</b>
+        <b className="card-title">{mentor} Marked This Package Complete</b>
         <span className="text-secondary">
           You have <b>{left} hours</b> to respond. If you don&apos;t, it&apos;s approved automatically.
           {can.lastCall ? " You can ask for one last call or one last revision (once)." : ""} Any unused hours aren&apos;t refunded (mentors aren&apos;t penalised for finishing efficiently). If something isn&apos;t right, open a dispute.
@@ -375,9 +375,9 @@ export function DecisionBanner({ order, isBuyer, onChanged }: { order: any; isBu
       </div>
       <div className="row-wrap">
         <button className="btn btn-primary" onClick={approve}>Approve</button>
-        {can.lastCall && <button className="btn" onClick={() => request("LAST_CALL")}>Request one last call</button>}
-        {can.lastRevision && <button className="btn" onClick={() => request("LAST_REVISION")}>Request one last revision</button>}
-        <button className="btn btn-ghost" style={{ color: "var(--muted)" }} onClick={() => request("DISPUTE")}>Open a dispute</button>
+        {can.lastCall && <button className="btn" onClick={() => request("LAST_CALL")}>Request One Last Call</button>}
+        {can.lastRevision && <button className="btn" onClick={() => request("LAST_REVISION")}>Request One Last Revision</button>}
+        <button className="btn btn-ghost" style={{ color: "var(--muted)" }} onClick={() => request("DISPUTE")}>Open a Dispute</button>
       </div>
     </div>
   );
@@ -423,7 +423,7 @@ export function PackageThread({ order, viewerId, height = 360 }: { order: any; v
     <div className="stack" style={{ gap: 10 }}>
       <div className="between">
         <b>Messages with {other?.name}</b>
-        <Link href={`/messages/${order.conversationId}`} className="link small">All messages</Link>
+        <Link href={`/messages/${order.conversationId}`} className="link small">All Messages</Link>
       </div>
       <div ref={bodyRef} className="msg-thread ph-no-capture" style={{ maxHeight: height, overflowY: "auto" }}>
         {messages.length === 0 && <p className="text-muted">No messages on this package yet. Messages and files you send here stay with it.</p>}
@@ -549,8 +549,8 @@ export function LogWrittenWork({ order, onLogged }: { order: any; onLogged: () =
       <textarea className="input" style={{ marginBottom: 0 }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you worked on, e.g. Edited the second draft of the personal statement." aria-label="Note" />
       <div className="row-wrap">
         <input type="file" ref={fileRef} style={{ display: "none" }} accept=".pdf,.doc,.docx" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-        <button className="btn btn-sm btn-ghost" onClick={() => fileRef.current?.click()}>📎 {file ? file.name : "Attach a file (optional)"}</button>
-        <button className="btn btn-sm btn-primary" disabled={busy || note.trim().length < 3 || minutes > left} onClick={save}>{busy ? "Saving…" : `Log ${minutes} minutes`}</button>
+        <button className="btn btn-sm btn-ghost" onClick={() => fileRef.current?.click()}>📎 {file ? file.name : "Attach a File (Optional)"}</button>
+        <button className="btn btn-sm btn-primary" disabled={busy || note.trim().length < 3 || minutes > left} onClick={save}>{busy ? "Saving…" : `Log ${minutes} Minutes`}</button>
       </div>
       {error && <div role="alert" className="alert alert-danger">{error}</div>}
       <span className="text-muted small">{shortHours(left)} left to log (booked calls count as used). The student gets an email.</span>
@@ -564,10 +564,10 @@ export function ReportProblem({ orderId, onChanged }: { orderId: string; onChang
   const { ask, dialog } = useConfirm();
   async function open() {
     const reason = await ask({
-      title: "Report a problem",
+      title: "Report a Problem",
       body: "An admin reviews it and decides; the package is on hold meanwhile.",
-      reason: { label: "Describe the problem", required: true, requiredMessage: "Describe the problem first." },
-      confirmLabel: "Open a dispute",
+      reason: { label: "Describe the Problem", required: true, requiredMessage: "Describe the problem first." },
+      confirmLabel: "Open a Dispute",
       danger: true,
       run: async (text) => {
         const r = await postJson(`/api/orders/${orderId}/dispute`, { reason: text });
@@ -579,7 +579,7 @@ export function ReportProblem({ orderId, onChanged }: { orderId: string; onChang
   return (
     <>
       {dialog}
-      <button className="btn btn-ghost btn-sm" style={{ color: "var(--muted)", alignSelf: "flex-start" }} onClick={open}>Report a problem</button>
+      <button className="btn btn-ghost btn-sm" style={{ color: "var(--muted)", alignSelf: "flex-start" }} onClick={open}>Report a Problem</button>
     </>
   );
 }

@@ -31,7 +31,7 @@ export default function MentorMessages() {
     <Screen>
       <T>Messages</T>
       {q.loading && !q.data ? <Loading /> : q.error && !q.data ? <LoadError error={q.error} onRetry={q.reload} /> : !list.length ? (
-        <EmptyState title="No messages yet">When a student writes to you, the conversation shows up here.</EmptyState>
+        <EmptyState title="No Messages Yet">When a student writes to you, the conversation shows up here.</EmptyState>
       ) : (
         <View>
           {list.map((cv, i) => {

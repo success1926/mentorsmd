@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui";
 export default function AdminActionLogPage() {
   return (
     <div className="page">
-      <PageHeader title="Action log" lede="Every admin decision, with who did it and when." />
+      <PageHeader title="Action Log" lede="Every admin decision, with who did it and when." />
       <ActionLog />
     </div>
   );

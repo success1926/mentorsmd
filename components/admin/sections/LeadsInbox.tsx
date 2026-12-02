@@ -142,7 +142,7 @@ export function LeadsInbox() {
         {kinds.map((k) => (
           <button key={k} type="button" role="tab" className="tab" aria-selected={tab === k} onClick={() => pickTab(k)}>
             {LEAD_KIND_LABEL[k]}
-            {data && data.counts[k] > 0 && <span className="tab-count" title="New">{data.counts[k]} new</span>}
+            {data && data.counts[k] > 0 && <span className="tab-count" title="New">{data.counts[k]} New</span>}
           </button>
         ))}
       </div>
@@ -166,11 +166,11 @@ export function LeadsInbox() {
           </select>
         </div>
         <div className="field">
-          <label className="field-label" htmlFor="lead-who">Assigned to</label>
+          <label className="field-label" htmlFor="lead-who">Assigned To</label>
           <select id="lead-who" className="input" value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="">Anyone</option>
             <option value="me">Me</option>
-            <option value="none">Nobody yet</option>
+            <option value="none">Nobody Yet</option>
             {(data?.admins || []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
@@ -188,7 +188,7 @@ export function LeadsInbox() {
       {!data && !error && <LoadingBlock lines={5} title={false} />}
       {data && rows.length === 0 &&
         (filtered && data.rows.length > 0 ? (
-          <EmptyState action={<button type="button" className="btn btn-sm" onClick={clearFilters}>Clear filters</button>}>
+          <EmptyState action={<button type="button" className="btn btn-sm" onClick={clearFilters}>Clear Filters</button>}>
             No {LEAD_KIND_LABEL[tab].toLowerCase()} match these filters.
           </EmptyState>
         ) : (
@@ -266,8 +266,8 @@ function LeadRow({
 
   // The existing mentor application actions (same API as before).
   async function appAction(action: "invite" | "decline" | "reopen") {
-    if (action === "invite" && !(await confirm({ title: `Send a mentor invite to ${r.email}?`, body: "They get a one-time link to join (valid 7 days).", confirmLabel: "Send invite" }))) return;
-    if (action === "decline" && !(await confirm({ title: `Decline ${r.name}'s application?`, body: "No email is sent. You can move it back to pending later.", confirmLabel: "Decline", danger: true }))) return;
+    if (action === "invite" && !(await confirm({ title: `Send a mentor invite to ${r.email}?`, body: "They get a one-time link to join (valid 7 days).", confirmLabel: "Send Invite" }))) return;
+    if (action === "decline" && !(await confirm({ title: `Decline ${r.name}'s Application?`, body: "No email is sent. You can move it back to pending later.", confirmLabel: "Decline", danger: true }))) return;
     setBusy(true);
     const res = await fetch(`/api/admin/applications/${r.id}`, {
       method: "PATCH",
@@ -293,7 +293,7 @@ function LeadRow({
       meta={
         <>
           {r.assignedTo && <span className="badge">{r.assignedTo.name}</span>}
-          {r.notes.length > 0 && <span className="badge">{r.notes.length} note{r.notes.length === 1 ? "" : "s"}</span>}
+          {r.notes.length > 0 && <span className="badge">{r.notes.length} Note{r.notes.length === 1 ? "" : "s"}</span>}
           {r.kind === "APPLICATION" && r.status !== "PENDING" && (
             <span className={r.status === "INVITED" ? "badge badge-success" : "badge"}>
               {APPLICATION_STATUS_LABEL[r.status]}{r.decidedAt ? ` ${fmtDay(r.decidedAt)}` : ""}
@@ -321,10 +321,10 @@ function LeadRow({
 
         {r.kind === "APPLICATION" && (
           <div className="row-wrap">
-            <a href={`/api/admin/applications/${r.id}/resume`} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Download resume</a>
+            <a href={`/api/admin/applications/${r.id}/resume`} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Download Resume</a>
             {r.status !== "INVITED" && <button className="btn btn-sm btn-primary" disabled={busy} onClick={() => appAction("invite")}>Invite</button>}
             {r.status === "PENDING" && <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => appAction("decline")}>Decline</button>}
-            {r.status === "DECLINED" && <button className="btn btn-sm" disabled={busy} onClick={() => appAction("reopen")}>Move back to pending</button>}
+            {r.status === "DECLINED" && <button className="btn btn-sm" disabled={busy} onClick={() => appAction("reopen")}>Move Back to Pending</button>}
           </div>
         )}
 
@@ -338,17 +338,17 @@ function LeadRow({
             </label>
           )}
           <label className="field" style={{ margin: 0, minWidth: 200 }}>
-            <span className="field-label">Assigned to</span>
+            <span className="field-label">Assigned To</span>
             <select className="input" value={r.assignedToId || ""} disabled={busy} onChange={(e) => update({ assignedToId: e.target.value || null })}>
-              <option value="">Nobody yet</option>
-              {r.assignedTo && !admins.some((a) => a.id === r.assignedTo!.id) && <option value={r.assignedTo.id}>{r.assignedTo.name} (no longer on the team)</option>}
+              <option value="">Nobody Yet</option>
+              {r.assignedTo && !admins.some((a) => a.id === r.assignedTo!.id) && <option value={r.assignedTo.id}>{r.assignedTo.name} (No Longer on the Team)</option>}
               {admins.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </label>
         </div>
 
         <div className="stack-sm" style={{ gap: 8 }}>
-          <b>Internal notes</b>
+          <b>Internal Notes</b>
           {r.notes.length === 0 && <span className="text-muted">No notes yet. Only the admin team sees these.</span>}
           {r.notes.map((n) => (
             <div key={n.id} className="card card-tint" style={{ padding: "10px 14px" }}>
@@ -357,7 +357,7 @@ function LeadRow({
             </div>
           ))}
           <textarea className="input" rows={2} maxLength={NOTE_MAX} placeholder="Add a note for the team" value={note} onChange={(e) => setNote(e.target.value)} aria-label="New note" />
-          <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} disabled={busy || !note.trim()} onClick={addNote}>Add note</button>
+          <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} disabled={busy || !note.trim()} onClick={addNote}>Add Note</button>
         </div>
       </div>
     </Collapsible>
@@ -373,7 +373,7 @@ function NotifyWaitlist({ toNotify, onDone, setNotice }: { toNotify: number; onD
 
   async function start() {
     const people = `${toNotify} ${toNotify === 1 ? "person" : "people"}`;
-    if (!(await confirm({ title: `Email ${people} on the waitlist?`, body: "It goes out in small batches (about 2 a second); keep this page open until it finishes. Each person only ever gets it once.", confirmLabel: `Send to ${toNotify}` }))) return;
+    if (!(await confirm({ title: `Email ${people} on the Waitlist?`, body: "It goes out in small batches (about 2 a second); keep this page open until it finishes. Each person only ever gets it once.", confirmLabel: `Send to ${toNotify}` }))) return;
     run();
   }
 
@@ -411,7 +411,7 @@ function NotifyWaitlist({ toNotify, onDone, setNotice }: { toNotify: number; onD
 
   return (
     <div className="card card-tint stack-sm">
-      <b>Email everyone on the waitlist</b>
+      <b>Email Everyone on the Waitlist</b>
       {dialog}
       {step === "idle" && (
         <>
@@ -419,7 +419,7 @@ function NotifyWaitlist({ toNotify, onDone, setNotice }: { toNotify: number; onD
             Sends the &ldquo;Mentors are now available on MentorsMD&rdquo; email (edit it in Admin → Emails) to everyone who hasn&apos;t had it yet, with a link to /mentors and a link to leave the waitlist.
           </span>
           <button type="button" className="btn btn-primary btn-sm" style={{ alignSelf: "flex-start" }} disabled={toNotify === 0} onClick={start}>
-            {toNotify === 0 ? "Everyone has been emailed" : `Email ${toNotify} ${toNotify === 1 ? "person" : "people"}…`}
+            {toNotify === 0 ? "Everyone Has Been Emailed" : `Email ${toNotify} ${toNotify === 1 ? "person" : "people"}…`}
           </button>
         </>
       )}

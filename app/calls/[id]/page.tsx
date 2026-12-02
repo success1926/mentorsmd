@@ -60,7 +60,7 @@ export default function CallPage() {
 
   // Free intro calls: either person can cancel until 24 hours before.
   async function cancelIntro() {
-    if (!(await confirm({ title: `Cancel this intro call with ${call.otherName}?`, body: "You'll both get an email.", confirmLabel: "Cancel the call", cancelLabel: "Keep it", danger: true }))) return;
+    if (!(await confirm({ title: `Cancel this intro call with ${call.otherName}?`, body: "You'll both get an email.", confirmLabel: "Cancel the Call", cancelLabel: "Keep It", danger: true }))) return;
     setCancelling(true);
     setJoinError("");
     const res = await fetch(`/api/intro-calls/${id}`, { method: "DELETE" });
@@ -74,8 +74,8 @@ export default function CallPage() {
     <div className="page-narrow">
       {dialog}
       <PageHeader
-        back={{ href: call.backHref || `/orders/${call.orderId}`, label: String(call.backLabel || "Back to the package").replace(/^←\s*/, "") }}
-        eyebrow="Video call"
+        back={{ href: call.backHref || `/orders/${call.orderId}`, label: String(call.backLabel || "Back to the Package").replace(/^←\s*/, "") }}
+        eyebrow="Video Call"
         title={`Call with ${call.otherName}`}
         lede={call.title}
       />
@@ -101,19 +101,19 @@ export default function CallPage() {
         ) : (
           <>
             <div className="alert alert-blue stack-sm">
-              <b>Before you join</b>
+              <b>Before You Join</b>
               <span>Use a quiet spot with good internet. Your browser will ask to use your camera and microphone; choose Allow.</span>
               <span>{RECORDING_NOTICE}</span>
             </div>
             {joinError && <Alert tone="danger">{joinError}</Alert>}
             <JoinCountdown opensAt={new Date(start.getTime() - JOIN_OPENS_MINUTES_BEFORE * 60_000)} now={now} />
             <button className={`btn btn-primary btn-lg btn-block${MOMENTS.joinCountdown && state === "open" && !joining ? " mm-join-live" : ""}`} disabled={state !== "open" || joining} onClick={join}>
-              <Icon d={ICONS.video} size={18} /> {joining ? "Opening…" : state === "open" ? "Join call" : `Join opens ${JOIN_OPENS_MINUTES_BEFORE} minutes before the start`}
+              <Icon d={ICONS.video} size={18} /> {joining ? "Opening…" : state === "open" ? "Join Call" : `Join Opens ${JOIN_OPENS_MINUTES_BEFORE} Minutes Before the Start`}
             </button>
             <span className="text-muted" style={{ textAlign: "center" }}>By joining, you accept the recording notice above.</span>
             {call.kind === "INTRO" && canChangeOnline(call, now) && (
               <button className="btn btn-ghost btn-sm" style={{ alignSelf: "center", color: "var(--muted)" }} disabled={cancelling} onClick={cancelIntro}>
-                {cancelling ? "Cancelling…" : "Cancel this intro call"}
+                {cancelling ? "Cancelling…" : "Cancel This Intro Call"}
               </button>
             )}
           </>
@@ -122,7 +122,7 @@ export default function CallPage() {
       {/* The mentor sees the student's "About you" before the call. */}
       {call.studentId && !cancelled && (
         <div style={{ maxWidth: 560, marginTop: 16 }}>
-          <StudentCard studentId={call.studentId} title="Before the call" />
+          <StudentCard studentId={call.studentId} title="Before the Call" />
         </div>
       )}
     </div>

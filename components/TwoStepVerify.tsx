@@ -107,7 +107,7 @@ export function TwoStepVerify({ next }: { next: string }) {
   const firstTime = info && !info.method;
   const codeForm = (
     <form onSubmit={verify} className="stack-sm">
-      <Field id="two-step-code" label="6-digit code">
+      <Field id="two-step-code" label="6-Digit Code">
         <input
           className="input code-input"
           inputMode="numeric"
@@ -128,10 +128,10 @@ export function TwoStepVerify({ next }: { next: string }) {
   );
 
   return (
-    <AuthShell title="One more step" body="A quick code keeps your account, your messages and your payments safe.">
+    <AuthShell title="One More Step" body="A quick code keeps your account, your messages and your payments safe.">
       <div className="stack">
         <div className="stack-sm">
-          <h1 className="auth-title">2-step verification</h1>
+          <h1 className="auth-title">2-Step Verification</h1>
           <p className="text-secondary">
             {info?.role === "ADMIN"
               ? "Admin accounts need a second step when logging in, to keep students' details and payments safe."
@@ -149,7 +149,7 @@ export function TwoStepVerify({ next }: { next: string }) {
             <img src={app.qr} alt="QR code for your authenticator app" width={220} height={220} style={{ borderRadius: 12, border: "1px solid var(--line)" }} />
             <span className="text-muted small">Can&apos;t scan? Enter this key instead: <code style={{ userSelect: "all" }}>{app.secret.match(/.{1,4}/g)?.join(" ")}</code></span>
             {codeForm}
-            <button className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={() => sendCode()} disabled={busy}>Email me a code instead</button>
+            <button className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={() => sendCode()} disabled={busy}>Email Me a Code Instead</button>
           </div>
         )}
 
@@ -166,19 +166,19 @@ export function TwoStepVerify({ next }: { next: string }) {
             {sent ? (
               <span className="text-secondary">We emailed a code to {info.email}. It expires in 10 minutes.</span>
             ) : (
-              <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => sendCode()} disabled={busy}>Email me a code</button>
+              <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => sendCode()} disabled={busy}>Email Me a Code</button>
             )}
             {sent && codeForm}
-            {sent && <button className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={() => sendCode()} disabled={busy}>Send a new code</button>}
+            {sent && <button className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={() => sendCode()} disabled={busy}>Send a New Code</button>}
             {note && <span role="status" className="text-muted small">{note}</span>}
             {firstTime && info.canUseApp && (
-              <button className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={chooseApp} disabled={busy}>Use an authenticator app instead</button>
+              <button className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={chooseApp} disabled={busy}>Use an Authenticator App Instead</button>
             )}
           </div>
         )}
 
         {error && <Alert tone="danger">{error}</Alert>}
-        <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => logOut("/")}>Log out</button>
+        <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => logOut("/")}>Log Out</button>
       </div>
     </AuthShell>
   );

@@ -44,7 +44,7 @@ const dollars = (cents: number) => (cents / 100).toFixed(2);
 // The Paid packages filter tabs.
 type OrderFilter = "ALL" | "ACTIVE" | "WAITING" | "PAID" | "REFUNDED" | "GIFT";
 // Labels match the status badges (lib/statusLabels, audience "admin").
-const ORDER_FILTERS: readonly (readonly [OrderFilter, string])[] = [["ALL", "All"], ["ACTIVE", "Active"], ["WAITING", "Approved, paid on the 24th"], ["PAID", "Paid to mentor"], ["REFUNDED", "Refunded as credit"], ["GIFT", "Gift / parent purchase"]];
+const ORDER_FILTERS: readonly (readonly [OrderFilter, string])[] = [["ALL", "All"], ["ACTIVE", "Active"], ["WAITING", "Approved, Paid on the 24th"], ["PAID", "Paid to Mentor"], ["REFUNDED", "Refunded as Credit"], ["GIFT", "Gift / Parent Purchase"]];
 // Packages shown at first; "Show more" adds this many again.
 const PAGE = 50;
 function inFilter(o: any, filter: OrderFilter) {
@@ -78,7 +78,7 @@ export function Orders() {
 
   async function runNow() {
     const label = periodLabel(payouts.currentPeriod);
-    if (!(await confirm({ title: `Run the ${label} payouts now?`, body: `Every mentor with connected payouts who hasn't been paid for ${label} yet is paid what they've earned so far. Mentors already paid for ${label} are left alone.`, confirmLabel: "Run payouts" }))) return;
+    if (!(await confirm({ title: `Run the ${label} Payouts Now?`, body: `Every mentor with connected payouts who hasn't been paid for ${label} yet is paid what they've earned so far. Mentors already paid for ${label} are left alone.`, confirmLabel: "Run Payouts" }))) return;
     setBusy("run");
     setMsg(null);
     const res = await fetch("/api/admin/payouts/run", { method: "POST" });
@@ -130,15 +130,15 @@ export function Orders() {
       {earnings?.salesCents !== undefined && (
         <div className="stat-cards">
           {[
-            ["Sales (packages + added hours)", earnings.salesCents, "var(--tint-soft)"],
-            ["Paid with credit", earnings.creditUsedCents, "var(--tint-soft)"],
-            ["Collected by card", earnings.collectedCents, "var(--blue)"],
-            [`Your ${PLATFORM_FEE_PERCENT}% fee (on payouts sent)`, earnings.platformCutCents, "var(--pink-soft)"],
-            ["Paid to mentors", earnings.paidToSellersCents, "var(--blue)"],
-            ["Not yet paid out", earnings.notPaidOutCents, "var(--tint-soft)"],
-            ["Credit issued", earnings.creditIssuedCents, "var(--pink-soft)"],
-            ["Credit students still have", earnings.creditOutstandingCents, "var(--tint-soft)"],
-            ["Gift credit sold (parents)", earnings.giftCreditSoldCents, "var(--blue)"],
+            ["Sales (Packages + Added Hours)", earnings.salesCents, "var(--tint-soft)"],
+            ["Paid with Credit", earnings.creditUsedCents, "var(--tint-soft)"],
+            ["Collected by Card", earnings.collectedCents, "var(--blue)"],
+            [`Your ${PLATFORM_FEE_PERCENT}% Fee (on Payouts Sent)`, earnings.platformCutCents, "var(--pink-soft)"],
+            ["Paid to Mentors", earnings.paidToSellersCents, "var(--blue)"],
+            ["Not Yet Paid Out", earnings.notPaidOutCents, "var(--tint-soft)"],
+            ["Credit Issued", earnings.creditIssuedCents, "var(--pink-soft)"],
+            ["Credit Students Still Have", earnings.creditOutstandingCents, "var(--tint-soft)"],
+            ["Gift Credit Sold (Parents)", earnings.giftCreditSoldCents, "var(--blue)"],
           ].map(([label, cents, bg]: any) => (
             <div key={label} className="stat-card" style={{ background: bg }}>
               <span className="text-secondary">{label}</span>
@@ -150,10 +150,10 @@ export function Orders() {
 
       <section className="stack-sm">
         <div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
-          <h2 className="block-title">Monthly payouts</h2>
+          <h2 className="block-title">Monthly Payouts</h2>
           <div className="row-wrap">
             {plist.length > 0 && <button className="btn btn-sm" onClick={exportPayouts}>Download CSV</button>}
-            {payouts?.isOwner && <button className="btn btn-sm btn-primary" disabled={busy === "run"} onClick={runNow}>{busy === "run" ? "Running…" : "Run payouts now"}</button>}
+            {payouts?.isOwner && <button className="btn btn-sm btn-primary" disabled={busy === "run"} onClick={runNow}>{busy === "run" ? "Running…" : "Run Payouts Now"}</button>}
           </div>
         </div>
         <span className="text-muted small">
@@ -198,7 +198,7 @@ export function Orders() {
 
       <section className="stack-sm">
         <div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
-          <h2 className="block-title">Paid packages</h2>
+          <h2 className="block-title">Paid Packages</h2>
           {list.length > 0 && <button className="btn btn-sm" onClick={exportOrders}>Download CSV</button>}
         </div>
         <div className="tabs" role="tablist" aria-label="Filter packages">
@@ -211,7 +211,7 @@ export function Orders() {
         {!earnings && <LoadingBlock lines={4} title={false} />}
         {earnings && list.length === 0 &&
           (orders.length > 0 ? (
-            <EmptyState action={<button type="button" className="btn btn-sm" onClick={() => setFilter("ALL")}>Clear filters</button>}>No packages match this filter.</EmptyState>
+            <EmptyState action={<button type="button" className="btn btn-sm" onClick={() => setFilter("ALL")}>Clear Filters</button>}>No packages match this filter.</EmptyState>
           ) : (
             <EmptyState>Nothing here yet.</EmptyState>
           ))}
@@ -224,7 +224,7 @@ export function Orders() {
                 <div className="grow stack-sm" style={{ gap: 2, minWidth: 200 }}>
                   <b style={{ fontSize: 15 }}>
                     {o.title}
-                    {o.giftFrom && <span className="badge badge-pink" style={{ marginLeft: 8 }} title={`Bought by ${o.giftFrom} (parent)`}>Gift / parent purchase</span>}
+                    {o.giftFrom && <span className="badge badge-pink" style={{ marginLeft: 8 }} title={`Bought by ${o.giftFrom} (parent)`}>Gift / Parent Purchase</span>}
                   </b>
                   <span className="text-muted">
                     {o.kind ? `${KIND_LABEL[o.kind] || o.kind} · ` : ""}{o.buyerName} (student) with {o.sellerName} (mentor)
@@ -275,7 +275,7 @@ function GiftsSection({ gifts }: { gifts: any[] | null }) {
   return (
     <section className="stack-sm">
       <div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
-        <h2 className="block-title">Gifts and parent purchases</h2>
+        <h2 className="block-title">Gifts and Parent Purchases</h2>
         {gifts && gifts.length > 0 && <button className="btn btn-sm" onClick={exportGifts}>Download CSV</button>}
       </div>
       <span className="text-muted small">

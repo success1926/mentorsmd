@@ -21,7 +21,7 @@ export default async function CreditPage() {
   if (user.role !== "BUYER") {
     return (
       <div className="page-narrow">
-        <div className="alert">MentorsMD credit is for student accounts. <Link href="/" className="link">Go home</Link></div>
+        <div className="alert">MentorsMD credit is for student accounts. <Link href="/" className="link">Go Home</Link></div>
       </div>
     );
   }
@@ -35,14 +35,14 @@ export default async function CreditPage() {
 
   return (
     <div className="page-mid stack-lg" style={{ gap: 24 }}>
-      <PageHeader title="MentorsMD credit" lede="Used automatically at checkout, with any mentor. It never expires." />
+      <PageHeader title="MentorsMD Credit" lede="Used automatically at checkout, with any mentor. It never expires." />
 
       <section className="card row-wrap" style={{ background: "var(--tint-soft)", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
         <div className="stack-sm" style={{ gap: 4 }}>
-          <span className="text-secondary">Your balance</span>
+          <span className="text-secondary">Your Balance</span>
           <span className="stat-num">{money(balance)}</span>
         </div>
-        <Link href="/mentors" className="btn btn-primary btn-sm">{balance > 0 ? "Use it with a mentor" : "Find a mentor"}</Link>
+        <Link href="/mentors" className="btn btn-primary btn-sm">{balance > 0 ? "Use It with a Mentor" : "Find a Mentor"}</Link>
       </section>
 
       <section className="stack-sm">
@@ -75,7 +75,7 @@ export default async function CreditPage() {
 
       <span className="text-muted small">
         Refunds on packages always come back as credit, never to the card. See what you paid on <Link href="/receipts" className="link">Receipts</Link>.
-        {" "}Want to give a friend MentorsMD credit? <Link href="/gift" className="link">Gift credit</Link>.
+        {" "}Want to give a friend MentorsMD credit? <Link href="/gift" className="link">Gift Credit</Link>.
       </span>
     </div>
   );

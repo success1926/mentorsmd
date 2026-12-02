@@ -32,8 +32,8 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
   useEffect(load, [load]);
 
   async function act(app: any, action: "invite" | "decline" | "reopen") {
-    if (action === "invite" && !(await confirm({ title: `Send a mentor invite to ${app.email}?`, body: "They get a one-time link to join (valid 7 days).", confirmLabel: "Send invite" }))) return;
-    if (action === "decline" && !(await confirm({ title: `Decline ${app.name}'s application?`, body: "No email is sent. You can move it back to pending later.", confirmLabel: "Decline", danger: true }))) return;
+    if (action === "invite" && !(await confirm({ title: `Send a mentor invite to ${app.email}?`, body: "They get a one-time link to join (valid 7 days).", confirmLabel: "Send Invite" }))) return;
+    if (action === "decline" && !(await confirm({ title: `Decline ${app.name}'s Application?`, body: "No email is sent. You can move it back to pending later.", confirmLabel: "Decline", danger: true }))) return;
     setBusy(app.id);
     const res = await fetch(`/api/admin/applications/${app.id}`, {
       method: "PATCH",
@@ -88,7 +88,7 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
                 </span>
                 {a.blurb && <p className="text-secondary" style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{a.blurb}</p>}
                 <div className="row-wrap">
-                  <a href={`/api/admin/applications/${a.id}/resume`} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Download resume</a>
+                  <a href={`/api/admin/applications/${a.id}/resume`} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Download Resume</a>
                   {a.status !== "INVITED" && (
                     <button type="button" className="btn btn-sm btn-primary" disabled={busy === a.id} onClick={() => act(a, "invite")}>Invite</button>
                   )}
@@ -96,7 +96,7 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
                     <button type="button" className="btn btn-sm btn-danger" disabled={busy === a.id} onClick={() => act(a, "decline")}>Decline</button>
                   )}
                   {a.status === "DECLINED" && (
-                    <button type="button" className="btn btn-sm" disabled={busy === a.id} onClick={() => act(a, "reopen")}>Move back to pending</button>
+                    <button type="button" className="btn btn-sm" disabled={busy === a.id} onClick={() => act(a, "reopen")}>Move Back to Pending</button>
                   )}
                 </div>
               </div>

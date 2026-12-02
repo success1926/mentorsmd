@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { LogoMark } from "./TopNav";
-import { FooterAccountLink } from "./RoleCta";
+import { FooterAccountLink, RoleCta } from "./RoleCta";
+import { CloseBand, FooterClose } from "./FooterClose";
 import { getSiteContent } from "@/lib/siteContentStore";
 import { isSafeHref } from "@/lib/siteContent";
 
-// Same layout as the AdmitMD footer: a big logo centred on the left, link
-// columns on the right, then a bottom row with social icons and contact
-// details on the left and trust badges plus Privacy / Terms / copyright on
-// the right. Links are in Title Case, as on AdmitMD. The
+// Dark plum on every page (Dec 2026 redesign): a closing line, the logo and
+// link columns, then one small line of trust notes and legal links. The
 // tagline and social links are edited in Admin -> Website -> Footer, and
 // the email and phone in Admin -> Website -> Contact. Only social icons with
 // an address are shown (Nov 18 2026: no more greyed-out "coming soon" icons);
@@ -68,53 +67,28 @@ const SOCIALS = [
 
 
 export async function Footer({ showReviews = false }: { showReviews?: boolean }) {
-  const [c, contact, settings] = await Promise.all([getSiteContent("footer"), getSiteContent("contact"), getSiteContent("siteSettings")]);
+  const [c, contact, settings, home] = await Promise.all([getSiteContent("footer"), getSiteContent("contact"), getSiteContent("siteSettings"), getSiteContent("home")]);
   const liveSocials = SOCIALS.filter(({ key }) => c[key] && isSafeHref(c[key]));
   const phoneHref = contact.phone ? `tel:${contact.phone.replace(/[^\d+]/g, "")}` : "";
+  // The homepage's closing line also ends the other public pages, unless it's hidden in the homepage's Layout.
+  const closeShown = home.layout.some((l) => l.id === "cta" && !l.hidden);
   return (
-    <footer className="site-footer">
-      <div className="wrap stack" style={{ gap: 44 }}>
-        <div className="footer-top">
-          <div className="footer-logo-wrap">
-            <Link href="/" aria-label="MentorsMD home" className="footer-logo-link">
-              <LogoMark size={120} />
-              <span className="footer-wordmark">Mentors<b>MD</b></span>
-              {c.tagline && <span className="footer-tagline">{c.tagline}</span>}
+    <footer className="site-footer" data-dark>
+      <div className="wrap">
+        {closeShown && (
+          <FooterClose>
+            <CloseBand title={home.ctaTitle} text={home.ctaText}>
+              <RoleCta href="/mentors" label={home.ctaButton} className="btn btn-primary" />
+            </CloseBand>
+          </FooterClose>
+        )}
+        <div className="foot-cols">
+          <div className="foot-brand">
+            <Link href="/" aria-label="MentorsMD home" className="logo">
+              <LogoMark size={34} />
+              <span>Mentors<b>MD</b></span>
             </Link>
-          </div>
-          <div className="footer-cols">
-            <div className="footer-col">
-              <div className="footer-col-title">For Students</div>
-              <Link href="/mentors">Browse Mentors</Link>
-              <Link href="/how-it-works">How It Works</Link>
-              {showReviews && <Link href="/reviews">Reviews</Link>}
-              <Link href="/gift">Gift MentorsMD</Link>
-              <FooterAccountLink kind="student" />
-            </div>
-            {/* Topic links: what people search for, each opening Browse with that filter. */}
-            <div className="footer-col">
-              <div className="footer-col-title">Find Help With</div>
-              {HELP_LINKS.map((l) => (
-                <Link key={l.href} href={l.href}>
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-            <div className="footer-col">
-              <div className="footer-col-title">MentorsMD</div>
-              <Link href="/senior-team">Our Senior Team</Link>
-              <Link href="/become-a-mentor">Become a Mentor</Link>
-              <FooterAccountLink kind="mentor" />
-              {/* Only once the Press page is switched on (Admin -> Website -> Site settings). */}
-              {settings.showPress === "on" && <Link href="/press">Press</Link>}
-              <Link href="/community-guidelines">Community Guidelines</Link>
-              <Link href="/safety">Safety Tips</Link>
-              <Link href="/contact">Contact Us</Link>
-            </div>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <div className="footer-start">
+            {c.tagline && <p className="foot-tagline">{c.tagline}</p>}
             {liveSocials.length > 0 && (
               <div className="footer-socials" aria-label="MentorsMD on social media">
                 {liveSocials.map(({ key, label, Icon }) => (
@@ -124,32 +98,45 @@ export async function Footer({ showReviews = false }: { showReviews?: boolean })
                 ))}
               </div>
             )}
-            {(contact.email || contact.phone) && (
-              <div className="footer-contact">
-                {contact.phone && <a href={phoneHref}>{contact.phone}</a>}
-                {contact.phone && contact.email && " · "}
-                {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
-              </div>
-            )}
           </div>
-          <div className="footer-end">
-            <div className="footer-trust">
-              <span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                Payments Secured by Stripe
-              </span>
-              <span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                Every Mentor Interviewed
-              </span>
-            </div>
-            <div className="footer-legal">
-              <Link href="/privacy">Privacy</Link>
-              <Link href="/terms">Terms</Link>
-              <Link href="/mentor-agreement">Mentor Agreement</Link>
-              <span>© {new Date().getFullYear()} MentorsMD</span>
-            </div>
+          <div className="footer-col">
+            <div className="footer-col-title">For Students</div>
+            <Link href="/mentors">Browse Mentors</Link>
+            <Link href="/how-it-works">How It Works</Link>
+            {showReviews && <Link href="/reviews">Reviews</Link>}
+            <Link href="/gift">Gift MentorsMD</Link>
+            <FooterAccountLink kind="student" />
           </div>
+          {/* Topic links: what people search for, each opening Browse with that filter. */}
+          <div className="footer-col">
+            <div className="footer-col-title">Find Help With</div>
+            {HELP_LINKS.map((l) => (
+              <Link key={l.href} href={l.href}>
+                {l.label}
+              </Link>
+            ))}
+          </div>
+          <div className="footer-col">
+            <div className="footer-col-title">MentorsMD</div>
+            <Link href="/senior-team">Our Senior Team</Link>
+            <Link href="/become-a-mentor">Become a Mentor</Link>
+            <FooterAccountLink kind="mentor" />
+            {/* Only once the Press page is switched on (Admin -> Website -> Site settings). */}
+            {settings.showPress === "on" && <Link href="/press">Press</Link>}
+            <Link href="/community-guidelines">Community Guidelines</Link>
+            <Link href="/safety">Safety Tips</Link>
+            <Link href="/contact">Contact Us</Link>
+            {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
+            {contact.phone && <a href={phoneHref}>{contact.phone}</a>}
+          </div>
+        </div>
+        <div className="footer-legal">
+          <span>Payments Secured by Stripe</span>
+          <span>Every Mentor Interviewed</span>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/mentor-agreement">Mentor Agreement</Link>
+          <span>© {new Date().getFullYear()} MentorsMD</span>
         </div>
       </div>
     </footer>

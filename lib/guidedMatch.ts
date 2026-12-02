@@ -19,9 +19,9 @@ export type MatchableMentor = {
 };
 
 export const GUIDED_GROUPS: { key: GuidedKey; title: string; short: string; sub: string; options: { value: string; label: string }[] }[] = [
-  { key: "best", title: "You're applying as", short: "who you are", sub: "Pick any", options: BEST_FOR },
-  { key: "service", title: "You need help with", short: "what you need", sub: "Pick any", options: SERVICES.filter((o) => o.value !== "OTHER") },
-  { key: "price", title: "Your budget", short: "budget", sub: "Any offer in this range", options: PRICE_BANDS.map(({ value, label }) => ({ value, label })) },
+  { key: "best", title: "You're Applying As", short: "who you are", sub: "Pick any", options: BEST_FOR },
+  { key: "service", title: "You Need Help With", short: "what you need", sub: "Pick any", options: SERVICES.filter((o) => o.value !== "OTHER") },
+  { key: "price", title: "Your Budget", short: "budget", sub: "Any offer in this range", options: PRICE_BANDS.map(({ value, label }) => ({ value, label })) },
 ];
 
 // The keys are the old filter sidebar's (?best=, ?service=, ?price=), so
