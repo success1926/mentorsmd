@@ -9,14 +9,10 @@ import { newLeadCount } from "@/lib/leads";
 import { openSafetyCount } from "@/lib/flags";
 import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { titleCase } from "@/lib/titleCase";
 import "./admin.css";
 
 export const dynamic = "force-dynamic";
-
-// Sidebar labels are in Title Case ("Become a mentor" -> "Become a Mentor").
-const SMALL_WORDS = new Set(["a", "an", "and", "at", "by", "for", "in", "of", "on", "or", "the", "to"]);
-const titleCase = (s: string) =>
-  s.replace(/[A-Za-z][\w']*/g, (w, i: number) => (i > 0 && SMALL_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1)));
 
 // Every admin page except /admin/verify. Logged-out visitors never get
 // here (middleware.ts sends them to /login); admins who haven't finished

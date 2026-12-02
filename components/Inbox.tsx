@@ -68,7 +68,7 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
 
   return (
     <div className="page">
-      <PageHeader title="Messages" back={selectedId ? { href: "/messages", label: "All messages" } : undefined} />
+      <PageHeader title="Messages" back={selectedId ? { href: "/messages", label: "All Messages" } : undefined} />
       <div className={`inbox ${selectedId ? "" : "inbox-2"}`}>
         <div className={`inbox-list ph-no-capture ${selectedId ? "has-thread" : ""}`}>
           {(conversations?.length || 0) > 0 && (
@@ -79,7 +79,7 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
           {conversations === null && <div style={{ padding: 20 }}><LoadingBlock title={false} lines={4} /></div>}
           {conversations?.length === 0 && (
             <div style={{ padding: 16 }}>
-              <EmptyState title="No messages yet" action={role === "BUYER" ? <Link href="/mentors" className="btn btn-primary btn-sm">Browse mentors</Link> : undefined}>
+              <EmptyState title="No Messages Yet" action={role === "BUYER" ? <Link href="/mentors" className="btn btn-primary btn-sm">Browse Mentors</Link> : undefined}>
                 {role === "BUYER" ? "Message any mentor for free from their profile." : "When a student messages you, it shows up here."}
               </EmptyState>
             </div>
@@ -127,7 +127,7 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
           <div className="thread" style={{ alignItems: "center", justifyContent: "center", padding: 40 }}>
             <div className="stack-sm" style={{ alignItems: "center", textAlign: "center" }}>
               <span className="icon-dot"><Icon d={ICONS.chat} /></span>
-              <b>Pick a conversation</b>
+              <b>Pick a Conversation</b>
               <span className="text-secondary">Your messages with {role === "SELLER" ? "students" : "mentors"} show up here.</span>
             </div>
           </div>
@@ -282,10 +282,10 @@ function Thread({ conversationId }: { conversationId: string }) {
             {role !== "SELLER" && convo.seller.credential && <span className="text-muted">{convo.seller.credential}</span>}
           </div>
           {isBuyer && (
-            <button className="btn btn-sm btn-primary" onClick={() => setBookOpen(true)}>Book a call</button>
+            <button className="btn btn-sm btn-primary" onClick={() => setBookOpen(true)}>Book a Call</button>
           )}
           <button className="btn btn-sm toggle-btn" onClick={() => setShowSide((s) => !s)} aria-expanded={showSide} aria-controls="thread-side">
-            Package · files{activeOrders.length ? <span className="tab-count">{activeOrders.length}</span> : null}
+            Package · Files{activeOrders.length ? <span className="tab-count">{activeOrders.length}</span> : null}
           </button>
           <div className="menu-wrap">
             <button className="btn btn-sm btn-ghost" aria-label="Report or block" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>⋯</button>
@@ -411,14 +411,14 @@ function Thread({ conversationId }: { conversationId: string }) {
           <PersonAvatar person={other} size={64} />
           <b>{other?.name}</b>
           {role !== "SELLER" && (
-            <Link href={`/mentors/${convo.seller.id}`} className="link small">View profile</Link>
+            <Link href={`/mentors/${convo.seller.id}`} className="link small">View Profile</Link>
           )}
         </div>
 
         {/* Mentors: the student's "About you" (lib/studentProfile.ts). */}
-        {role === "SELLER" && <StudentCard key={convo.buyerId} studentId={convo.buyerId} title="About them" hideName />}
+        {role === "SELLER" && <StudentCard key={convo.buyerId} studentId={convo.buyerId} title="About Them" hideName />}
 
-        {activeOrders.length > 0 && <b>Active packages</b>}
+        {activeOrders.length > 0 && <b>Active Packages</b>}
         {activeOrders.map((o) => {
           const next = hoursSummary(o).upcoming[0];
           return (
@@ -430,8 +430,8 @@ function Thread({ conversationId }: { conversationId: string }) {
               showCalls
               actions={
                 <>
-                  <Link href={`/orders/${o.id}`} className="btn btn-sm">Open package</Link>
-                  {next && <Link href={`/calls/${next.id}`} className="link small">Next call {fmtDateTime(next.startTime)}</Link>}
+                  <Link href={`/orders/${o.id}`} className="btn btn-sm">Open Package</Link>
+                  {next && <Link href={`/calls/${next.id}`} className="link small">Next Call {fmtDateTime(next.startTime)}</Link>}
                 </>
               }
             />
@@ -461,7 +461,7 @@ function Thread({ conversationId }: { conversationId: string }) {
         )}
 
         {pastOrders.length > 0 && (
-          <Collapsible title="Past packages" count={pastOrders.length}>
+          <Collapsible title="Past Packages" count={pastOrders.length}>
             {pastOrders.map((o) => (
               <Link key={o.id} href={`/orders/${o.id}`} className="between small">
                 <span>{o.packageTitle || o.gig?.title}</span>

@@ -60,13 +60,13 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         <div className="seg" role="group" aria-label="Date range">
           {RANGES.map((d) => (
             <Link key={d} href={`/admin/analytics?days=${d}`} className="seg-opt" aria-pressed={d === days} scroll={false}>
-              Last {d} days
+              Last {d} Days
             </Link>
           ))}
         </div>
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <a className="btn btn-sm" href={posthogProjectUrl()} target="_blank" rel="noopener noreferrer">Open in PostHog ↗</a>
-          <a className="btn btn-sm" href={posthogReplayUrl()} target="_blank" rel="noopener noreferrer">Session recordings ↗</a>
+          <a className="btn btn-sm" href={posthogReplayUrl()} target="_blank" rel="noopener noreferrer">Session Recordings ↗</a>
         </div>
       </div>
     </>
@@ -138,10 +138,10 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
 
   const cards = [
     { label: "Visitors", value: num(visitors).toLocaleString(), hint: "Different people (by browser)" },
-    { label: "Page views", value: num(pageviews).toLocaleString() },
+    { label: "Page Views", value: num(pageviews).toLocaleString() },
     { label: "Visits", value: num(sessions).toLocaleString(), hint: pagesPerVisit ? `${Number(pagesPerVisit).toFixed(1)} pages per visit` : undefined },
-    { label: "Average visit length", value: duration(avgLen) },
-    { label: "Bounce rate", value: pct(bounce), hint: "Visits that saw only one page" },
+    { label: "Average Visit Length", value: duration(avgLen) },
+    { label: "Bounce Rate", value: pct(bounce), hint: "Visits that saw only one page" },
   ];
 
   const tables: { t: TableData; error?: string }[][] = [
@@ -150,7 +150,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         error: r.pages.error,
         t: {
           key: "pages",
-          title: "Most visited pages",
+          title: "Most Visited Pages",
           note: "Top 20 pages by views.",
           columns: [{ key: "path", label: "Page" }, { key: "views", label: "Views", kind: "count" }, { key: "visitors", label: "Visitors", kind: "count" }],
           rows: r.pages.rows.map((row) => ({ path: str(row[0], "/"), views: num(row[1]), visitors: num(row[2]) })),
@@ -162,7 +162,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         error: r.entry.error,
         t: {
           key: "entry",
-          title: "Entry pages",
+          title: "Entry Pages",
           note: "The first page of each visit.",
           columns: [{ key: "path", label: "Page" }, { key: "visits", label: "Visits", kind: "count" }],
           rows: r.entry.rows.map((row) => ({ path: str(row[0], "/"), visits: num(row[1]) })),
@@ -172,7 +172,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         error: r.exit.error,
         t: {
           key: "exit",
-          title: "Exit pages",
+          title: "Exit Pages",
           note: "The last page people saw before leaving.",
           columns: [{ key: "path", label: "Page" }, { key: "visits", label: "Visits", kind: "count" }],
           rows: r.exit.rows.map((row) => ({ path: str(row[0], "/"), visits: num(row[1]) })),
@@ -184,7 +184,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         error: r.referrers.error,
         t: {
           key: "referrers",
-          title: "Where visitors come from",
+          title: "Where Visitors Come From",
           note: "The website that sent each visit.",
           columns: [{ key: "source", label: "Source" }, { key: "visits", label: "Visits", kind: "count" }],
           rows: r.referrers.rows.map((row) => ({ source: source(row[0]), visits: num(row[1]) })),
@@ -194,7 +194,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         error: r.utm.error,
         t: {
           key: "utm",
-          title: "Campaign links (utm_source)",
+          title: "Campaign Links (utm_source)",
           note: "Visits from links tagged with ?utm_source=…",
           columns: [{ key: "source", label: "utm_source" }, { key: "visits", label: "Visits", kind: "count" }],
           rows: r.utm.rows.map((row) => ({ source: str(row[0]), visits: num(row[1]) })),
@@ -206,9 +206,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         error: r.nextPage.error,
         t: {
           key: "next",
-          title: "Where people go next",
+          title: "Where People Go Next",
           note: "After visiting one page, the page people most often open next.",
-          columns: [{ key: "from", label: "After visiting" }, { key: "to", label: "people next go to" }, { key: "times", label: "Times", kind: "count" }],
+          columns: [{ key: "from", label: "After Visiting" }, { key: "to", label: "People Next Go To" }, { key: "times", label: "Times", kind: "count" }],
           rows: r.nextPage.rows.map((row) => ({ from: str(row[0], "/"), to: str(row[1], "/"), times: num(row[2]) })),
         },
       },
@@ -218,7 +218,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         error: r.journeys.error,
         t: {
           key: "journeys",
-          title: "Common journeys",
+          title: "Common Journeys",
           note: "The most frequent three pages in a row.",
           columns: [{ key: "a", label: "First" }, { key: "b", label: "Then" }, { key: "c", label: "Then" }, { key: "times", label: "Times", kind: "count" }],
           rows: r.journeys.rows.map((row) => ({ a: str(row[0], "/"), b: str(row[1], "/"), c: str(row[2], "/"), times: num(row[3]) })),
@@ -256,7 +256,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
         ))}
       </div>
 
-      <BarChart chart={{ key: "visitors", title: `Visitors per day, last ${days} days`, kind: "count", points }} />
+      <BarChart chart={{ key: "visitors", title: `Visitors per Day, Last ${days} Days`, kind: "count", points }} />
 
       {tables.map((group, i) => (
         <div key={i} className={group.length > 1 ? "ins-charts" : undefined} style={group.length > 1 ? { alignItems: "start" } : undefined}>

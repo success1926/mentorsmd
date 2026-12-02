@@ -92,7 +92,7 @@ export function FlagsAdmin({ onChanged }: { onChanged?: () => void }) {
     <section className="stack-sm" id="flags">
       <div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
         <h2 className="block-title">Flags</h2>
-        {data && data.counts.high > 0 && <span className="badge badge-danger">{data.counts.high} high severity open</span>}
+        {data && data.counts.high > 0 && <span className="badge badge-danger">{data.counts.high} High Severity Open</span>}
       </div>
       <p className="text-secondary">Reports from students and mentors, disputes, and automatic flags (word filter, off-site contact, ghostwriting, links, AI check, daily performance checks). Most serious first. Three upheld flags (Warn, Pause or Remove) about the same person within 90 days pauses their account automatically.</p>
       <div className="row-wrap">
@@ -106,7 +106,7 @@ export function FlagsAdmin({ onChanged }: { onChanged?: () => void }) {
         </div>
         {kinds.length > 1 && (
           <select className="input" style={{ width: "auto", marginBottom: 0 }} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filter by type">
-            <option value="ALL">All types</option>
+            <option value="ALL">All Types</option>
             {kinds.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
           </select>
         )}
@@ -149,10 +149,10 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
     if (action === "PAUSE" || action === "WARN" || action === "REMOVE") {
       const opts =
         action === "PAUSE"
-          ? { title: `Pause ${who}'s account pending review?`, body: `${subject?.role === "SELLER" ? "Their profile is hidden from search." : "They can't send messages."} They get an email.`, confirmLabel: "Pause", reason: { label: "Note (optional, kept on record)", initial: note } }
+          ? { title: `Pause ${who}'s Account Pending Review?`, body: `${subject?.role === "SELLER" ? "Their profile is hidden from search." : "They can't send messages."} They get an email.`, confirmLabel: "Pause", reason: { label: "Note (Optional, Kept on Record)", initial: note } }
           : action === "WARN"
-          ? { title: `Email ${who} a warning?`, body: `About "${f.reason}". Your note is included in the email.`, confirmLabel: "Send warning", reason: { label: "Note to include (optional)", initial: note } }
-          : { title: `Remove ${who}?`, body: "They'll be hidden and can't log in.", confirmLabel: "Remove", danger: true, reason: { label: "Reason (kept on record)", required: true, initial: note }, typeToConfirm: subject?.name || "REMOVE" };
+          ? { title: `Email ${who} a Warning?`, body: `About "${f.reason}". Your note is included in the email.`, confirmLabel: "Send Warning", reason: { label: "Note to Include (Optional)", initial: note } }
+          : { title: `Remove ${who}?`, body: "They'll be hidden and can't log in.", confirmLabel: "Remove", danger: true, reason: { label: "Reason (Kept on Record)", required: true, initial: note }, typeToConfirm: subject?.name || "REMOVE" };
       await ask({ ...opts, run: (n) => send(action, n) });
       return;
     }
@@ -181,7 +181,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
         </span>
         {!open && (
           <span className="badge badge-success">
-            {ACTION_LABEL[f.action] || f.status}{f.resolvedBy ? ` by ${f.resolvedBy.name}` : ""}{f.resolvedAt ? ` · ${fmtDateTime(f.resolvedAt)}` : ""}
+            {ACTION_LABEL[f.action] || f.status}{f.resolvedBy ? ` By ${f.resolvedBy.name}` : ""}{f.resolvedAt ? ` · ${fmtDateTime(f.resolvedAt)}` : ""}
           </span>
         )}
       </div>
@@ -189,7 +189,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
       {subject && (
         <span className="small row-wrap" style={{ gap: 6 }}>
           About <b>{subject.name}</b> ({roleWord(subject.role)}) · {subject.email}
-          {subject.safetyHoldAt && <span className="badge badge-warning">On hold</span>}
+          {subject.safetyHoldAt && <span className="badge badge-warning">On Hold</span>}
           {subject.profileStatus === "REMOVED" && <span className="badge badge-danger">Removed</span>}
           {subject.role === "SELLER" && <Link href={`/mentors/${subject.id}`} className="link">Profile</Link>}
         </span>
@@ -203,13 +203,13 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
       {f.order && (
         <span className="small">
           Order: <b>{f.order.gig.title}</b> · {money(f.order.amount)} · <StatusBadge order={f.order} audience="admin" />{f.order.disputed && orderStatus(f.order, "admin").tone !== "danger" ? " · disputed" : ""} ·{" "}
-          <Link href={`/orders/${f.order.id}`} className="link">Open order</Link>
+          <Link href={`/orders/${f.order.id}`} className="link">Open Order</Link>
           {f.kind === "DISPUTE" && open && <> · refund or release it under <a href="#disputes" className="link">Disputes</a></>}
         </span>
       )}
       {f.conversationId && (
         <button type="button" className="btn btn-sm btn-ghost toggle-btn" style={{ alignSelf: "flex-start" }} aria-expanded={showThread} aria-controls={`flag-thread-${f.id}`} onClick={toggleThread}>
-          {showThread ? "Hide conversation" : "Show conversation"}
+          {showThread ? "Hide Conversation" : "Show Conversation"}
         </button>
       )}
       {showThread && (
@@ -241,7 +241,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
             {subject && subject.role !== "ADMIN" && (
               <>
                 <button className="btn btn-sm btn-soft" disabled={busy} onClick={() => act("WARN")}>Warn</button>
-                <button className="btn btn-sm" disabled={busy || !!subject.safetyHoldAt} onClick={() => act("PAUSE")}>{subject.safetyHoldAt ? "Already paused" : "Pause"}</button>
+                <button className="btn btn-sm" disabled={busy || !!subject.safetyHoldAt} onClick={() => act("PAUSE")}>{subject.safetyHoldAt ? "Already Paused" : "Pause"}</button>
                 <button className="btn btn-sm btn-danger" disabled={busy || subject.profileStatus === "REMOVED"} onClick={() => act("REMOVE")}>Remove</button>
               </>
             )}
@@ -279,7 +279,7 @@ export function ActionLog() {
         <p className="text-secondary">Every admin decision: flags, pauses, removals, refunds, releases and invites, with who did it and when.</p>
         <a className="btn btn-sm" href="/api/admin/actions?format=csv" download>Download CSV</a>
       </div>
-      <Collapsible title="Recent actions" count={rows ? rows.length : null} defaultOpen bodyClassName="adm-collapse-list">
+      <Collapsible title="Recent Actions" count={rows ? rows.length : null} defaultOpen bodyClassName="adm-collapse-list">
         {rows === null && <LoadingBlock lines={4} title={false} />}
         {rows?.length === 0 && <EmptyState>Nothing yet.</EmptyState>}
         {rows?.map((a) => (

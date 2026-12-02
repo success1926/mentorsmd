@@ -39,7 +39,7 @@ export function MentorAgreement({
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 2 }} />
         <span className="small">
           {compact ? (
-            <>I confirm this package follows the <Link href="/mentor-agreement" className="link">mentor agreement</Link>: I give feedback (I never write the student&apos;s essays or applications), and payments and calls stay on MentorsMD.</>
+            <>I confirm this package follows the <Link href="/mentor-agreement" className="link">Mentor Agreement</Link>: I give feedback (I never write the student&apos;s essays or applications), and payments and calls stay on MentorsMD.</>
           ) : (
             <>
               I agree to the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link> above, the{" "}

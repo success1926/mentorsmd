@@ -65,10 +65,10 @@ export function Disputes({ disputes, onResolved }: { disputes: { open: any[]; re
 
 function ResolutionBadge({ o }: { o: any }) {
   if (o.disputeResolution === "CREDIT") {
-    return <span className="badge badge-pink">{o.status === "REFUNDED" ? "Refunded in full as credit" : "Partly refunded as credit"} ({money(o.refundedCreditCents || 0)})</span>;
+    return <span className="badge badge-pink">{o.status === "REFUNDED" ? "Refunded in Full as Credit" : "Partly Refunded as Credit"} ({money(o.refundedCreditCents || 0)})</span>;
   }
-  if (o.status === "REFUNDED") return <span className="badge badge-pink">Refunded to student</span>;
-  return <span className="badge badge-success">{o.kind ? "Approved for the mentor" : "Released to mentor"}</span>;
+  if (o.status === "REFUNDED") return <span className="badge badge-pink">Refunded to Student</span>;
+  return <span className="badge badge-success">{o.kind ? "Approved for the Mentor" : "Released to Mentor"}</span>;
 }
 
 // Hours packages: refund as credit, full or partial, in a pop-up.
@@ -96,15 +96,15 @@ function CreditRefund({ order, onDone }: { order: any; onDone: () => void }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm btn-danger">Refund as credit</button>
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm btn-danger">Refund as Credit</button>
       <Modal open={open} onClose={() => setOpen(false)} label="Refund as MentorsMD credit" dismissable={!busy}>
         <form className="stack-sm" onSubmit={submit}>
-          <h2 className="modal-title">Refund as MentorsMD credit?</h2>
+          <h2 className="modal-title">Refund as MentorsMD Credit?</h2>
           <p className="text-secondary small">{order.title || order.gig.title}: {order.buyer.name} (student) and {order.seller.name} (mentor).</p>
           <Field id={`refund-amount-${order.id}`} label="Amount" help={`Up to ${money(order.refundableCents)}: the price plus added hours, including any credit they used.`}>
             <input id={`refund-amount-${order.id}`} className="input" inputMode="decimal" value={dollars} onChange={(e) => setDollars(e.target.value.replace(/[^0-9.]/g, ""))} style={{ marginBottom: 0, maxWidth: 160 }} />
           </Field>
-          <Field id={`refund-note-${order.id}`} label="Note to the student" optional help="In their email.">
+          <Field id={`refund-note-${order.id}`} label="Note to the Student" optional help="In their email.">
             <input id={`refund-note-${order.id}`} className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Refunded as credit to settle your dispute." style={{ marginBottom: 0 }} />
           </Field>
           <span className="text-muted small">
@@ -141,7 +141,7 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
         : `Release payment to ${order.seller.name}?`;
     setBusy(true);
     const done = await ask({
-      title: kind === "refund" ? "Refund the student?" : order.kind ? "Approve for the mentor?" : "Release to the mentor?",
+      title: kind === "refund" ? "Refund the Student?" : order.kind ? "Approve for the Mentor?" : "Release to the Mentor?",
       body: text,
       confirmLabel: kind === "refund" ? "Refund" : order.kind ? "Approve" : "Release",
       danger: kind === "refund",
@@ -175,7 +175,7 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
           <span className="text-muted">The hours are held back from the mentor&apos;s payout until you decide.</span>
         </div>
       ) : (order.deliveries || []).length > 0 ? (
-        <Collapsible title="What the mentor delivered" count={order.deliveries.length}>
+        <Collapsible title="What the Mentor Delivered" count={order.deliveries.length}>
           {order.deliveries.map((d: any, i: number) => (
             <DeliveryCard key={d.id} delivery={d} latest={i === order.deliveries.length - 1 && order.deliveries.length > 1} />
           ))}
@@ -184,12 +184,12 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
         <span className="text-muted small">Nothing delivered through the site yet.</span>
       )}
       <div className="row-wrap">
-        <button type="button" onClick={() => setExpanded((e) => !e)} className="btn btn-sm toggle-btn" aria-expanded={expanded} aria-controls={`dispute-thread-${order.id}`}>{expanded ? "Hide conversation" : "Show conversation"}</button>
-        <Link href={`/orders/${order.id}`} className="btn btn-sm">Open order</Link>
+        <button type="button" onClick={() => setExpanded((e) => !e)} className="btn btn-sm toggle-btn" aria-expanded={expanded} aria-controls={`dispute-thread-${order.id}`}>{expanded ? "Hide Conversation" : "Show Conversation"}</button>
+        <Link href={`/orders/${order.id}`} className="btn btn-sm">Open Order</Link>
         {canMoveMoney && order.kind ? (
           <span style={{ marginLeft: "auto" }} className="row-wrap">
             <CreditRefund order={order} onDone={onResolved} />
-            <button onClick={() => resolve("release")} disabled={busy} className="btn btn-sm btn-primary">Approve for the mentor</button>
+            <button onClick={() => resolve("release")} disabled={busy} className="btn btn-sm btn-primary">Approve for the Mentor</button>
           </span>
         ) : (
           <span style={{ marginLeft: "auto" }} className="text-muted small">Refunds and releases need the Orders permission.</span>

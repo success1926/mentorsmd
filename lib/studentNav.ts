@@ -17,16 +17,16 @@ export type StudentNavItem = {
 
 export const STUDENT_NAV: StudentNavItem[] = [
   { key: "home", label: "Home", href: "/dashboard", exact: true },
-  { key: "packages", label: "My packages", href: "/orders" },
+  { key: "packages", label: "My Packages", href: "/orders" },
   { key: "messages", label: "Messages", href: "/messages" },
   { key: "writing", label: "Writing Room", href: "/dashboard/writing" },
   { key: "calendar", label: "Calendar", href: "/calendar", also: ["/calls"] },
-  { key: "mentors", label: "Find a mentor", href: "/mentors" },
-  { key: "credit", label: "MentorsMD credit", href: "/credit" },
+  { key: "mentors", label: "Find a Mentor", href: "/mentors" },
+  { key: "credit", label: "MentorsMD Credit", href: "/credit" },
   { key: "receipts", label: "Receipts", href: "/receipts" },
   // Cycle results: only while NEXT_PUBLIC_CYCLE_RESULTS=1 (lib/cycleResults.ts).
-  ...(CYCLE_RESULTS_ON ? [{ key: "results" as const, label: "Cycle results", href: "/dashboard/results" }] : []),
-  { key: "profile", label: "About you", href: "/about-you" },
+  ...(CYCLE_RESULTS_ON ? [{ key: "results" as const, label: "Cycle Results", href: "/dashboard/results" }] : []),
+  { key: "profile", label: "About You", href: "/about-you" },
   { key: "settings", label: "Settings", href: "/account" },
 ];
 

@@ -60,7 +60,7 @@ export default function MentorSettingsPage() {
     }
   }, [!!profile]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your account</Link></div></div>;
+  if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your Account</Link></div></div>;
   if (!profile) return <div className="page-mid"><LoadingBlock lines={3} cards={3} /></div>;
 
   const reload = () => {
@@ -72,7 +72,7 @@ export default function MentorSettingsPage() {
     <div className="page-mid stack-lg" style={{ gap: 24 }}>
       <PageHeader
         title="Settings"
-        lede={<>Your login, who you work with, and taking a break. Your public profile is edited in <Link href="/dashboard/profile" className="link">My profile</Link>.</>}
+        lede={<>Your login, who you work with, and taking a break. Your public profile is edited in <Link href="/dashboard/profile" className="link">My Profile</Link>.</>}
       />
 
       <NameAndSignIn profile={profile} onSaved={reload} />
@@ -81,8 +81,8 @@ export default function MentorSettingsPage() {
       <MinorsCard profile={profile} onSaved={reload} />
 
       <SettingsSection
-        title="Stripe account"
-        badge={stripe === null ? <span className="text-muted small">Checking…</span> : stripe.connected ? <span className="badge badge-success">Connected</span> : <span className="badge badge-warning">{stripe.started ? "Not finished" : "Not connected"}</span>}
+        title="Stripe Account"
+        badge={stripe === null ? <span className="text-muted small">Checking…</span> : stripe.connected ? <span className="badge badge-success">Connected</span> : <span className="badge badge-warning">{stripe.started ? "Not Finished" : "Not Connected"}</span>}
         description="Bank details are managed on Stripe."
         aside={<Link href="/dashboard/payouts" className="btn btn-sm">Go to Payouts</Link>}
       />
@@ -91,8 +91,8 @@ export default function MentorSettingsPage() {
       <DeleteAccount />
 
       <p className="text-muted small">
-        Moved out of Settings: time zone, call hours and calendar link are in <Link href="/dashboard/availability" className="link">Calendar &amp; availability</Link>; photo, bio and the rest are in{" "}
-        <Link href="/dashboard/profile" className="link">My profile</Link>.
+        Moved out of Settings: time zone, call hours and calendar link are in <Link href="/dashboard/availability" className="link">Calendar &amp; Availability</Link>; photo, bio and the rest are in{" "}
+        <Link href="/dashboard/profile" className="link">My Profile</Link>.
       </p>
     </div>
   );
@@ -113,7 +113,7 @@ function NameAndSignIn({ profile, onSaved }: { profile: any; onSaved: () => void
   }
 
   return (
-    <SettingsSection title="Name &amp; sign-in">
+    <SettingsSection title="Name &amp; Sign-in">
       <form onSubmit={submit} className="stack-sm">
         <label className="field" style={{ marginBottom: 0 }}>
           <span className="field-label">Name</span>
@@ -121,13 +121,13 @@ function NameAndSignIn({ profile, onSaved }: { profile: any; onSaved: () => void
           <span className="field-help">Shown on your profile and to your students.</span>
         </label>
         <div className="settings-save">
-          <button className="btn btn-primary" disabled={save.state === "saving" || !name.trim() || name.trim() === profile.name}>Save changes</button>
+          <button className="btn btn-primary" disabled={save.state === "saving" || !name.trim() || name.trim() === profile.name}>Save Changes</button>
           <SaveStatus state={save.state} error={save.error} />
         </div>
       </form>
-      <SettingsRow label="Login email"><b>{profile.email}</b></SettingsRow>
+      <SettingsRow label="Login Email"><b>{profile.email}</b></SettingsRow>
       {profile.hasPassword ? (
-        <SettingsRow label="Password" action={<button type="button" className="btn btn-sm" onClick={() => setPwOpen(true)}>Change password</button>}>
+        <SettingsRow label="Password" action={<button type="button" className="btn btn-sm" onClick={() => setPwOpen(true)}>Change Password</button>}>
           <b aria-label="Password hidden" style={{ letterSpacing: 2 }}>••••••••</b>
         </SettingsRow>
       ) : (
@@ -153,7 +153,7 @@ function MinorsCard({ profile, onSaved }: { profile: any; onSaved: () => void })
   return (
     <SettingsSection
       id="minors"
-      title="Students under 18"
+      title="Students Under 18"
       description={<>Students aged 13 to 17 can use MentorsMD with a parent or guardian&apos;s consent, and show an &quot;Under 18&quot; badge. Their parent gets a receipt for every order. Turn this off if you only want to work with students 18 and over (orders you already have aren&apos;t affected).</>}
       aside={
         <>
@@ -197,11 +197,11 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
   async function remove() {
     setNotice(null);
     const reason = await ask({
-      title: "Remove your profile?",
+      title: "Remove Your Profile?",
       body: "Your profile and packages come off the site. If you only need a break, pausing is easier to undo.",
-      reason: { label: "Anything we should know? (optional)" },
-      confirmLabel: "Yes, remove my profile",
-      cancelLabel: "Keep my profile",
+      reason: { label: "Anything We Should Know? (Optional)" },
+      confirmLabel: "Yes, Remove My Profile",
+      cancelLabel: "Keep My Profile",
       danger: true,
       run: (text) => availability({ action: "remove", reason: text }),
     });
@@ -213,7 +213,7 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
       {dialog}
       <SettingsSection
         id="pause"
-        title="Pause my profile"
+        title="Pause My Profile"
         description={<>Taking a break for exams, rotations or interviews? Pause your profile. Students won&apos;t see you on Browse and can&apos;t book you. Orders you already have keep going, and you can still message students.</>}
         aside={
           status !== "REMOVED" && (
@@ -231,16 +231,16 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
           <>
             <div className="grid-2">
               <label className="field" style={{ marginBottom: 0 }}>
-                <span className="field-label">Back on (optional)</span>
+                <span className="field-label">Back on (Optional)</span>
                 <input type="date" className="input" min={new Date().toISOString().slice(0, 10)} value={returnDate} onChange={(e) => setReturnDate(e.target.value)} />
               </label>
               <label className="field" style={{ marginBottom: 0 }}>
-                <span className="field-label">Note on your profile (optional)</span>
+                <span className="field-label">Note on Your Profile (Optional)</span>
                 <input className="input" maxLength={LIMITS.awayNote} placeholder="On rotations until November, back soon!" value={awayNote} onChange={(e) => setAwayNote(e.target.value)} />
               </label>
             </div>
             <div className="settings-save">
-              <button className="btn btn-primary" disabled={pauseSave.state === "saving"} onClick={() => setPause({ action: "pause", pausedUntil: returnDate || null, awayNote })}>Save changes</button>
+              <button className="btn btn-primary" disabled={pauseSave.state === "saving"} onClick={() => setPause({ action: "pause", pausedUntil: returnDate || null, awayNote })}>Save Changes</button>
             </div>
             <span className="text-muted">Your profile comes back automatically on the date you pick, or when you switch this off.</span>
           </>
@@ -249,7 +249,7 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
 
       <SettingsSection
         id="remove"
-        title={status === "REMOVED" ? "Your profile is removed" : "Remove my profile"}
+        title={status === "REMOVED" ? "Your Profile Is Removed" : "Remove My Profile"}
         description={
           status === "REMOVED" ? (
             "Your profile and packages are off the site. You can still finish active orders and get paid for them."
@@ -262,9 +262,9 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
         }
       >
         {status === "REMOVED" ? (
-          <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={restore}>Restore my profile</button>
+          <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={restore}>Restore My Profile</button>
         ) : (
-          <button className="btn btn-danger" style={{ alignSelf: "flex-start" }} onClick={remove}>Remove my profile</button>
+          <button className="btn btn-danger" style={{ alignSelf: "flex-start" }} onClick={remove}>Remove My Profile</button>
         )}
         {notice && <Alert tone={notice.ok ? "success" : "danger"}>{notice.text}</Alert>}
       </SettingsSection>

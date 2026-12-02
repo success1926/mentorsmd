@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { usePageFade } from "@/components/Moments";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { initialsOf } from "@/components/ui";
+import { useSession } from "next-auth/react";
+import { AreaFrame, AreaMenu } from "@/components/AreaFrame";
+import { useNavStatus } from "@/components/NavStatus";
+import { logOut } from "@/components/TopNav";
+import { Icon, ICONS as PIECES, initialsOf } from "@/components/ui";
 
 // The layout of the mentor and student areas (mentor area v2 / student area
 // v2, Oct 2026): a sidebar on the left (a Menu button on phones that opens
@@ -59,6 +61,7 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M9 7h7M9 11h5" />
     </>
   ),
+  writing: <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />,
   mentors: (
     <>
       <circle cx="11" cy="11" r="7" />
@@ -101,57 +104,66 @@ export function UnreadBadge({ n }: { n: number }) {
   return <span className="count-badge" aria-label={`${n} unread`}>{n > 99 ? "99+" : n}</span>;
 }
 
+// The small line under every page: the footer's links that aren't in the menu.
+const FOOT_LINKS = [
+  { href: "/contact", label: "Contact Us" },
+  { href: "/safety", label: "Safety Tips" },
+  { href: "/community-guidelines", label: "Community Guidelines" },
+  { href: "/mentor-agreement", label: "Mentor Agreement" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+];
+
 export function AreaShell<T extends AreaNavItem>({
   id,
   label,
+  area,
   role,
   person,
   nav,
   isActive,
   badge,
   card,
+  siteLinks,
   children,
 }: {
-  id: string; // "mentor" | "student": used for the list's id
+  id: string; // "mentor" | "student"
   label: string; // the nav's accessible name, e.g. "Mentor area"
-  role: string; // under the name, e.g. "Mentor workspace"
+  area: string; // first part of the line at the top, e.g. "Mentor"
+  role: string; // under the name, e.g. "Mentor Workspace"
   person: { name: string; photoUrl: string | null } | null;
   nav: readonly T[];
   isActive: (pathname: string, item: T) => boolean;
   badge: (item: T) => React.ReactNode;
   card?: React.ReactNode; // under the links
+  siteLinks: { href: string; label: string }[]; // website pages, in the account menu
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/dashboard";
-  const mainRef = useRef<HTMLElement>(null);
-  usePageFade(mainRef, pathname); // moment 12 (lib/moments.ts)
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [pathname]);
+  const { data: session } = useSession();
+  const unread = useNavStatus()?.unread ?? 0;
   const current = nav.find((n) => isActive(pathname, n));
-  const listId = `${id}-nav-list`;
+  const name = person?.name || session?.user?.name || "";
+  const avatar = (
+    <span className="area-avatar" aria-hidden="true">
+      {person?.photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={person.photoUrl} alt="" />
+      ) : (
+        initialsOf(name)
+      )}
+    </span>
+  );
 
   return (
-    <div className="mentor-shell">
-      <nav className={`mentor-side${open ? " is-open" : ""}`} aria-label={label}>
-        <div className="mentor-side-top">
-          <span className="mentor-side-avatar" aria-hidden="true">
-            {person?.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={person.photoUrl} alt="" />
-            ) : (
-              initialsOf(person?.name || "")
-            )}
-          </span>
-          <span className="mentor-side-who">
-            <b>{person?.name || " "}</b>
-            <span>{role}</span>
-          </span>
-          <span className="mentor-side-current">{current?.label}</span>
-          <button type="button" className="btn btn-sm mentor-menu-btn" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
-            {open ? "Close" : "Menu"}
-          </button>
-        </div>
-        <div id={listId} className="mentor-nav-list">
+    <AreaFrame
+      id={id}
+      label={label}
+      crumbs={[area, current?.label]}
+      mainClassName="mentor-main"
+      siteLinks={FOOT_LINKS}
+      side={
+        <div className="area-nav">
           {nav.map((n) => (
             <Link key={n.key} href={n.href} className="mentor-link" aria-current={isActive(pathname, n) ? "page" : undefined}>
               <NavIcon k={n.key} />
@@ -159,11 +171,45 @@ export function AreaShell<T extends AreaNavItem>({
               {badge(n)}
             </Link>
           ))}
+          <Link href="/contact" className="mentor-link mentor-link-quiet">Contact Us</Link>
           {card}
-          <Link href="/contact" className="mentor-link mentor-link-quiet">Contact us</Link>
         </div>
-      </nav>
-      <main ref={mainRef} className="mentor-main">{children}</main>
-    </div>
+      }
+      foot={
+        <div className="area-who">
+          {avatar}
+          <span className="area-who-text">
+            <b>{name || " "}</b>
+            <small>{role}</small>
+          </span>
+          <button type="button" className="area-out" onClick={() => logOut()} aria-label="Log out" title="Log Out">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+          </button>
+        </div>
+      }
+      top={
+        <>
+          <Link href="/messages" className="area-icon-btn" aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}>
+            <Icon d={PIECES.chat} size={18} />
+            {unread > 0 && <span className="area-dot" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
+          </Link>
+          <AreaMenu label={`Account menu for ${name}`} button={avatar}>
+            <div className="area-me-head">
+              <b>{name}</b>
+              {session?.user?.email && <span>{session.user.email}</span>}
+              <span>{role}</span>
+            </div>
+            {siteLinks.map((l) => (
+              <Link key={l.href} href={l.href}>{l.label}</Link>
+            ))}
+            <button type="button" className="area-me-out" onClick={() => logOut()}>Log Out</button>
+          </AreaMenu>
+        </>
+      }
+    >
+      {children}
+    </AreaFrame>
   );
 }

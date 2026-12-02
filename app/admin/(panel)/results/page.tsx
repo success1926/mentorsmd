@@ -44,11 +44,11 @@ export default function AdminCycleResultsPage() {
 
   return (
     <div className="page stack-lg" style={{ gap: 24 }}>
-      <PageHeader title="Cycle results" lede="What students recorded about their applications, school by school. Read-only, and not shown anywhere public." />
+      <PageHeader title="Cycle Results" lede="What students recorded about their applications, school by school. Read-only, and not shown anywhere public." />
       <div className="row-wrap" style={{ gap: 10 }}>
         <input className="input" type="search" style={{ maxWidth: 280 }} placeholder="Search school, student or mentor" aria-label="Search school, student or mentor" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input" style={{ maxWidth: 240 }} aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">Every status ({rows?.length ?? 0})</option>
+          <option value="">Every Status ({rows?.length ?? 0})</option>
           {RESULT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label} ({counts[s.value] || 0})</option>)}
         </select>
         {list.length > 0 && <button type="button" className="btn btn-sm" onClick={exportCsv}>Download CSV</button>}

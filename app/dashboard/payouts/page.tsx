@@ -70,9 +70,9 @@ export default function PayoutsPage() {
 
       <div className="card stack">
         <div className="between">
-          <b className="card-title">Bank account</b>
+          <b className="card-title">Bank Account</b>
           {!checking && status?.connected && <span className="badge badge-success">✓ Connected</span>}
-          {!checking && status && !status.connected && <span className="badge badge-warning">{status.started ? "Setup not finished" : "Not connected"}</span>}
+          {!checking && status && !status.connected && <span className="badge badge-warning">{status.started ? "Setup Not Finished" : "Not Connected"}</span>}
         </div>
         {checking ? (
           <span className="text-muted">Checking status…</span>
@@ -87,21 +87,21 @@ export default function PayoutsPage() {
             </span>
             {status?.outstandingItems && status.outstandingItems.length > 0 && (
               <div className="alert alert-warning">
-                <b>Stripe still needs:</b>
+                <b>Stripe Still Needs:</b>
                 <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                   {status.outstandingItems.map((item, i) => <li key={i}>{readable(item)}</li>)}
                 </ul>
               </div>
             )}
             <button onClick={handleConnect} disabled={connecting} className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
-              {connecting ? "Opening Stripe…" : status?.started ? "Finish setup" : "Connect bank account"}
+              {connecting ? "Opening Stripe…" : status?.started ? "Finish Setup" : "Connect Bank Account"}
             </button>
             {error && <Alert tone="danger">{error}</Alert>}
           </>
         )}
         {!checking && (
           <button onClick={loadStatus} className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start", color: "var(--muted)" }}>
-            Refresh status
+            Refresh Status
           </button>
         )}
       </div>
@@ -113,7 +113,7 @@ export default function PayoutsPage() {
           <span className="text-muted">{earnings ? `Next payout: ${payoutDayLabel(earnings.nextPayoutDay)}` : ""}{earnings?.heldCents > 0 ? ` · ${money(earnings.heldCents)} held by a dispute` : ""}</span>
         </div>
         <div className="stat-card">
-          <span className="text-secondary">Paid to you</span>
+          <span className="text-secondary">Paid to You</span>
           {earnings ? <PaidTotal cents={paidTotal} paidIds={past.filter((p) => p.status === "PAID").map((p) => String(p.id))} /> : <span className="stat-num">…</span>}
           <span className="text-muted">{past.filter((p) => p.status === "PAID").length} monthly payout{past.filter((p) => p.status === "PAID").length === 1 ? "" : "s"}, after the {PLATFORM_FEE_PERCENT}% fee</span>
         </div>
@@ -130,7 +130,7 @@ export default function PayoutsPage() {
       </div>
 
       {past.length > 0 && (
-        <Collapsible title="Payout history" count={past.length} defaultOpen>
+        <Collapsible title="Payout History" count={past.length} defaultOpen>
           {past.map((p) => (
             <div key={p.id} className="list-row">
               <span className="grow">{periodLabel(p.period)} · {shortHours(p.minutes)}</span>

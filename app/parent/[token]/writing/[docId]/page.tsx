@@ -32,7 +32,7 @@ export default async function ParentWritingDocPage({ params }: { params: { token
   const n = countOf(htmlToText(html), doc.limitUnit);
   return (
     <div className="page stack-lg" style={{ gap: 16 }}>
-      <Link className="link small" href={`/parent/${params.token}/writing`}>← All writing</Link>
+      <Link className="link small" href={`/parent/${params.token}/writing`}>← All Writing</Link>
       <div className="stack-sm" style={{ gap: 4 }}>
         <h1 className="page-title" style={{ fontSize: 32 }}>{doc.title}</h1>
         <span className="wr-limit">{kindLabel(doc.kind)}{doc.limitCount ? ` · limit ${doc.limitCount.toLocaleString()} ${unitLabel(doc.limitUnit)}` : ""}</span>

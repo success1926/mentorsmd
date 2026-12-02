@@ -39,12 +39,12 @@ export default async function ReceiptPage({ params, searchParams }: { params: { 
     <div className="page-narrow stack-lg receipt-page" style={{ gap: 20 }}>
       <div className="no-print">
         <PageHeader
-          back={{ href: "/receipts", label: "All receipts" }}
+          back={{ href: "/receipts", label: "All Receipts" }}
           title={r.title}
           actions={
             <>
               <PrintButton />
-              {r.stripeRef && <a href={`/api/receipts/${r.id}/stripe`} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Stripe receipt</a>}
+              {r.stripeRef && <a href={`/api/receipts/${r.id}/stripe`} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Stripe Receipt</a>}
             </>
           }
         />
@@ -66,12 +66,12 @@ export default async function ReceiptPage({ params, searchParams }: { params: { 
 
         <div className="row-wrap" style={{ gap: 32, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
           <div className="stack-sm" style={{ gap: 2 }}>
-            <span className="text-muted small">Sold by</span>
+            <span className="text-muted small">Sold By</span>
             <b>MentorsMD</b>
             <span className="small text-secondary">Mentor: {r.mentorName}</span>
           </div>
           <div className="stack-sm" style={{ gap: 2 }}>
-            <span className="text-muted small">Billed to</span>
+            <span className="text-muted small">Billed To</span>
             <b>{me?.name}</b>
             <span className="small text-secondary">{me?.email}</span>
           </div>
@@ -93,10 +93,10 @@ export default async function ReceiptPage({ params, searchParams }: { params: { 
 
         <div style={{ borderTop: "1px solid var(--line)", paddingTop: 6 }}>
           <Line label="Subtotal" value={money(r.totalCents)} />
-          {r.creditAppliedCents > 0 && <Line label="MentorsMD credit applied" value={`−${money(r.creditAppliedCents)}`} />}
-          <Line label="Paid by card" value={money(r.chargedCents)} strong />
-          {r.refundedToCardCents > 0 && <Line label="Refunded to card" value={`−${money(r.refundedToCardCents)}`} />}
-          {r.refundedAsCreditCents > 0 && <Line label="Refunded as MentorsMD credit" value={money(r.refundedAsCreditCents)} />}
+          {r.creditAppliedCents > 0 && <Line label="MentorsMD Credit Applied" value={`−${money(r.creditAppliedCents)}`} />}
+          <Line label="Paid by Card" value={money(r.chargedCents)} strong />
+          {r.refundedToCardCents > 0 && <Line label="Refunded to Card" value={`−${money(r.refundedToCardCents)}`} />}
+          {r.refundedAsCreditCents > 0 && <Line label="Refunded as MentorsMD Credit" value={money(r.refundedAsCreditCents)} />}
         </div>
 
         <span className="text-muted small" style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
@@ -105,7 +105,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: { 
       </article>
 
       <div className="row-wrap no-print">
-        <Link href={`/orders/${r.orderId}`} className="btn btn-sm">Open the package</Link>
+        <Link href={`/orders/${r.orderId}`} className="btn btn-sm">Open the Package</Link>
         <Link href="/contact" className="btn btn-sm btn-ghost">Questions? Contact us</Link>
       </div>
     </div>

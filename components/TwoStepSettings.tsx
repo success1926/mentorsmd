@@ -54,11 +54,11 @@ export function TwoStepSettings() {
     if (await post({ action: "use-email" }, turningOn ? "2-step verification is on. From your next login we'll email you a code." : "Done. From your next login we'll email you a code.")) load();
   }
   async function turnOff() {
-    if (!(await confirm({ title: "Turn off 2-step verification?", body: "Logging in will only need your password (or Google).", confirmLabel: "Turn off", cancelLabel: "Keep it on", danger: true }))) return;
+    if (!(await confirm({ title: "Turn Off 2-Step Verification?", body: "Logging in will only need your password (or Google).", confirmLabel: "Turn Off", cancelLabel: "Keep It On", danger: true }))) return;
     if (await post({ action: "turn-off" }, "2-step verification is off.")) load();
   }
   async function forget() {
-    if (!(await confirm({ title: "Forget every trusted device?", body: "Each one will need a code at the next login, this one included.", confirmLabel: "Forget devices" }))) return;
+    if (!(await confirm({ title: "Forget Every Trusted Device?", body: "Each one will need a code at the next login, this one included.", confirmLabel: "Forget Devices" }))) return;
     await post({ action: "forget-devices" }, "Done. Every device will need a code at the next login.");
   }
 
@@ -68,7 +68,7 @@ export function TwoStepSettings() {
   return (
     <SettingsSection
       id="two-step"
-      title="2-step verification"
+      title="2-Step Verification"
       description={
         info.required
           ? "Mentor accounts need a code at login, as well as the password. You can tick \"Trust this device for 30 days\" when you enter it."
@@ -79,13 +79,13 @@ export function TwoStepSettings() {
 
       <div className="between" style={{ gap: 12, flexWrap: "wrap" }}>
         <span>
-          {info.method === "TOTP" ? <b>On: authenticator app</b> : info.method === "EMAIL" ? <b>On: code emailed to {info.email}</b> : <b>Off</b>}
+          {info.method === "TOTP" ? <b>On: Authenticator App</b> : info.method === "EMAIL" ? <b>On: code emailed to {info.email}</b> : <b>Off</b>}
         </span>
         <div className="row-wrap" style={{ gap: 8 }}>
-          {!on && <button type="button" className="btn btn-sm btn-primary" onClick={useEmail} disabled={busy}>Turn on (email me a code)</button>}
-          {info.method !== "TOTP" && !app && <button type="button" className="btn btn-sm" onClick={startApp} disabled={busy}>Use an authenticator app</button>}
-          {info.method === "TOTP" && <button type="button" className="btn btn-sm" onClick={useEmail} disabled={busy}>Switch to email codes</button>}
-          {on && !info.required && <button type="button" className="btn btn-sm btn-ghost" onClick={turnOff} disabled={busy}>Turn off</button>}
+          {!on && <button type="button" className="btn btn-sm btn-primary" onClick={useEmail} disabled={busy}>Turn on (Email Me a Code)</button>}
+          {info.method !== "TOTP" && !app && <button type="button" className="btn btn-sm" onClick={startApp} disabled={busy}>Use an Authenticator App</button>}
+          {info.method === "TOTP" && <button type="button" className="btn btn-sm" onClick={useEmail} disabled={busy}>Switch to Email Codes</button>}
+          {on && !info.required && <button type="button" className="btn btn-sm btn-ghost" onClick={turnOff} disabled={busy}>Turn Off</button>}
         </div>
       </div>
 
@@ -96,7 +96,7 @@ export function TwoStepSettings() {
           <img src={app.qr} alt="QR code for your authenticator app" width={200} height={200} style={{ borderRadius: 12, border: "1px solid var(--line)" }} />
           <span className="text-muted small">Can&apos;t scan? Enter this key instead: <code style={{ userSelect: "all" }}>{app.secret.match(/.{1,4}/g)?.join(" ")}</code></span>
           <label className="field" style={{ marginBottom: 0 }}>
-            <span className="field-label">6-digit code</span>
+            <span className="field-label">6-Digit Code</span>
             <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))} style={{ maxWidth: 200 }} />
           </label>
           <div className="row-wrap" style={{ gap: 8 }}>
@@ -108,7 +108,7 @@ export function TwoStepSettings() {
 
       {on && (
         <button type="button" className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={forget} disabled={busy}>
-          Forget my trusted devices
+          Forget My Trusted Devices
         </button>
       )}
       {msg && <Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>}

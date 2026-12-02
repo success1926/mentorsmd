@@ -34,7 +34,7 @@ export default function AdminLegalPage() {
     <div className="page stack-lg" style={{ gap: 32 }}>
       <PageHeader title="Legal" lede="Terms, Privacy, the Mentor Agreement, Community Guidelines and the Parental Consent form." />
       <div className="card card-tint stack-sm small">
-        <b>How this works</b>
+        <b>How This Works</b>
         <span className="text-secondary">
           Until version 1 of a document is published, the site shows its built-in placeholder text and nobody is asked to accept anything new.
           Publishing version 1 switches the requirement on: everyone who needs that document sees a screen asking them to accept it before they continue.
@@ -70,12 +70,12 @@ function DocCard({ k, onChanged, setNotice }: { k: any; onChanged: () => void; s
       <div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
         <div className="stack-sm" style={{ gap: 2 }}>
           <h2 className="block-title">{k.label}</h2>
-          <span className="text-muted">For: {k.who} · <Link href={k.path} target="_blank" className="link">View the public page</Link></span>
+          <span className="text-muted">For: {k.who} · <Link href={k.path} target="_blank" className="link">View the Public Page</Link></span>
         </div>
         {latest ? (
-          <span className="badge badge-success">Version {latest.version} live since {fmtDay(latest.publishedAt)}</span>
+          <span className="badge badge-success">Version {latest.version} Live Since {fmtDay(latest.publishedAt)}</span>
         ) : (
-          <span className="badge badge-warning">Built-in placeholder text (no version published)</span>
+          <span className="badge badge-warning">Built-in Placeholder Text (No Version Published)</span>
         )}
       </div>
       {latest && (
@@ -90,21 +90,21 @@ function DocCard({ k, onChanged, setNotice }: { k: any; onChanged: () => void; s
         <DraftEditor key={draft.id} draft={draft} isFirst={!latest} onChanged={onChanged} setNotice={setNotice} label={k.label} />
       ) : (
         <button type="button" className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={startDraft}>
-          {latest ? `Write version ${latest.version + 1}` : "Write version 1"}
+          {latest ? `Write Version ${latest.version + 1}` : "Write Version 1"}
         </button>
       )}
 
       {published.length > 0 && (
-        <Collapsible title="Version history" count={published.length} bodyClassName="adm-collapse-list">
+        <Collapsible title="Version History" count={published.length} bodyClassName="adm-collapse-list">
           {published.map((v: any) => (
             <Collapsible
               key={v.id}
               variant="row"
               className="adm-row"
               title={<RowTitle title={`Version ${v.version}: ${v.title}`} sub={`Published ${fmtDateTime(v.publishedAt)}${v.createdBy?.name ? ` · drafted by ${v.createdBy.name}` : ""} · ${v.acceptances} accepted`} />}
-              meta={<span className={`badge ${v.changeType === "MAJOR" ? "badge-pink" : ""}`}>{v.changeType === "MAJOR" ? "Must re-accept" : "Minor change"}</span>}
+              meta={<span className={`badge ${v.changeType === "MAJOR" ? "badge-pink" : ""}`}>{v.changeType === "MAJOR" ? "Must Re-Accept" : "Minor Change"}</span>}
             >
-              {v.changeNote && <span className="small text-secondary"><b>What changed:</b> {v.changeNote}</span>}
+              {v.changeNote && <span className="small text-secondary"><b>What Changed:</b> {v.changeNote}</span>}
               <div className="adm-legal-body">
                 <LegalBody body={v.body} />
               </div>
@@ -150,7 +150,7 @@ function DraftEditor({ draft, isFirst, onChanged, setNotice, label }: { draft: a
   }
 
   async function discard() {
-    if (!(await confirm({ title: "Delete this draft?", body: "The published version stays as it is.", confirmLabel: "Delete draft", danger: true }))) return;
+    if (!(await confirm({ title: "Delete This Draft?", body: "The published version stays as it is.", confirmLabel: "Delete Draft", danger: true }))) return;
     const res = await fetch(`/api/admin/legal/${draft.id}`, { method: "DELETE" });
     if (res.ok) onChanged();
   }
@@ -187,21 +187,21 @@ function DraftEditor({ draft, isFirst, onChanged, setNotice, label }: { draft: a
         <div className="field" style={{ marginBottom: 6 }}>
           <span className="field-label">What kind of change is this?</span>
           <div className="seg">
-            <button type="button" className="seg-opt" aria-pressed={changeType === "MINOR"} onClick={() => setChangeType("MINOR")}>Minor change (no re-accept)</button>
-            <button type="button" className="seg-opt" aria-pressed={changeType === "MAJOR"} onClick={() => setChangeType("MAJOR")}>Everyone must accept again</button>
+            <button type="button" className="seg-opt" aria-pressed={changeType === "MINOR"} onClick={() => setChangeType("MINOR")}>Minor Change (No Re-Accept)</button>
+            <button type="button" className="seg-opt" aria-pressed={changeType === "MAJOR"} onClick={() => setChangeType("MAJOR")}>Everyone Must Accept Again</button>
           </div>
         </div>
       )}
       {isFirst && <span className="text-secondary small">This will be version 1: once published, everyone it applies to is asked to accept it.</span>}
       <label className="field" style={{ marginBottom: 6 }}>
-        <span className="field-label">What changed (optional, shown on the accept screen)</span>
+        <span className="field-label">What Changed (Optional, Shown on the Accept Screen)</span>
         <input className="input" value={changeNote} onChange={(e) => setChangeNote(e.target.value)} maxLength={2000} placeholder="e.g. New section on refunds for cancelled calls" />
       </label>
       {msg && <div role="status" className={`alert ${msg.ok ? "alert-success" : "alert-danger"}`}>{msg.text}</div>}
       <div className="row-wrap">
-        <button type="button" className="btn" disabled={busy} onClick={() => save(false)}>Save draft</button>
+        <button type="button" className="btn" disabled={busy} onClick={() => save(false)}>Save Draft</button>
         <button type="button" className="btn btn-primary" disabled={busy || !title.trim() || body.trim().length < 50} onClick={() => save(true)}>Publish</button>
-        <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} disabled={busy} onClick={discard}>Delete draft</button>
+        <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} disabled={busy} onClick={discard}>Delete Draft</button>
       </div>
     </div>
   );
@@ -245,12 +245,12 @@ function Acceptances() {
   return (
     <section className="stack-sm" id="acceptances">
       <div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
-        <h2 className="block-title">Acceptance records</h2>
+        <h2 className="block-title">Acceptance Records</h2>
         <a className="btn btn-sm" href={`/api/admin/legal/acceptances?${params({ format: "csv" })}`}>Download CSV</a>
       </div>
       <div className="row-wrap">
         <select className="input" style={{ marginBottom: 0, maxWidth: 260 }} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Document">
-          <option value="">All documents</option>
+          <option value="">All Documents</option>
           {LEGAL_KINDS.map((k) => <option key={k} value={k}>{LEGAL_INFO[k].label}</option>)}
         </select>
         <input className="input grow" type="search" style={{ marginBottom: 0 }} placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search acceptances" />
@@ -262,7 +262,7 @@ function Acceptances() {
         {rows.map((r) => (
           <div key={r.id} className="list-row small" style={{ flexWrap: "wrap", gap: 10 }}>
             <span className="text-muted nowrap">{fmtDateTime(r.createdAt)}</span>
-            <span className="badge badge-brand">{LEGAL_INFO[r.kind as keyof typeof LEGAL_INFO]?.label || r.kind} {r.version === 0 ? "(built-in)" : `v${r.version}`}</span>
+            <span className="badge badge-brand">{LEGAL_INFO[r.kind as keyof typeof LEGAL_INFO]?.label || r.kind} {r.version === 0 ? "(Built-In)" : `v${r.version}`}</span>
             <span className="grow" style={{ minWidth: 180 }}>
               <b>{r.signerName ? `${r.signerName} (parent of ${r.user?.name || "a student"})` : r.user?.name || "Deleted account"}</b> · {r.email}
             </span>

@@ -11,29 +11,29 @@ import { fmtDateTime } from "@/lib/format";
 
 // The admin's choices for a past call (see /api/admin/calls/[id]/outcome).
 const OVERRIDES = [
-  { outcome: "HELD", label: "Count as held", title: "Count this call as held?", confirm: "It's used up, and nobody is emailed." },
-  { outcome: "FREE_REBOOK", label: "Give a free rebook", title: "Give a free rebook?", confirm: "The call no longer counts, so the student can book another. Nobody is emailed, so tell them yourself." },
-  { outcome: "STUDENT_NO_SHOW", label: "Mark student no-show", title: "Mark as a student no-show?", confirm: "The call counts as used, and both get the no-show email." },
-  { outcome: "MENTOR_NO_SHOW", label: "Mark mentor no-show", title: "Mark as a mentor no-show?", confirm: "The call's time goes back to the student's hours (a free rebook), and both get the no-show email." },
+  { outcome: "HELD", label: "Count as Held", title: "Count This Call as Held?", confirm: "It's used up, and nobody is emailed." },
+  { outcome: "FREE_REBOOK", label: "Give a Free Rebook", title: "Give a Free Rebook?", confirm: "The call no longer counts, so the student can book another. Nobody is emailed, so tell them yourself." },
+  { outcome: "STUDENT_NO_SHOW", label: "Mark Student No-Show", title: "Mark as a Student No-Show?", confirm: "The call counts as used, and both get the no-show email." },
+  { outcome: "MENTOR_NO_SHOW", label: "Mark Mentor No-Show", title: "Mark as a Mentor No-Show?", confirm: "The call's time goes back to the student's hours (a free rebook), and both get the no-show email." },
 ];
 
 // Filter tabs for the past calls, each with how many it holds.
 const PAST_FILTERS: { key: string; label: string; test: (c: any) => boolean }[] = [
   { key: "ALL", label: "All", test: () => true },
-  { key: "NEEDS", label: "Needs a decision", test: (c) => !!c.outcome && NEEDS_ADMIN.includes(c.outcome) },
+  { key: "NEEDS", label: "Needs a Decision", test: (c) => !!c.outcome && NEEDS_ADMIN.includes(c.outcome) },
   { key: "HELD", label: "Held", test: (c) => c.outcome === "HELD" },
-  { key: "NO_SHOW", label: "No-shows", test: (c) => c.outcome === "STUDENT_NO_SHOW" || c.outcome === "MENTOR_NO_SHOW" },
-  { key: "REBOOK", label: "Free rebooks", test: (c) => c.outcome === "FREE_REBOOK" },
-  { key: "PENDING", label: "Not decided yet", test: (c) => !c.outcome },
+  { key: "NO_SHOW", label: "No-Shows", test: (c) => c.outcome === "STUDENT_NO_SHOW" || c.outcome === "MENTOR_NO_SHOW" },
+  { key: "REBOOK", label: "Free Rebooks", test: (c) => c.outcome === "FREE_REBOOK" },
+  { key: "PENDING", label: "Not Decided Yet", test: (c) => !c.outcome },
 ];
 
 function OutcomeBadge({ c }: { c: any }) {
-  if (!c.outcome) return <span className="badge">Not decided yet</span>;
+  if (!c.outcome) return <span className="badge">Not Decided Yet</span>;
   const tone = c.outcome === "HELD" ? "badge-success" : NEEDS_ADMIN.includes(c.outcome) ? "badge-warning" : c.outcome === "MENTOR_NO_SHOW" ? "badge-danger" : "";
   return (
     <span className={`badge ${tone}`}>
       {outcomeLabel(c.outcome)}
-      {c.outcomeById ? " (set by an admin)" : " (automatic)"}
+      {c.outcomeById ? " (Set by an Admin)" : " (Automatic)"}
     </span>
   );
 }
@@ -108,10 +108,10 @@ export function CallsAdmin() {
       {dialog}
       {data && (
         <div className="row-wrap small">
-          <span className={`badge ${setup.video ? "badge-success" : "badge-danger"}`}>{setup.video ? "Video on" : "Video off: set DAILY_API_KEY"}</span>
-          <span className={`badge ${setup.recording ? "badge-success" : ""}`}>{setup.recording ? "Recording on" : "Recording off"}</span>
-          <span className={`badge ${setup.webhookSecret ? "badge-success" : "badge-warning"}`}>{setup.webhookSecret ? "Attendance webhook secured" : "Attendance webhook not secured"}</span>
-          {setup.video && !setup.webhookSecret && !secret && <button className="btn btn-sm" onClick={connectWebhook}>Connect Daily webhook</button>}
+          <span className={`badge ${setup.video ? "badge-success" : "badge-danger"}`}>{setup.video ? "Video On" : "Video Off: Set DAILY_API_KEY"}</span>
+          <span className={`badge ${setup.recording ? "badge-success" : ""}`}>{setup.recording ? "Recording On" : "Recording Off"}</span>
+          <span className={`badge ${setup.webhookSecret ? "badge-success" : "badge-warning"}`}>{setup.webhookSecret ? "Attendance Webhook Secured" : "Attendance Webhook Not Secured"}</span>
+          {setup.video && !setup.webhookSecret && !secret && <button className="btn btn-sm" onClick={connectWebhook}>Connect Daily Webhook</button>}
         </div>
       )}
       {hookMsg && <div className="alert alert-danger">{hookMsg}</div>}
@@ -138,11 +138,11 @@ export function CallsAdmin() {
                 <b>{fmtDateTime(c.startTime)}</b>
                 <span className="text-muted">{c.label} · {c.studentName} (student) with {c.mentorName} (mentor)</span>
               </div>
-              {c.intro ? <span className="badge badge-blue">INTRO</span> : <Link href={`/orders/${c.order.id}`} className="btn btn-sm">Open package</Link>}
+              {c.intro ? <span className="badge badge-blue">INTRO</span> : <Link href={`/orders/${c.order.id}`} className="btn btn-sm">Open Package</Link>}
             </div>
           ))}
       </Collapsible>
-      <Collapsible title="Past 60 days" count={past.length} defaultOpen={past.some((c) => c.id === openId)} bodyClassName="adm-collapse-list">
+      <Collapsible title="Past 60 Days" count={past.length} defaultOpen={past.some((c) => c.id === openId)} bodyClassName="adm-collapse-list">
           {past.length > 0 && (
             <div className="tabs" role="tablist" aria-label="Filter past calls" style={{ marginBottom: 8 }}>
               {PAST_FILTERS.map((f) => (
@@ -156,7 +156,7 @@ export function CallsAdmin() {
           {past.length > 0 && shownPast.length === 0 && (
             <div className="row-wrap">
               <span className="text-muted">No calls match this filter.</span>
-              <button type="button" className="btn btn-sm" onClick={() => setPastFilter("ALL")}>Clear filters</button>
+              <button type="button" className="btn btn-sm" onClick={() => setPastFilter("ALL")}>Clear Filters</button>
             </div>
           )}
           {shownPast.map((c) => (
@@ -170,7 +170,7 @@ export function CallsAdmin() {
                   {c.intro && <span className="badge badge-blue">INTRO</span>}
                   <OutcomeBadge c={c} />
                   {c.disputeOpen && <span className="badge badge-danger">Disputed</span>}
-                  {!c.intro && <Link href={`/orders/${c.order.id}`} className="btn btn-sm">Open package</Link>}
+                  {!c.intro && <Link href={`/orders/${c.order.id}`} className="btn btn-sm">Open Package</Link>}
                 </span>
               </div>
               <div className="stack-sm" style={{ paddingTop: 8 }}>

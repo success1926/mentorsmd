@@ -71,7 +71,7 @@ function AboutYou() {
   if (!isStudent) {
     return (
       <div className="page-narrow">
-        <div className="alert">This page is for student accounts. <Link href="/" className="link">Go home</Link></div>
+        <div className="alert">This page is for student accounts. <Link href="/" className="link">Go Home</Link></div>
       </div>
     );
   }
@@ -99,7 +99,7 @@ function AboutYou() {
   return (
     <div className="page-mid stack-lg about-you-page">
       <PageHeader
-        title={welcome ? "Tell mentors a bit about you" : "About you"}
+        title={welcome ? "Tell Mentors a Bit About You" : "About You"}
         lede={
           <>
             {welcome ? "It takes a minute, and every question is optional. " : ""}
@@ -121,21 +121,21 @@ function AboutYou() {
         )}
 
         <div className="stack-sm">
-          <b>When are you applying?</b>
-          <Choice options={APPLY_YEARS} value={p.applyYear} onChange={(v) => set({ applyYear: v })} label="When you're applying" />
+          <b>When Are You Applying?</b>
+          <Choice options={APPLY_YEARS} value={p.applyYear} onChange={(v) => set({ applyYear: v })} label="When You're Applying" />
         </div>
 
         <div className="stack-sm">
           <b>Where are you in the process?</b>
-          <Choice options={STUDENT_STAGES} value={p.stage} onChange={(v) => set({ stage: v })} label="Your stage" />
+          <Choice options={STUDENT_STAGES} value={p.stage} onChange={(v) => set({ stage: v })} label="Your Stage" />
         </div>
 
         <div className="stack-sm">
-          <b>Applying to</b>
-          <Choice options={STUDENT_DEGREES} value={p.degree} onChange={(v) => set({ degree: v })} label="MD, DO or both" />
+          <b>Applying To</b>
+          <Choice options={STUDENT_DEGREES} value={p.degree} onChange={(v) => set({ degree: v })} label="MD, DO or Both" />
         </div>
 
-        <Field id="ay-school" label="Undergrad school or state" optional>
+        <Field id="ay-school" label="Undergrad School or State" optional>
           <input className="input" maxLength={SCHOOL_MAX} value={p.school || ""} onChange={(e) => set({ school: e.target.value })} placeholder="e.g. UCLA, or Ohio" />
         </Field>
 
@@ -154,7 +154,7 @@ function AboutYou() {
           </div>
         </div>
 
-        <Field id="ay-about" label="A few lines about you and your goals" optional help={`${aboutLeft} characters left`}>
+        <Field id="ay-about" label="A Few Lines About You and Your Goals" optional help={`${aboutLeft} characters left`}>
           <textarea
             className="input"
             rows={3}
@@ -167,8 +167,8 @@ function AboutYou() {
 
         {msg && <Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>}
         <div className="row-wrap">
-          <button type="button" className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : welcome ? (nextParam ? "Save and continue" : "Save and find a mentor") : "Save"}</button>
-          {welcome && <button type="button" className="btn btn-ghost" onClick={skip}>Skip for now</button>}
+          <button type="button" className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : welcome ? (nextParam ? "Save and Continue" : "Save and Find a Mentor") : "Save"}</button>
+          {welcome && <button type="button" className="btn btn-ghost" onClick={skip}>Skip for Now</button>}
         </div>
       </section>
     </div>

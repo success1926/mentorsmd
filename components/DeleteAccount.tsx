@@ -29,11 +29,11 @@ export function DeleteAccount() {
   return (
     <SettingsSection
       id="delete-account"
-      title="Delete my account"
+      title="Delete My Account"
       description={
         <>
           This deletes your profile, your login and your details, right away, and can&apos;t be undone. Payment and order records are kept as the law requires, and messages you sent stay with the people you sent them to, shown as from a deleted user.{" "}
-          <Link href="/delete-account" className="link">What&apos;s deleted and what&apos;s kept</Link>
+          <Link href="/delete-account" className="link">What&apos;s Deleted and What&apos;s Kept</Link>
         </>
       }
     >
@@ -48,7 +48,7 @@ export function DeleteAccount() {
         </Alert>
       ) : (
         <button type="button" className="btn btn-danger" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)}>
-          Delete my account
+          Delete My Account
         </button>
       )}
       {open && <DeleteDialog check={check} onClose={() => setOpen(false)} />}
@@ -85,7 +85,7 @@ function DeleteDialog({ check, onClose }: { check: Check; onClose: () => void })
   return (
     <Modal open onClose={() => !busy && onClose()} label="Delete your account" dismissable={!busy}>
       <form className="stack-sm confirm-dialog" onSubmit={submit}>
-        <h2 className="modal-title">Delete your account for good?</h2>
+        <h2 className="modal-title">Delete Your Account for Good?</h2>
         <div className="text-secondary confirm-dialog-body">
           This can&apos;t be undone.
           {check.creditCents > 0 && (
@@ -96,20 +96,20 @@ function DeleteDialog({ check, onClose }: { check: Check; onClose: () => void })
         </div>
         {check.hasPassword && (
           <label className="stack-sm" style={{ gap: 4 }}>
-            <span className="field-label">Your password</span>
+            <span className="field-label">Your Password</span>
             <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} style={{ marginBottom: 0 }} />
           </label>
         )}
         <label className="stack-sm" style={{ gap: 4 }}>
           <span className="field-label">
-            Type <b>DELETE</b> to confirm
+            Type <b>DELETE</b> to Confirm
           </span>
           <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} style={{ marginBottom: 0 }} />
         </label>
         {error && <div role="alert" className="alert alert-danger small">{error}</div>}
         <div className="confirm-dialog-actions">
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>Keep my account</button>
-          <button type="submit" className="btn btn-danger" disabled={!ready || busy}>{busy ? "Deleting…" : "Delete my account"}</button>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>Keep My Account</button>
+          <button type="submit" className="btn btn-danger" disabled={!ready || busy}>{busy ? "Deleting…" : "Delete My Account"}</button>
         </div>
       </form>
     </Modal>

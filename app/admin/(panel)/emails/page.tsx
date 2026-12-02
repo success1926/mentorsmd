@@ -72,9 +72,9 @@ export default function AdminEmailsPage() {
                     </div>
                     {r.reminder &&
                       (r.reminder.enabled ? (
-                        <span className="badge badge-success" title={r.reminder.timing}>Reminder: on</span>
+                        <span className="badge badge-success" title={r.reminder.timing}>Reminder: On</span>
                       ) : (
-                        <span className="badge" title="Switch it on from its page">Reminder: off</span>
+                        <span className="badge" title="Switch it on from its page">Reminder: Off</span>
                       ))}
                     {r.locked && !r.reminder && <span className="badge" title="Its link or code can't be removed">Security</span>}
                     {r.edited ? <span className="badge badge-brand">Edited</span> : <span className="badge">Standard</span>}

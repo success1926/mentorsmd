@@ -132,7 +132,7 @@ export function SiteEditButtons() {
       {!embedded && (
         <div className="site-edit-ui site-edit-pill no-print" role="group" aria-label="Edit buttons for admins">
           <span>{off ? "Edit buttons off" : "Edit buttons on"}</span>
-          <button type="button" onClick={toggle}>{off ? "Turn on" : "Turn off"}</button>
+          <button type="button" onClick={toggle}>{off ? "Turn On" : "Turn Off"}</button>
           <a href="/admin/website">Website editor</a>
         </div>
       )}
@@ -160,7 +160,7 @@ function zoneFor(t: Element): Zone | null {
       b = Math.max(b, rect.bottom);
     }
     if (!isFinite(tp)) return null;
-    return { top: tp, left: l, width: r - l, height: b - tp, label: m.editLabel || "section", page: m.editPage || "", section: m.editSec || "" };
+    return { top: tp, left: l, width: r - l, height: b - tp, label: m.editLabel || "Section", page: m.editPage || "", section: m.editSec || "" };
   }
   return null;
 }

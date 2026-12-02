@@ -92,12 +92,12 @@ export function ProfilePhoto({
     <div className="row" style={{ gap: 20, flexWrap: "wrap" }}>
       <Avatar name={name || "?"} photoUrl={photoUrl} style={{ width: 88, height: 88, fontSize: 32 }} />
       <div className="stack-sm grow" style={{ minWidth: 220 }}>
-        <b>Profile photo</b>
+        <b>Profile Photo</b>
         <span className="text-secondary small">{hint}</span>
         <div className="row-wrap">
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }} onChange={(e) => choose(e.target.files?.[0])} />
           <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => fileRef.current?.click()}>
-            {busy ? "Uploading…" : photoUrl ? "Change photo" : "Upload photo"}
+            {busy ? "Uploading…" : photoUrl ? "Change Photo" : "Upload Photo"}
           </button>
           {photoUrl && <button type="button" className="btn btn-sm" disabled={busy} onClick={removePhoto}>Remove</button>}
         </div>

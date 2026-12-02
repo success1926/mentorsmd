@@ -38,7 +38,7 @@ export const NEEDS_ADMIN: readonly string[] = ["NOBODY_JOINED", "UNCLEAR"];
 export function outcomeLabel(outcome: string | null | undefined, viewer: "student" | "mentor" | "admin" = "admin"): string {
   switch (outcome) {
     case "HELD":
-      return "Call held";
+      return "Call Held";
     case "STUDENT_NO_SHOW":
       return viewer === "student" ? "You didn't join, so this call counts as used" : "The student didn't join, so this call counts as used";
     case "MENTOR_NO_SHOW":

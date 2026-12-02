@@ -61,7 +61,7 @@ export default async function MentorHandbookPage() {
         {v.helpTitle && <h2 className="card-title">{v.helpTitle}</h2>}
         {paragraphs(v.helpText).map((p) => <p key={p} className="text-secondary" style={{ lineHeight: 1.6 }}>{p}</p>)}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px" }}>
-          <Link href="/contact" className="link">Contact us</Link>
+          <Link href="/contact" className="link">Contact Us</Link>
           <Link href="/community-guidelines" className="link">Community Guidelines</Link>
           <Link href="/mentor-agreement" className="link">Mentor Agreement</Link>
           <Link href="/dashboard/offer-guide" className="link">Offer Guide</Link>

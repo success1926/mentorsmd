@@ -66,7 +66,7 @@ export function People() {
       await ask({
         title: `Remove ${u.name}?`,
         body: "They'll be hidden from the site and can't log in. You can restore them later.",
-        reason: { label: "Reason (kept on record)", required: true },
+        reason: { label: "Reason (Kept on Record)", required: true },
         typeToConfirm: u.name,
         confirmLabel: "Remove",
         danger: true,
@@ -74,9 +74,9 @@ export function People() {
       });
     } else if (action === "pause") {
       await ask({
-        title: `Pause ${u.name} pending review?`,
+        title: `Pause ${u.name} Pending Review?`,
         body: `${u.role === "SELLER" ? "They'll be hidden from search and can't unpause themselves." : "They won't be able to send messages."} They get an email.`,
-        reason: { label: "Reason (kept on record, optional)" },
+        reason: { label: "Reason (Kept on Record, Optional)" },
         confirmLabel: "Pause",
         run: (reason) => send(u, action, reason || undefined),
       });
@@ -96,7 +96,7 @@ export function People() {
       {users === null && <LoadingBlock lines={5} title={false} />}
       {users?.length === 0 &&
         (q.trim() ? (
-          <EmptyState action={<button type="button" className="btn btn-sm" onClick={() => setQ("")}>Clear search</button>}>
+          <EmptyState action={<button type="button" className="btn btn-sm" onClick={() => setQ("")}>Clear Search</button>}>
             No {role === "SELLER" ? "mentors" : "students"} match this search.
           </EmptyState>
         ) : (
@@ -120,15 +120,15 @@ export function People() {
                 </span>
               </div>
               {u.health && <span className={`badge ${u.health === "Good" ? "badge-success" : u.health === "Watch" ? "badge-warning" : "badge-danger"}`} title="Health: open, high-severity and upheld flags">{u.health}</span>}
-              {u.flags?.openFlags > 0 && <span className="badge badge-warning">{u.flags.openFlags} open flag{u.flags.openFlags === 1 ? "" : "s"}</span>}
-              {u.flags?.upheld90 > 0 && <span className="badge badge-danger">{u.flags.upheld90} upheld (90 days)</span>}
-              {u.minorStatus && <span className="badge badge-warning" title={u.minorStatus === "CONSENTED" ? "Parent consent given" : "Waiting for parent consent"}>Under 18{u.minorStatus === "CONSENTED" ? "" : u.minorStatus === "PENDING" ? " · consent pending" : " · no consent"}</span>}
-              {role === "SELLER" && u.acceptsMinors === false && <span className="badge">18+ students only</span>}
-              {u.safetyHoldAt && <span className="badge badge-danger">On hold</span>}
+              {u.flags?.openFlags > 0 && <span className="badge badge-warning">{u.flags.openFlags} Open Flag{u.flags.openFlags === 1 ? "" : "s"}</span>}
+              {u.flags?.upheld90 > 0 && <span className="badge badge-danger">{u.flags.upheld90} Upheld (90 Days)</span>}
+              {u.minorStatus && <span className="badge badge-warning" title={u.minorStatus === "CONSENTED" ? "Parent consent given" : "Waiting for parent consent"}>Under 18{u.minorStatus === "CONSENTED" ? "" : u.minorStatus === "PENDING" ? " · Consent Pending" : " · No Consent"}</span>}
+              {role === "SELLER" && u.acceptsMinors === false && <span className="badge">18+ Students Only</span>}
+              {u.safetyHoldAt && <span className="badge badge-danger">On Hold</span>}
               {u.profileStatus === "ACTIVE" && !u.safetyHoldAt && <span className="badge badge-success">Active</span>}
               {u.profileStatus === "PAUSED" && !u.safetyHoldAt && <span className="badge badge-warning">Paused</span>}
-              {u.profileStatus === "REMOVED" && <span className="badge badge-danger">{u.removedByAdmin ? "Removed by admin" : "Removed by mentor"}</span>}
-              {role === "SELLER" && !u.payoutsConnected && <span className="badge">No payouts</span>}
+              {u.profileStatus === "REMOVED" && <span className="badge badge-danger">{u.removedByAdmin ? "Removed by Admin" : "Removed by Mentor"}</span>}
+              {role === "SELLER" && !u.payoutsConnected && <span className="badge">No Payouts</span>}
               <div className="row" style={{ gap: 6 }}>
                 <button type="button" className="btn btn-sm" onClick={() => setViewing(u.id)} aria-haspopup="dialog">View</button>
                 {u.profileStatus !== "REMOVED" && !u.safetyHoldAt && (role === "BUYER" || u.profileStatus === "ACTIVE") && (
@@ -190,7 +190,7 @@ function PersonDetail({ id }: { id: string }) {
         </DrawerSection>
       )}
       {d.flags?.length > 0 && (
-        <DrawerSection title="Flag history" count={d.flags.length}>
+        <DrawerSection title="Flag History" count={d.flags.length}>
           <div>
             {d.flags.map((f: any) => (
               <div key={f.id} className="list-row small" style={{ flexWrap: "wrap" }}>
@@ -207,7 +207,7 @@ function PersonDetail({ id }: { id: string }) {
         </DrawerSection>
       )}
       {d.actions?.length > 0 && (
-        <DrawerSection title="Admin actions" count={d.actions.length}>
+        <DrawerSection title="Admin Actions" count={d.actions.length}>
           <div>
             {d.actions.map((a: any) => (
               <div key={a.id} className="list-row small">
@@ -222,8 +222,8 @@ function PersonDetail({ id }: { id: string }) {
       <DrawerSection title={isMentor ? "Profile" : "Details"}>
         <div className="row-wrap small text-secondary">
           {isMentor && usesOwnSchool(u.mentorStage) && <span><b>{ownSchoolLabel(u.mentorStage)}:</b> {u.undergradSchool || "not added yet"}</span>}
-          {isMentor && <span><b>Medical school:</b> {u.medicalSchool || (usesOwnSchool(u.mentorStage) ? "not given (optional)" : "not added yet")}</span>}
-          <span><b>Signup source:</b> {u.signupSource ? `${u.signupSource}${u.signupDetail ? ` (${u.signupDetail})` : ""}` : "unknown"}</span>
+          {isMentor && <span><b>Medical School:</b> {u.medicalSchool || (usesOwnSchool(u.mentorStage) ? "not given (optional)" : "not added yet")}</span>}
+          <span><b>Signup Source:</b> {u.signupSource ? `${u.signupSource}${u.signupDetail ? ` (${u.signupDetail})` : ""}` : "unknown"}</span>
         </div>
         {isMentor && (
           <>
@@ -252,18 +252,18 @@ function PersonDetail({ id }: { id: string }) {
             <div className="row-wrap small">
               {u.gigs.map((g: any) => <span key={g.id} className="badge badge-brand">{g.title} · {money(g.price)}</span>)}
             </div>
-            <Link href={`/mentors/${u.id}`} className="link small">Open public profile →</Link>
+            <Link href={`/mentors/${u.id}`} className="link small">Open Public Profile →</Link>
           </>
         )}
       </DrawerSection>
       {isMentor && (
-        <DrawerSection title="Schools their students got into" count={(u.clientSchools || []).length}>
+        <DrawerSection title="Schools Their Students Got Into" count={(u.clientSchools || []).length}>
           <ClientSchoolsEditor userId={u.id} initial={u.clientSchools || []} />
         </DrawerSection>
       )}
       {u.role === "BUYER" && <StudentCredit userId={u.id} />}
       {d.activity?.length > 0 && (
-        <DrawerSection title="Recent activity (private)" count={d.activity.length}>
+        <DrawerSection title="Recent Activity (Private)" count={d.activity.length}>
           <div>
             {d.activity.map((a: any) => (
               <div key={a.id} className="list-row small">
@@ -272,10 +272,10 @@ function PersonDetail({ id }: { id: string }) {
               </div>
             ))}
           </div>
-          <Link href="/admin/insights?tab=log" className="link small">Full activity log →</Link>
+          <Link href="/admin/insights?tab=log" className="link small">Full Activity Log →</Link>
         </DrawerSection>
       )}
-      <DrawerSection title="Recent packages" count={d.orders.length}>
+      <DrawerSection title="Recent Packages" count={d.orders.length}>
         {d.orders.length === 0 && <span className="text-muted small">No packages.</span>}
         {d.orders.map((o: any) => (
           <Link key={o.id} href={`/orders/${o.id}`} className="between small" style={{ gap: 10 }}>
@@ -323,12 +323,12 @@ function ClientSchoolsEditor({ userId, initial }: { userId: string; initial: str
   return (
     <div className="stack-sm">
         <label className="field" style={{ marginBottom: 0 }}>
-          <span className="field-label">One school per line, best first</span>
+          <span className="field-label">One School per Line, Best First</span>
           <textarea className="input" style={{ minHeight: 110 }} value={text} onChange={(e) => setText(e.target.value)} placeholder={"Harvard Medical School\nStanford University School of Medicine"} />
           <span className="field-help">Shown as logos on their card (&ldquo;Successful clients at&rdquo;) and profile (&ldquo;[Name]&rsquo;s students got into&rdquo;). Upload logos in Website → Site settings → School logos (a school without one shows its initials).</span>
         </label>
         <div className="row-wrap">
-          <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={save}>{saving ? "Saving…" : "Save schools"}</button>
+          <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={save}>{saving ? "Saving…" : "Save Schools"}</button>
           {msg && <span role="status" className="small" style={{ color: msg.ok ? "var(--success-fg)" : "var(--danger)" }}>{msg.text}</span>}
         </div>
     </div>
@@ -355,7 +355,7 @@ function StudentCredit({ userId }: { userId: string }) {
     const cents = Math.round(Number(amount) * 100);
     if (!Number.isFinite(cents) || cents <= 0) return setError("Enter an amount.");
     if (!reason.trim()) return setError("Say why (it's saved in the action log).");
-    if (!(await confirm({ title: `${sign > 0 ? "Add" : "Remove"} ${money(cents)} of credit ${sign > 0 ? "to" : "from"} this student?`, body: sign > 0 ? "They get an email (without the reason)." : undefined, confirmLabel: sign > 0 ? "Add credit" : "Remove credit", danger: sign < 0 }))) return;
+    if (!(await confirm({ title: `${sign > 0 ? "Add" : "Remove"} ${money(cents)} of credit ${sign > 0 ? "to" : "from"} this student?`, body: sign > 0 ? "They get an email (without the reason)." : undefined, confirmLabel: sign > 0 ? "Add Credit" : "Remove Credit", danger: sign < 0 }))) return;
     setBusy(true);
     const res = await fetch(`/api/admin/users/${userId}/credit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amountCents: sign * cents, reason }) });
     const d = await res.json().catch(() => ({}));
@@ -367,7 +367,7 @@ function StudentCredit({ userId }: { userId: string }) {
   }
 
   return (
-    <DrawerSection title="MentorsMD credit" extra={<span className="adm-drawer-value">{data ? `${money(data.balanceCents)} left` : "…"}</span>}>
+    <DrawerSection title="MentorsMD Credit" extra={<span className="adm-drawer-value">{data ? `${money(data.balanceCents)} left` : "…"}</span>}>
         {dialog}
         {data && data.entries.length === 0 && <span className="text-muted small">No credit history.</span>}
         {(data?.entries || []).map((e: any) => (
@@ -384,7 +384,7 @@ function StudentCredit({ userId }: { userId: string }) {
         ))}
         {canAdjust ? (
           <div className="stack-sm" style={{ paddingTop: 6 }}>
-            <b className="small">Adjust credit</b>
+            <b className="small">Adjust Credit</b>
             <div className="row-wrap">
               <select className="input" style={{ marginBottom: 0, width: "auto" }} value={sign} onChange={(e) => setSign(Number(e.target.value) as 1 | -1)} aria-label="Add or remove">
                 <option value={1}>Add</option>
@@ -422,7 +422,7 @@ function HealthCard({ d }: { d: any }) {
         {u.role === "BUYER" && (
           <span>
             · {u.dateOfBirth ? `born ${fmtDay(u.dateOfBirth, { timeZone: "UTC" })}` : "no date of birth yet"}
-            {u.minorStatus ? <> (under 18: <Link href="/admin/minors" className="link">consent {u.minorStatus === "CONSENTED" ? "given" : u.minorStatus === "PENDING" ? "pending" : "not given"}</Link>)</> : u.becameAdultAt ? " (turned 18 here)" : ""}
+            {u.minorStatus ? <> (under 18: <Link href="/admin/minors" className="link">Consent {u.minorStatus === "CONSENTED" ? "Given" : u.minorStatus === "PENDING" ? "Pending" : "Not Given"}</Link>)</> : u.becameAdultAt ? " (turned 18 here)" : ""}
           </span>
         )}
         {u.role === "SELLER" && <span>· agreement {u.mentorAgreementVersion ? `v${u.mentorAgreementVersion}${u.mentorAgreementAt ? `, accepted ${fmtDay(u.mentorAgreementAt)}` : ""}` : "not accepted yet"}</span>}
