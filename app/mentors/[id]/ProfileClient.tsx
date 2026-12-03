@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSet } from "@/lib/photo";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { paintFor } from "@/components/PaintFrame";
 import { CompareToggle, CompareTray, compareSnapshot, useCompare } from "@/components/Compare";
@@ -343,7 +344,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
           <div className="pf-photo">
             {seller.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={seller.photoUrl} alt={seller.name} width={740} height={640} sizes="(max-width: 900px) 100vw, 740px" decoding="async" fetchPriority="high" />
+              <img {...photoSet(seller.photoUrl, "(max-width: 900px) 100vw, 740px", [384, 640])} alt={seller.name} width={740} height={640} decoding="async" fetchPriority="high" />
             ) : (
               <span className="avatar" style={{ background: tintFor(seller.id) }}>{initialsOf(seller.name)}</span>
             )}

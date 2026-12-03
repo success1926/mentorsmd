@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSet } from "@/lib/photo";
 import { useState } from "react";
 import Link from "next/link";
 import { Rating, initialsOf, tintFor } from "@/components/ui";
@@ -55,7 +56,7 @@ function Slide({ m, logos, copy }: { m: SlideMentor; logos: LogoMap; copy: boole
       <div className="slide-photo" style={{ background: tintFor(m.id) }}>
         {m.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={m.photoUrl} alt={copy ? "" : m.name} loading="lazy" decoding="async" width={520} height={520} />
+          <img {...photoSet(m.photoUrl, "(max-width: 700px) 80vw, 400px", [384, 640])} alt={copy ? "" : m.name} loading="lazy" decoding="async" width={520} height={520} />
         ) : (
           <span aria-hidden="true">{initialsOf(m.name)}</span>
         )}

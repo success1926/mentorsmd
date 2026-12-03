@@ -87,6 +87,10 @@ export async function POST(req: Request) {
   // email. If reading fails, the email still goes out with a link.
   const size = await fileSize(PRIVATE_BUCKET, resumeUrl);
   if (size === null) return NextResponse.json({ error: "Please upload your resume (PDF or Word)." }, { status: 400 });
+  if (size === 0) {
+    await removeFiles(PRIVATE_BUCKET, [resumeUrl]);
+    return NextResponse.json({ error: "Your resume file is empty. Please pick another." }, { status: 400 });
+  }
   if (size > RESUME_MAX_BYTES) {
     await removeFiles(PRIVATE_BUCKET, [resumeUrl]);
     return NextResponse.json({ error: "Your resume is larger than 5MB." }, { status: 400 });

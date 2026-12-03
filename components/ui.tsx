@@ -1,6 +1,7 @@
 // Small presentational pieces shared across pages. No hooks, so these
 // work in both server and client components. Use these instead of
 // building the same thing by hand (styles in app/globals.css).
+import { photoSrc } from "@/lib/photo";
 import Link from "next/link";
 import { cloneElement, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { orderStatus, statusClass, type StatusAudience, type StatusOrderLike } from "@/lib/statusLabels";
@@ -110,7 +111,7 @@ export function PersonAvatar({ person, size, fontSize }: { person: { id?: string
   const box = size ? { width: size, height: size } : {};
   return person?.photoUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={person.photoUrl} alt="" className="avatar" style={{ ...box, objectFit: "cover" }} />
+    <img src={photoSrc(person.photoUrl, (size || 64) * 2)} alt="" className="avatar" style={{ ...box, objectFit: "cover" }} />
   ) : (
     <span className="avatar" style={{ ...box, ...(fontSize ? { fontSize } : {}), background: tintFor(person?.id || person?.name || "") }}>{initialsOf(person?.name || "")}</span>
   );

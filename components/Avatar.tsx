@@ -1,6 +1,8 @@
 // A coach's photo if they've uploaded one, otherwise their initials on a
 // colored tile. Used everywhere a person is shown, so a new photo shows
 // up across the whole site at once.
+import { photoSrc } from "@/lib/photo";
+
 export function Avatar({
   name,
   photoUrl,
@@ -23,7 +25,7 @@ export function Avatar({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={photoUrl}
+        src={photoSrc(photoUrl, 192)}
         alt={name}
         className={`avatar ${className}`}
         style={{ objectFit: "cover", ...style }}

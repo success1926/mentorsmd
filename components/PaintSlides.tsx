@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSet } from "@/lib/photo";
 import { useEffect, useRef, useState } from "react";
 import { PauseButton } from "@/components/PauseButton";
 import { focusPosition, stripFocus } from "@/lib/imageFocus";
@@ -53,7 +54,7 @@ export function PaintSlides({ photos }: { photos: { src: string; alt: string }[]
       <div className="paint-slides">
         {photos.slice(0, loaded).map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.src} className={i === at ? "is-on" : ""} src={stripFocus(p.src)} alt={p.alt} aria-hidden={i !== at} style={{ objectPosition: focusPosition(p.src) }} {...(i === 0 ? { fetchPriority: "high" as const } : {})} decoding="async" />
+          <img key={p.src} className={i === at ? "is-on" : ""} {...photoSet(stripFocus(p.src), "(max-width: 900px) 92vw, 1000px")} alt={p.alt} aria-hidden={i !== at} style={{ objectPosition: focusPosition(p.src) }} {...(i === 0 ? { fetchPriority: "high" as const } : {})} decoding="async" />
         ))}
       </div>
       {auto && <PauseButton paused={paused} onToggle={() => setPaused(!paused)} what="photos" />}

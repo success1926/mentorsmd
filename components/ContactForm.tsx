@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { CONTACT_LIMITS as L, CONTACT_TOPICS } from "@/lib/leadOptions";
 import { Alert, Field } from "@/components/ui";
+import { clearDraft, useFormDraft } from "@/lib/formDraft";
 
 // The message form on /contact. Messages land in Admin -> Leads ->
 // Contact messages and are emailed to the team inbox. The heading, text
@@ -11,6 +12,7 @@ import { Alert, Field } from "@/components/ui";
 export function ContactForm({ title, intro, success, defaultTopic = "STUDENT" }: { title: string; intro: string; success: string; defaultTopic?: string }) {
   const recaptcha = useRecaptcha();
   const [form, setForm] = useState({ name: "", email: "", topic: defaultTopic, message: "" });
+  useFormDraft("contact", form, (v) => setForm((f) => ({ ...f, ...v })), (f) => !f.name && !f.email && !f.message);
   const [honeypot, setHoneypot] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -40,7 +42,10 @@ export function ContactForm({ title, intro, success, defaultTopic = "STUDENT" }:
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) setError(d.error || "Something went wrong. Please try again, or email us instead.");
-      else setDone(true);
+      else {
+        clearDraft("contact");
+        setDone(true);
+      }
     } catch {
       setError("Something went wrong. Please try again, or email us instead.");
     } finally {
