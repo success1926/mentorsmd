@@ -10,6 +10,11 @@
 .paint-frame { position: relative; overflow: hidden; border-radius: 10px; }
 .paint-picture { padding: clamp(22px, 6vw, 84px); display: grid; place-items: center; }
 .paint-picture img { display: block; width: 100%; max-width: 1000px; border-radius: 10px; box-shadow: 0 30px 80px -24px rgba(20, 8, 70, 0.55); }
+/* Photos that fade from one to the next (components/PaintSlides.tsx). */
+.paint-slides { position: relative; width: 100%; max-width: 1000px; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; box-shadow: 0 30px 80px -24px rgba(20, 8, 70, 0.55); }
+.paint-slides img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: 0; box-shadow: none; opacity: 0; transition: opacity 0s 1.4s; }
+.paint-slides img.is-on { z-index: 1; opacity: 1; transition: opacity 1.4s ease-in-out; }
+.paint-picture > .pause-btn { position: absolute; right: 16px; bottom: 16px; }
 /* A painted box with a heading, text and a button. */
 .paint-box { color: #fff; padding: clamp(28px, 5vw, 64px); margin-top: 96px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .paint-box h2 { font-size: clamp(30px, 3.4vw, 46px); }

@@ -103,6 +103,18 @@ export const SITE_PAGES = {
         heroSub: long("Text under the headline", "One-on-one help from med students, residents, gap-year students and more, every one vetted by our senior team, with personal statements, secondaries, MMI and interview prep, MCAT strategy and school lists.", { max: 400 }),
         heroImage: image("Picture under the headline", PHOTOS.hero, "Shown centered in the painted lavender panel. Remove it to hide the panel."),
         heroImageAlt: text("What the picture shows (read aloud by screen readers)", "Medical students in white coats celebrating at their white coat ceremony", { max: 160 }),
+        heroPhotos: list(
+          "More pictures (they fade in one after another)",
+          "Picture",
+          { photo: image("Picture", ""), alt: text("What the picture shows (read aloud by screen readers)", "", { max: 160 }) },
+          [
+            { photo: "/images/home/ceremony-1.jpg#fp=50,20", alt: "A student smiling while being helped into a white coat on stage" },
+            { photo: "/images/home/ceremony-2.jpg", alt: "Students in white coats reading an oath together in a concert hall" },
+            { photo: "/images/home/ceremony-3.jpg", alt: "A student being helped into a white coat in front of their class" },
+            { photo: "/images/home/ceremony-4.jpg", alt: "Students in white coats raising their right hands for an oath" },
+          ],
+          { maxItems: 8, help: "Shown after the picture above. Remove them all to show only that one." },
+        ),
         searchPlaceholder: text("Search box hint", "Search by Topic, School or Exam"),
         quickTopics: list(
           "Popular topics",
@@ -333,7 +345,7 @@ export const SITE_PAGES = {
         title: text("Heading", "How MentorsMD Works", { max: 80, required: true }),
         intro: long("Intro", "MentorsMD connects you with med students, residents, gap-year students and more who've been through admissions recently. Every mentor is vetted by our senior team, prices are set by the hour, and every hour you use is logged where you can see it.", { max: 600 }),
         image: image("Picture under the intro", PHOTOS.howItWorks, "Shown centered in the painted lavender panel. Remove it to hide the panel."),
-        imageAlt: text("What the picture shows (read aloud by screen readers)", "An applicant in an interview", { max: 160 }),
+        imageAlt: text("What the picture shows (read aloud by screen readers)", "Students in white coats talking together outside", { max: 160 }),
       }),
       ...section("Steps", {
         stepsEyebrow: text("Small label", "The Process", { max: 40 }),

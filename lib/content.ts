@@ -23,7 +23,7 @@ export const TESTIMONIALS: Testimonial[] = [
 // Without a photo, each card shows its painted color only.
 export const PHOTOS = {
   hero: "/images/home/whitecoat.jpg",
-  howItWorks: "/images/home/interview.jpg",
+  howItWorks: "/images/home/students.jpg",
   becomeMentor: "/images/home/coats2.jpg",
   pathApplication: "/images/home/write.jpg",
   pathInterviews: "/images/home/interview.jpg",
