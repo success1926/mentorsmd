@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { finishing } from "@/lib/finishInBackground";
 import { countWallReviews, getWallReviews } from "@/lib/mentorQueries";
 import { publicCache } from "@/lib/publicCache";
 import { getSiteContent } from "@/lib/siteContentStore";
@@ -48,7 +49,7 @@ export async function getReviewWall(testimonials: Testimonial[], take: number): 
   return [...testimonialItems(testimonials), ...reviews];
 }
 
-const cachedWallReviewCount = unstable_cache(() => countWallReviews(), ["wall-review-count-v1"], { revalidate: 300 });
+const cachedWallReviewCount = unstable_cache(finishing(() => countWallReviews()), ["wall-review-count-v1"], { revalidate: 300 });
 
 // True when the homepage shows its review wall, i.e. when the Reviews
 // links in the top bar and footer have something to show. Same rule as the
