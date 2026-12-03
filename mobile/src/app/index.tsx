@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Animated, Easing, Pressable, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Painted, useReducedMotion, usePaint, type PaintKind } from "../components/paint";
-import { Btn, Btns2, Half, H, Link, Loading, Logo, Note, Screen, SchoolLogo, SS, TT } from "../components/ui";
+import { Btn, Btns2, Half, H, Icon, Link, Loading, Logo, Note, Screen, SchoolLogo, SS, TT } from "../components/ui";
 import { areaFor, useAuth } from "../lib/auth";
 import { searchLive, type Mentor, useLoad } from "../lib/live";
 import { fonts, useColors } from "../lib/theme";
@@ -50,9 +50,10 @@ function WelcomeBody() {
   const { height } = useWindowDimensions();
   const schoolsY = useRef(0);
   const [seen, setSeen] = useState(false);
+  const [photosSeen, setPhotosSeen] = useState(true);
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} scrollEventThrottle={64} onScroll={(e) => { if (!seen && e.nativeEvent.contentOffset.y + height > schoolsY.current + 120) setSeen(true); }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} scrollEventThrottle={64} onScroll={(e) => { setPhotosSeen(e.nativeEvent.contentOffset.y < height * 0.8); if (!seen && e.nativeEvent.contentOffset.y + height > schoolsY.current + 120) setSeen(true); }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }} accessible accessibilityLabel="MentorsMD">
             <Logo size={32} />
@@ -68,9 +69,7 @@ function WelcomeBody() {
             <Half><Btn kind="dark" label="Get Started" onPress={() => router.push("/sign-up")} /></Half>
             <Half><Btn kind="line" label="Browse Mentors" onPress={() => router.push("/browse")} /></Half>
           </Btns2>
-          <Painted kind="lav" style={{ padding: 22, marginTop: 8 }}>
-            <Image source={require("../../assets/home/whitecoat.jpg")} accessibilityLabel="Medical students in white coats celebrating" contentFit="cover" style={{ width: "100%", aspectRatio: 1.5, borderRadius: 8 }} />
-          </Painted>
+          <WelcomePhotos seen={photosSeen} />
         </View>
 
         <View onLayout={(e) => {
@@ -117,6 +116,51 @@ function WelcomeBody() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+// The same photos as the website's home page, fading from one to the next.
+// Each new photo fades in on top of the last one, so nothing shows through.
+const PHOTOS: { src: number; alt: string; from?: "top" }[] = [
+  { src: require("../../assets/home/whitecoat.jpg"), alt: "Medical students in white coats celebrating" },
+  { src: require("../../assets/home/ceremony-1.jpg"), alt: "A student smiling while being helped into a white coat on stage", from: "top" },
+  { src: require("../../assets/home/ceremony-2.jpg"), alt: "Students in white coats reading an oath together in a concert hall" },
+  { src: require("../../assets/home/ceremony-3.jpg"), alt: "A student being helped into a white coat in front of their class" },
+  { src: require("../../assets/home/ceremony-4.jpg"), alt: "Students in white coats raising their right hands for an oath" },
+];
+function WelcomePhotos({ seen }: { seen: boolean }) {
+  const still = useReducedMotion();
+  const [at, setAt] = useState(0);
+  const [last, setLast] = useState(-1);
+  const [paused, setPaused] = useState(false);
+  const [fades] = useState(() => PHOTOS.map((_, i) => new Animated.Value(i ? 0 : 1)));
+  // Waits while paused, scrolled past, on another screen, or with "reduce motion" on.
+  useFocusEffect(useCallback(() => {
+    if (still || paused || !seen) return;
+    const t = setTimeout(() => {
+      const next = (at + 1) % PHOTOS.length;
+      setLast(at);
+      setAt(next);
+      Animated.timing(fades[next]!, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => fades[at]!.setValue(0));
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [at, fades, paused, seen, still]));
+  return (
+    <Painted kind="lav" style={{ padding: 22, marginTop: 8 }}>
+      <View accessible accessibilityRole="image" accessibilityLabel={PHOTOS[at]!.alt} style={{ width: "100%", aspectRatio: 1.5, borderRadius: 8, overflow: "hidden" }}>
+        {PHOTOS.map((p, i) => (
+          <Animated.View key={p.alt} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, opacity: fades[i], zIndex: i === at ? 2 : i === last ? 1 : 0 }}>
+            <Image source={p.src} contentFit="cover" contentPosition={p.from || "center"} style={{ width: "100%", height: "100%" }} />
+          </Animated.View>
+        ))}
+      </View>
+      {still ? null : (
+        <Pressable accessibilityRole="button" accessibilityLabel={paused ? "Play photos" : "Pause photos"} onPress={() => setPaused(!paused)}
+          style={({ pressed }) => ({ position: "absolute", right: 28, bottom: 28, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(27,24,52,0.7)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <Icon name={paused ? "play" : "pause"} size={18} color="#FFFFFF" />
+        </Pressable>
+      )}
+    </Painted>
   );
 }
 
