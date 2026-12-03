@@ -7,6 +7,22 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_RECAPTCHA_SITE_KEY: process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || process.env.RECAPTCHA_SITE_KEY || "",
   },
+  // Browser protections on every page. SAMEORIGIN (not DENY) because Admin ->
+  // Website shows the draft page inside its own preview panel.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "geolocation=(), payment=(self), usb=()" },
+        ],
+      },
+    ];
+  },
   // Old page addresses keep working (links in old emails, bookmarks,
   // shared profiles). Query strings like ?code=... carry over automatically.
   async redirects() {
