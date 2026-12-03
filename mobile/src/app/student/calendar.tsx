@@ -1,8 +1,8 @@
-import * as WebBrowser from "expo-web-browser";
 import { View } from "react-native";
 import { CallCard, MoveSheet, useRefresh, type CalCall } from "../../components/shared";
 import { Card, Chip, Collapsible, Eyebrow, Grow, Hdr, Link, LoadError, Loading, Note, Row, Screen, Sec, SS, TT } from "../../components/ui";
-import { SITE, useApi } from "../../lib/api";
+import { openSite } from "../../lib/site";
+import { useApi } from "../../lib/api";
 import { useOverlay } from "../../lib/overlay";
 import { callMinutes } from "../../lib/orders";
 import { fmtDay, fmtTime } from "../../lib/format";
@@ -42,7 +42,7 @@ export default function Calendar() {
             <Grow>
               <TT>Calendar Sync</TT>
               <SS>{d.feedConnected ? "Your MentorsMD calls show in your own calendar." : "Add your MentorsMD calls to Apple or Google Calendar."}</SS>
-              {!d.feedConnected ? <Link label="Set It Up on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/account`)} /> : null}
+              {!d.feedConnected ? <Link label="Set It Up on mentorsmd.com" onPress={() => openSite("/calendar")} /> : null}
             </Grow>
             {d.feedConnected ? <Chip label="On" tone="ok" /> : null}
           </Card>

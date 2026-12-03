@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/session";
 // Download one file from a delivery (by its position in the delivery).
 // Only the order's student and mentor, or an admin who can open orders
 // (same rule as /api/orders/[id]), get the file.
-export async function GET(_req: Request, { params }: { params: { id: string; index: string } }) {
+export async function GET(req: Request, { params }: { params: { id: string; index: string } }) {
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;
@@ -24,5 +24,5 @@ export async function GET(_req: Request, { params }: { params: { id: string; ind
   if (!party && !(me.role === "ADMIN" && (await adminCan(ORDER_VIEW_PERMISSIONS)))) {
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
-  return fileRedirect(file.url, file.name);
+  return fileRedirect(file.url, file.name, req);
 }

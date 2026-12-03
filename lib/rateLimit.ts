@@ -56,6 +56,9 @@ export const RATE_LIMITS = {
   // Phone app App Attest (Nov 2026, lib/appAttest.ts)
   attestChallengePerIp: { name: "attest-challenge-ip", max: 60, windowSec: 900 },
   attestRegisterPerIp: { name: "attest-register-ip", max: 10, windowSec: 3600 },
+  // Opening website pages from the app signed in (lib/appWeb.ts)
+  appWebPassPerHour: { name: "app-web-pass-h", max: 60, windowSec: 3600 },
+  appWebSessionPerIp: { name: "app-web-ip", max: 120, windowSec: 3600 },
 } satisfies Record<string, Limit>;
 
 function upstash() {

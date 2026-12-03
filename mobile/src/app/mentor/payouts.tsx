@@ -3,7 +3,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Btn, Card, Chip, Collapsible, Grow, Hdr, KV, Link, LoadError, Loading, Note, Screen, Small, SS, Stat, Stats, TT } from "../../components/ui";
 import { ErrText, PAYOUT_STATUS_LABEL, payoutDayLabel, periodLabel, useReloadOnFocus } from "../../components/mentorSheets";
-import { api, dollars, errorText, SITE, useApi } from "../../lib/api";
+import { api, dollars, errorText, useApi } from "../../lib/api";
+import { openSite } from "../../lib/site";
 import { useColors } from "../../lib/theme";
 import { PLATFORM_FEE_PERCENT } from "../../lib/fee";
 import { fmtDay } from "../../lib/format";
@@ -101,7 +102,7 @@ export default function Payouts() {
           ) : null}
         </>
       )}
-      <Link label="Open Payouts on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(SITE + "/dashboard/payouts")} />
+      <Link label="Open Payouts on mentorsmd.com" onPress={() => openSite("/dashboard/payouts")} />
       <Small>Bank details are managed on Stripe.</Small>
     </Screen>
   );

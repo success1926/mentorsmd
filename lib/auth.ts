@@ -253,7 +253,7 @@ export const authOptions: NextAuthOptions = {
         const step = await twoStepAtLogin(user.id).catch(() => ({ needs: token.role === "ADMIN" || token.role === "SELLER", trusted: false }));
         token.needs2fa = step.needs;
         token.mfa = !step.needs || step.trusted;
-      } else if (token.sub && (token.role === "ADMIN" || Date.now() - ((token.roleCheckedAt as number) || 0) > ROLE_RECHECK_MS)) {
+      } else if (token.sub && (token.role === "ADMIN" || token.appWeb || Date.now() - ((token.roleCheckedAt as number) || 0) > ROLE_RECHECK_MS)) {
         // Re-read the role every few minutes (on every request for
         // admins), so demoting, disabling or removing an account takes
         // effect right away instead of lasting until the token expires.
@@ -276,9 +276,16 @@ export const authOptions: NextAuthOptions = {
           fresh.adminDisabledAt ||
           (fresh.passwordChangedAt && fresh.passwordChangedAt.getTime() > issued) ||
           (fresh.sessionsRevokedAt && fresh.sessionsRevokedAt.getTime() > issued) ||
-          (token.role === "ADMIN" && fresh.role !== "ADMIN")
+          (token.role === "ADMIN" && fresh.role !== "ADMIN") ||
+          // A login made by the phone app (lib/appWeb.ts) is never an admin's.
+          (token.appWeb && fresh.role !== token.role)
         ) {
           token.revoked = true;
+        }
+        // It also ends as soon as that phone is signed out.
+        if (token.appWeb && !token.revoked) {
+          const phone = typeof token.appSid === "string" ? await prisma.appSession.findUnique({ where: { id: token.appSid }, select: { userId: true, revokedAt: true } }) : null;
+          if (!phone || phone.revokedAt || phone.userId !== token.sub) token.revoked = true;
         }
         token.role = fresh?.role ?? null;
       }
@@ -303,6 +310,8 @@ export const authOptions: NextAuthOptions = {
         // ID and fails. token.sub is set automatically by NextAuth to the
         // signed-in user's real database ID.
         (session.user as any).id = token.sub;
+        // Made by the phone app for its web view (lib/appWeb.ts).
+        if (token.appWeb) (session.user as any).appWeb = true;
       }
       return session;
     },
