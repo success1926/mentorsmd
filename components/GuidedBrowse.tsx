@@ -126,7 +126,7 @@ export function GuidedBrowse({ mentors, logos, q = "", quick, empty }: { mentors
   }
 
   const n = pickCount(picks);
-  const rateOf = (m: BrowseMentor) => m.fromRateCents ?? Number.MAX_SAFE_INTEGER;
+  const rateOf = (m: BrowseMentor) => hourlyRate(m) ?? Number.MAX_SAFE_INTEGER;
   const scored = mentors.map((m) => ({ m, r: matchMentor(m, picks) }));
   const order = (a: { m: BrowseMentor; r: MatchResult }, b: { m: BrowseMentor; r: MatchResult }) => {
     switch (sort) {
@@ -135,7 +135,7 @@ export function GuidedBrowse({ mentors, logos, q = "", quick, empty }: { mentors
       case "low":
         return rateOf(a.m) - rateOf(b.m);
       case "high":
-        return (b.m.fromRateCents ?? 0) - (a.m.fromRateCents ?? 0);
+        return (hourlyRate(b.m) ?? 0) - (hourlyRate(a.m) ?? 0);
       case "new":
         return b.m.createdAt - a.m.createdAt;
       default: {
@@ -294,7 +294,13 @@ export function GuidedBrowse({ mentors, logos, q = "", quick, empty }: { mentors
   );
 }
 
+// The price a card shows and sorts by: one hour, not the cheaper package rate.
+function hourlyRate(m: BrowseMentor): number | null {
+  return m.hourlyRateCents ?? m.fromRateCents;
+}
+
 function Card({ m, r, best, picks, logos }: { m: BrowseMentor; r: MatchResult; best: boolean; picks: Picks; logos: LogoMap }) {
+  const rate = hourlyRate(m);
   const rank = mentorRank(m.mentorStage) || mentorStageTag(m.mentorStage);
   const cred = credentialLine(m.credential, m.mentorStage);
   const topRated = m.avgRating !== null && m.avgRating >= 4.8 && m.reviewCount >= 5;
@@ -356,23 +362,14 @@ function Card({ m, r, best, picks, logos }: { m: BrowseMentor; r: MatchResult; b
 
       <div className="gb-side">
         <div className="gb-price">
-          {m.fromRateCents ? (
+          {rate ? (
             <span>
-              {m.fromRateCents !== m.hourlyRateCents && <small>From </small>}
-              <b>{money(m.fromRateCents)}</b>
+              <b>{money(rate)}</b>
               <small>/hr</small>
             </span>
           ) : <span />}
           <CompareToggle mentor={snapshot(m)} />
         </div>
-        {(m.totalPackages > 0 || (m.fromRateCents && m.hourlyRateCents && m.fromRateCents !== m.hourlyRateCents)) && (
-          <small className="gb-more">
-            {[
-              m.fromRateCents && m.hourlyRateCents && m.fromRateCents !== m.hourlyRateCents ? `${money(m.hourlyRateCents)} for a single hour` : "",
-              m.totalPackages > 0 ? `${m.totalPackages} ${m.totalPackages === 1 ? "package" : "packages"}` : "",
-            ].filter(Boolean).join(" · ")}
-          </small>
-        )}
         <div className="gb-acts">
           <Link href={`/mentors/${m.id}?intro=1`} className="btn btn-sm" aria-label={`Free Intro Call with ${m.name}`}>Free Intro Call</Link>
           <Link href={`/mentors/${m.id}`} className="btn btn-primary btn-sm" aria-label={`View Profile, ${m.name}`}>View Profile</Link>

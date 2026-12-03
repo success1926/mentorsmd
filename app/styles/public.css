@@ -399,7 +399,6 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .gb-price { border-top: 1px solid var(--line); padding-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .gb-price b { font: 300 30px/1 var(--font-display); }
 .gb-price small { color: var(--muted); font-size: 14px; }
-.gb-more { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; }
 .gb-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .gb-acts .btn { padding: 11px 8px; }
 .gb-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
