@@ -37,7 +37,7 @@ export type LayoutItem = { id: string; type?: AddonType; hidden?: boolean; space
 export type BuiltinSection = { id: string; label: string; fields: string[]; editOn?: { page: string; section: string; label: string }; keepVisible?: boolean; hiddenByDefault?: boolean };
 
 const HOME_FIELDS = {
-  hero: ["heroEyebrow", "heroTitle", "heroUnderline", "heroSub", "heroImage", "heroImageAlt", "searchPlaceholder", "quickTopics", "schoolsLabel", "schools"],
+  hero: ["heroEyebrow", "heroTitle", "heroUnderline", "heroSub", "heroImage", "heroImageAlt", "heroPhotos", "searchPlaceholder", "quickTopics", "schoolsLabel", "schools"],
   vetting: ["vetTitle", "vetText", "vetLink", "vetPhoto", "vetItems"],
   faq: ["faqTitle", "faq"],
 };

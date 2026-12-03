@@ -8,7 +8,7 @@ import { ReviewStats } from "@/components/ReviewStats";
 import { Icon, ICONS, SectionHead } from "@/components/ui";
 import { HowItWorks } from "@/components/HowItWorks";
 import { PathCard } from "@/components/PathCard";
-import { PaintPicture } from "@/components/PaintFrame";
+import { PaintSlides } from "@/components/PaintSlides";
 import { MentorSlides } from "@/components/MentorSlides";
 import { TeamStrip } from "@/components/TeamStrip";
 import { seniorPeople } from "@/components/SeniorPeople";
@@ -77,7 +77,7 @@ export default async function HomePage() {
               )}
             </div>
           </div>
-          <PaintPicture src={c.heroImage} alt={c.heroImageAlt} priority />
+          <PaintSlides photos={[{ src: c.heroImage, alt: c.heroImageAlt }, ...c.heroPhotos.map((p) => ({ src: p.photo, alt: p.alt }))].filter((p) => p.src)} />
           {c.schools.length > 0 && !logoStripShown && (
             <div className="school-strip">
               <span className="eyebrow">{c.schoolsLabel}</span>
