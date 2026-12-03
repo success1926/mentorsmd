@@ -42,24 +42,24 @@ function JoinTeam() {
 
   if (status === "authenticated" && !loading) {
     return (
-      <div className="page-narrow">
-        <div className="card-narrow stack">
-          <h1 className="page-title">You&apos;re Already Logged In</h1>
+      <AuthShell title="Welcome to the Team" body="Team invites come by email, and each link works once.">
+        <div className="stack">
+          <h1 className="auth-title">You&apos;re Already Logged In</h1>
           <p className="text-secondary">You&apos;re logged in as {session?.user?.email}. Log out to accept this team invite.</p>
           <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={() => logOut(window.location.pathname + window.location.search)}>Log Out and Continue</button>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   if (loadError) {
     return (
-      <div className="page-narrow">
-        <div className="card-narrow stack">
-          <h1 className="page-title">Invite Not Available</h1>
+      <AuthShell title="Welcome to the Team" body="Team invites come by email, and each link works once.">
+        <div className="stack">
+          <h1 className="auth-title">Invite Not Available</h1>
           <p className="text-secondary">{loadError}</p>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 

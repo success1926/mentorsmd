@@ -12,13 +12,13 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   }, [error]);
   return (
     <html lang="en">
-      <body style={{ fontFamily: "system-ui, sans-serif", margin: 0, padding: "80px 20px", textAlign: "center", color: "#1a1a2e" }}>
-        <h1 style={{ fontSize: 28, marginBottom: 12 }}>Something went wrong.</h1>
-        <p style={{ color: "#555", marginBottom: 24 }}>We&apos;ve been told about it. Please try again in a moment.</p>
-        <button onClick={() => reset()} style={{ background: "#5536D6", color: "#fff", border: "none", padding: "12px 22px", borderRadius: 999, fontWeight: 600, cursor: "pointer" }}>
-          Try again
-        </button>{" "}
-        <a href="/" style={{ marginLeft: 12, color: "#5536D6" }}>Go home</a>
+      <body style={{ margin: 0, minHeight: "100vh", display: "flex", alignItems: "flex-end", background: "#15112C url(/images/home/paint-plum.webp) center / cover no-repeat", color: "#fff", fontFamily: "'Hanken Grotesk', 'Segoe UI', system-ui, sans-serif" }}>
+        <div style={{ padding: "48px clamp(20px, 5vw, 72px)", maxWidth: 720 }}>
+          <h1 style={{ margin: "0 0 16px", fontFamily: "Newsreader, Georgia, serif", fontWeight: 300, fontSize: "clamp(40px, 7vw, 72px)", lineHeight: 1.05 }}>Something Went Wrong</h1>
+          <p style={{ margin: "0 0 28px", fontSize: 18, lineHeight: 1.5 }}>We&apos;ve been told about it. Please try again in a moment.</p>
+          <button onClick={() => reset()} style={{ background: "#fff", color: "#1B1834", border: 0, padding: "14px 24px", borderRadius: 8, fontSize: 16, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}>Try Again</button>
+          <a href="/" style={{ marginLeft: 20, color: "#fff", fontSize: 16 }}>Go Home</a>
+        </div>
       </body>
     </html>
   );

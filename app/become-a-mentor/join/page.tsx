@@ -73,9 +73,9 @@ function OnboardCoachForm() {
   // the invite, testing it). They need to log out to create the mentor account.
   if (status === "authenticated" && code && !loading) {
     return (
-      <div className="page-narrow">
-        <div className="card-narrow stack">
-          <h1 className="page-title">You&apos;re Already Logged In</h1>
+      <AuthShell title="Mentor the Next Class of Doctors" body="Mentoring on MentorsMD is by invitation from our senior team." paint="rose">
+        <div className="stack">
+          <h1 className="auth-title">You&apos;re Already Logged In</h1>
           <p className="text-secondary">
             You&apos;re logged in as <b>{session?.user?.name || session?.user?.email}</b>
             {session?.user?.email ? ` (${session.user.email})` : ""}. Log out to accept this mentor invite
@@ -85,21 +85,21 @@ function OnboardCoachForm() {
             <button className="btn btn-primary" onClick={() => logOut(window.location.pathname + window.location.search)}>Log Out and Continue</button>
           </div>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   if (!code || !emailFromLink) {
     return (
-      <div className="page-narrow">
-        <div className="card-narrow stack">
-          <h1 className="page-title">Missing Invite Link</h1>
+      <AuthShell title="Mentor the Next Class of Doctors" body="Mentoring on MentorsMD is by invitation from our senior team." paint="rose">
+        <div className="stack">
+          <h1 className="auth-title">Missing Invite Link</h1>
           <p className="text-secondary">This page only works from the invite email our team sends you. Open the link in that email to set up your profile.</p>
           <p className="text-secondary">
             Looking for help with your own application? <Link href="/signup" className="link">Create a Student Account</Link>
           </p>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 

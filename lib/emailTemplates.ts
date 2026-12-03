@@ -41,7 +41,7 @@ export type EmailDef = {
   subject: string;
   body: string;
   vars: EmailVar[];
-  heading?: string; // parent emails: the big line in the painted header
+  heading?: string; // the big line in the painted header
   required?: string[]; // variables that must stay in the body (security-sensitive emails)
   // Only sent for orders from before the hourly redesign (Oct 2026), which
   // no longer exist: kept so that old code still works, but not listed in
@@ -151,7 +151,7 @@ const LIST: EmailDef[] = [
       "{{deliveryNote}}",
       "{{fileCount}} attached on the order page: {{fileNames}}",
       "You have 96 hours to review it. Payment is held until you approve; if you don't take any action, it releases to your mentor automatically once that window passes.",
-      "[Review the work]({{orderLink}})",
+      "[Review the Work]({{orderLink}})",
     ].join("\n\n"),
     vars: [
       V.packageTitle,
@@ -171,7 +171,7 @@ const LIST: EmailDef[] = [
     body: [
       "Hi {{firstName}},",
       "Please confirm this is your email address so you can message mentors on MentorsMD.",
-      "[Confirm my email]({{verifyLink}})",
+      "[Confirm My Email]({{verifyLink}})",
       "> This link expires in 48 hours. If you didn't create a MentorsMD account, you can ignore this email.",
     ].join("\n\n"),
     vars: [V.firstName, link("verifyLink", "The one-time confirmation link", `${SITE}/api/email/verify?token=sample`)],
@@ -209,7 +209,7 @@ const LIST: EmailDef[] = [
       "Hi there,",
       "You asked us to let you know when mentors join MentorsMD. They're here: medical students, residents, gap-year students and more, every one vetted by our senior team.",
       "You can message any mentor for free before you book.",
-      "[[Browse mentors]]({{mentorsLink}})",
+      "[[Browse Mentors]]({{mentorsLink}})",
       ">> You're getting this because you joined the MentorsMD waitlist. [Remove me from the waitlist]({{removeLink}}).",
     ].join("\n\n"),
     vars: [
@@ -249,7 +249,7 @@ const LIST: EmailDef[] = [
       "Hi {{firstName}},",
       "You started booking **{{packageTitle}}** with **{{mentorName}}** but didn't finish paying, so nothing was charged.",
       "If you'd still like to work with {{mentorName}}, you can pick up where you left off:",
-      "[[Finish booking]]({{checkoutLink}})",
+      "[[Finish Booking]]({{checkoutLink}})",
       "> Questions about a package or the price? You can message {{mentorName}} first, for free.",
       STOP_LINE,
     ].join("\n\n"),
@@ -270,7 +270,7 @@ const LIST: EmailDef[] = [
       "Hi {{firstName}},",
       "Thanks for joining MentorsMD. Our mentors are medical students, residents, gap-year students and more who've been through admissions, and every one is vetted by our senior team.",
       "You can message any mentor for free, or book a **free 15-minute intro call** to see if they're the right fit before you buy anything.",
-      "[[Browse mentors]]({{mentorsLink}})",
+      "[[Browse Mentors]]({{mentorsLink}})",
       STOP_LINE,
     ].join("\n\n"),
     vars: [V.firstName, link("mentorsLink", "Link to the mentors page", `${SITE}/mentors`), stopLink()],
@@ -289,7 +289,7 @@ const LIST: EmailDef[] = [
     body: [
       "Hi {{firstName}},",
       "Thanks for meeting **{{mentorName}}** for your intro call. If it felt like a good fit, you can now book hours or a package with them.",
-      "[[See {{mentorName}}'s packages]]({{mentorLink}})",
+      "[[See {{mentorName}}'s Packages]]({{mentorLink}})",
       "> Not sure yet? Send {{mentorName}} a message with any questions, or meet another mentor.",
       STOP_LINE,
     ].join("\n\n"),
@@ -306,7 +306,7 @@ const LIST: EmailDef[] = [
     subject: "You're invited to mentor on MentorsMD",
     body: [
       "You've been invited to set up a mentor profile.",
-      "[Click here to accept the invite and set up your profile]({{inviteLink}})",
+      "[Set Up Your Profile]({{inviteLink}})",
       "This link expires in 7 days and can only be used once.",
     ].join("\n\n"),
     vars: [link("inviteLink", "The one-time invite link", `${SITE}/become-a-mentor/join?token=sample`)],
@@ -334,7 +334,7 @@ const LIST: EmailDef[] = [
     body: [
       "**{{studentName}}** just bought **{{packageTitle}}** with you.",
       "Their hours are ready: they can book calls on your calendar, and you can log written work on the package page. You earn 70% of each hour, paid monthly on the 24th.",
-      "[Open the package]({{orderLink}})",
+      "[Open the Package]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.studentName, V.packageTitle, V.orderLink],
   },
@@ -347,7 +347,7 @@ const LIST: EmailDef[] = [
     subject: "Payment released: {{packageTitle}}",
     body: [
       "Payment for **{{packageTitle}}** has been released to you - {{amount}} is on its way to your bank account.",
-      "[View the order]({{orderLink}})",
+      "[View the Order]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.packageTitle, text("amount", "The amount the mentor receives", "$70.00"), V.orderLink],
   },
@@ -358,7 +358,7 @@ const LIST: EmailDef[] = [
     description: "Sent to the mentor when the student asks for a revision.",
     group: "MENTORS",
     subject: "Revision requested: {{packageTitle}}",
-    body: ["A revision was requested for **{{packageTitle}}**:", '> "{{note}}"', "[View the order]({{orderLink}})"].join("\n\n"),
+    body: ["A revision was requested for **{{packageTitle}}**:", '> "{{note}}"', "[View the Order]({{orderLink}})"].join("\n\n"),
     vars: [V.packageTitle, text("note", "What the student asked for", "Could you look at the conclusion again?"), V.orderLink],
   },
   {
@@ -367,7 +367,7 @@ const LIST: EmailDef[] = [
     description: "Sent to the mentor when a student leaves a review.",
     group: "MENTORS",
     subject: "New {{rating}}-star review",
-    body: ["You received a new {{rating}}-star review for **{{packageTitle}}**.", "[View your profile]({{profileLink}})"].join("\n\n"),
+    body: ["You received a new {{rating}}-star review for **{{packageTitle}}**.", "[View Your Profile]({{profileLink}})"].join("\n\n"),
     vars: [text("rating", "Star rating, 1 to 5", "5"), V.packageTitle, link("profileLink", "Link to the mentor's profile", `${SITE}/mentors/sample`)],
   },
   {
@@ -399,7 +399,7 @@ const LIST: EmailDef[] = [
       "Hi {{firstName}},",
       "Your mentor profile is almost there, but it's hidden from Browse mentors until every section is filled in. Still to do:",
       "{{missingList}}",
-      "[[Finish my profile]]({{profileLink}})",
+      "[[Finish My Profile]]({{profileLink}})",
       STOP_LINE,
     ].join("\n\n"),
     vars: [
@@ -423,7 +423,7 @@ const LIST: EmailDef[] = [
     body: [
       "Hi {{firstName}},",
       "Your profile is finished and students can find you on MentorsMD. One step left: connect your bank account through Stripe. Until then, students can't buy hours or packages from you.",
-      "[[Set up payouts]]({{payoutsLink}})",
+      "[[Set Up Payouts]]({{payoutsLink}})",
       "> It takes about 5 minutes. You're paid monthly on the 24th for the hours you've logged.",
       STOP_LINE,
     ].join("\n\n"),
@@ -453,7 +453,7 @@ const LIST: EmailDef[] = [
     subject: "Reset your MentorsMD password",
     body: [
       "Someone (hopefully you) asked to reset the password for this MentorsMD account.",
-      "[Choose a new password]({{resetLink}})",
+      "[Choose a New Password]({{resetLink}})",
       "> This link expires in 1 hour and can only be used once. If you didn't ask for this, you can ignore this email and your password won't change.",
     ].join("\n\n"),
     vars: [link("resetLink", "The one-time password reset link", `${SITE}/reset-password?token=sample`)],
@@ -465,7 +465,7 @@ const LIST: EmailDef[] = [
     description: "Sent when someone posts in a dispute thread: to the student and mentor when the team writes, and to the team when either of them replies.",
     group: "BOTH",
     subject: "New reply on the {{packageTitle}} dispute",
-    body: ["**{{fromName}}** replied on the dispute for **{{packageTitle}}**:", '> "{{messagePreview}}"', "[View the dispute]({{orderLink}})"].join("\n\n"),
+    body: ["**{{fromName}}** replied on the dispute for **{{packageTitle}}**:", '> "{{messagePreview}}"', "[View the Dispute]({{orderLink}})"].join("\n\n"),
     vars: [
       text("fromName", "Who replied", "MentorsMD team"),
       V.packageTitle,
@@ -500,7 +500,7 @@ const LIST: EmailDef[] = [
       "Paid: {{amount}}",
       "Credit applied: {{creditApplied}}",
       "Book 30- or 60-minute calls on your mentor's calendar, or send work for written feedback. Every call and every block of written work is logged on your package page, so you can always see your hours.",
-      "[[Open your package]]({{orderLink}})",
+      "[[Open Your Package]]({{orderLink}})",
       "> There's no due date. When your mentor marks the work complete, you'll have 48 hours to approve it or ask for one last call or revision. If you finish early, unused hours aren't refunded: packages are priced on an estimate, and mentors aren't penalised for working efficiently.",
     ].join("\n\n"),
     vars: [
@@ -522,7 +522,7 @@ const LIST: EmailDef[] = [
     body: [
       "We've added **{{hours}}** to **{{packageTitle}}**. You now have {{hoursLeft}} left.",
       "Credit applied: {{creditApplied}}",
-      "[Open your package]({{orderLink}})",
+      "[Open Your Package]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.packageTitle, text("hours", "Hours added", "2 hours"), text("hoursLeft", "Hours left now", "3 hours"), text("creditApplied", "MentorsMD credit used (the line is left out if none)", "$40", { optional: true }), V.orderLink],
   },
@@ -535,7 +535,7 @@ const LIST: EmailDef[] = [
     body: [
       "You have **{{hoursLeft}}** left on **{{packageTitle}}** with {{mentorName}} (booked calls count as used).",
       "If you'd like more time, you can add hours at the same rate on your package page. Nothing to do otherwise.",
-      "[Add hours]({{orderLink}})",
+      "[Add Hours]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.packageTitle, V.mentorName, text("hoursLeft", "Hours left", "1 hour"), V.orderLink],
   },
@@ -549,7 +549,7 @@ const LIST: EmailDef[] = [
       "{{mentorName}} suggests adding **{{hours}}** to **{{packageTitle}}**. You have {{hoursLeft}} left right now (booked calls count as used).",
       "{{note}}",
       "Adding hours is up to you, at the same rate. Nothing is charged unless you add them.",
-      "[[Add hours]]({{addHoursLink}})",
+      "[[Add Hours]]({{addHoursLink}})",
     ].join("\n\n"),
     vars: [V.mentorName, V.packageTitle, text("hours", "Hours suggested", "3 hours"), text("hoursLeft", "Hours left now", "1 hour"), block("note", "The mentor's note (left out if none)", blocks.quote("The secondaries for your top three schools will take about three more hours.")), link("addHoursLink", "Link that opens Add hours with the suggested hours picked", `${SITE}/orders/sample-order?add_hours=3`)],
   },
@@ -562,7 +562,7 @@ const LIST: EmailDef[] = [
     body: [
       "**{{studentName}}** has **{{hoursLeft}}** left on **{{packageTitle}}** (booked calls count as used). We've emailed them a reminder that they can add hours at the same rate.",
       "If the work needs more time than that, use **Suggest more hours** on the package page: they get a message and a one-click button to add them.",
-      "[Open the package]({{orderLink}})",
+      "[Open the Package]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.studentName, V.packageTitle, text("hoursLeft", "Hours left", "1 hour"), V.orderLink],
   },
@@ -576,7 +576,7 @@ const LIST: EmailDef[] = [
       "{{mentorName}} logged **{{minutes}}** of written work on **{{packageTitle}}**.",
       "{{note}}",
       "You have {{hoursLeft}} left.",
-      "[See the hours log]({{orderLink}})",
+      "[See the Hours Log]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.mentorName, V.packageTitle, text("minutes", "How long", "1 hour"), block("note", "The mentor's note", blocks.quote("Edited the second draft of your personal statement.")), text("hoursLeft", "Hours left", "2 hours"), V.orderLink],
   },
@@ -603,7 +603,7 @@ const LIST: EmailDef[] = [
     body: [
       "{{mentorName}} marked **{{packageTitle}}** complete.",
       "You have **48 hours** (until {{deadline}}) to approve it, ask for one last call or one last revision, or open a dispute if something's wrong. If you don't respond, it's approved automatically.",
-      "[[Review and respond]]({{orderLink}})",
+      "[[Review and Respond]]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.mentorName, V.packageTitle, text("deadline", "When the 48 hours end (UTC)", "Oct 23, 4:00 PM UTC"), V.orderLink],
   },
@@ -617,7 +617,7 @@ const LIST: EmailDef[] = [
       "**{{studentName}}** asked for {{request}} on **{{packageTitle}}**.",
       "{{note}}",
       "When you've delivered it, mark the work complete again. They'll then have 48 hours to approve.",
-      "[Open the package]({{orderLink}})",
+      "[Open the Package]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.studentName, text("request", '"one last call" or "one last revision"', "one last revision"), V.packageTitle, block("note", "What the student asked for", blocks.quote("Could you look at the conclusion once more?")), V.orderLink],
   },
@@ -630,7 +630,7 @@ const LIST: EmailDef[] = [
     body: [
       "**{{packageTitle}}** ({{studentName}} with {{mentorName}}) was {{how}}.",
       "{{mentorLine}}",
-      "[Open the package]({{orderLink}})",
+      "[Open the Package]({{orderLink}})",
     ].join("\n\n"),
     vars: [
       V.packageTitle,
@@ -650,7 +650,7 @@ const LIST: EmailDef[] = [
     body: [
       "Your payment for **{{packageTitle}}** went through, but the time you picked was taken while you were paying.",
       "Your call is paid for and waiting: please pick another time on your package page.",
-      "[[Pick a new time]]({{orderLink}})",
+      "[[Pick a New Time]]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.mentorName, V.packageTitle, V.orderLink],
   },
@@ -666,7 +666,7 @@ const LIST: EmailDef[] = [
       "Your monthly payout of **{{amount}}** is on its way to your bank account through Stripe.",
       "It covers {{hours}} of mentoring: calls held and written work logged since your last payout, plus the unused hours of packages approved by now.",
       "Held back: {{heldNote}}",
-      "[[See your earnings]]({{dashboardLink}})",
+      "[[See Your Earnings]]({{dashboardLink}})",
       "> Stripe usually takes 2 to 7 business days to reach your bank, depending on your bank and country. You earn 70% of each hour; MentorsMD keeps 30%.",
     ].join("\n\n"),
     vars: [
@@ -689,7 +689,7 @@ const LIST: EmailDef[] = [
       "We've added **{{amount}}** of MentorsMD credit to your account{{forPackage}}.",
       "{{note}}",
       "Your credit balance is now **{{balance}}**. Credit never expires and you can use it with any mentor: it's applied automatically at checkout. [See your credit history]({{creditLink}}).",
-      "[[Find a mentor]]({{mentorsLink}})",
+      "[[Find a Mentor]]({{mentorsLink}})",
     ].join("\n\n"),
     vars: [
       V.firstName,
@@ -713,8 +713,8 @@ const LIST: EmailDef[] = [
       "**{{parentName}}** sent you **{{giftLine}}** on MentorsMD.",
       "{{note}}",
       "MentorsMD connects you with medical students, residents, gap-year students and more who help with every part of getting into medical school. Credit never expires and you can use it with any mentor.",
-      "[[Set up your account]]({{claimLink}})",
-      "[[Log in to MentorsMD]]({{loginLink}})",
+      "[[Set Up Your Account]]({{claimLink}})",
+      "[[Log In to MentorsMD]]({{loginLink}})",
       "> {{claimHelp}}",
     ].join("\n\n"),
     vars: [
@@ -754,7 +754,7 @@ const LIST: EmailDef[] = [
     body: [
       "{{cancelledBy}} cancelled the free intro call with {{otherName}} that was set for {{when}}.",
       "The student can book a new time from the mentor's profile.",
-      "[Open your messages]({{manageLink}})",
+      "[Open Your Messages]({{manageLink}})",
     ].join("\n\n"),
     vars: [text("cancelledBy", "Who cancelled", "Priya Shah"), V.otherName, V.when, link("manageLink", "Link to the conversation", `${SITE}/messages/sample-conversation`)],
   },
@@ -767,7 +767,7 @@ const LIST: EmailDef[] = [
     body: [
       "Just a reminder: your free 15-minute intro call with **{{otherName}}** is {{soonLower}}.",
       "{{when}}",
-      "[[Join the call]]({{joinLink}})",
+      "[[Join the Call]]({{joinLink}})",
       "> The Join button works from 10 minutes before the start. Use a quiet spot and allow camera and microphone access when your browser asks.",
       CALL_FOOTER,
     ].join("\n\n"),
@@ -811,7 +811,7 @@ const LIST: EmailDef[] = [
     body: [
       "{{cancelledBy}} cancelled the call for **{{packageTitle}}** that was set for {{when}}.",
       "A new time can be booked from the order page.",
-      "[View the order]({{orderLink}})",
+      "[View the Order]({{orderLink}})",
     ].join("\n\n"),
     vars: [text("cancelledBy", "Who cancelled", "Priya Shah"), V.packageTitle, V.when, V.orderLink],
   },
@@ -824,7 +824,7 @@ const LIST: EmailDef[] = [
     body: [
       "Just a reminder: you have a call today.",
       "**{{packageTitle}}** with {{otherName}}\n{{when}}",
-      "[[Join the call]]({{joinLink}})",
+      "[[Join the Call]]({{joinLink}})",
       "> The Join button works from 10 minutes before the start. Use a quiet spot and allow camera and microphone access when your browser asks.",
       CALL_FOOTER,
     ].join("\n\n"),
@@ -839,7 +839,7 @@ const LIST: EmailDef[] = [
     body: [
       "Your call starts in about an hour.",
       "**{{packageTitle}}** with {{otherName}}\n{{when}}",
-      "[[Join the call]]({{joinLink}})",
+      "[[Join the Call]]({{joinLink}})",
       "> The Join button works from 10 minutes before the start. Use a quiet spot and allow camera and microphone access when your browser asks.",
       CALL_FOOTER,
     ].join("\n\n"),
@@ -855,7 +855,7 @@ const LIST: EmailDef[] = [
       "Your call with **{{otherName}}** for **{{packageTitle}}** was set for {{when}}.",
       "{{otherName}} joined, but you hadn't joined 15 minutes after the start, so this call counts as used.",
       "If something went wrong (for example a technical problem), reply to your mentor on the order page or contact us.",
-      "[View the order]({{orderLink}})",
+      "[View the Order]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.otherName, V.packageTitle, V.when, V.orderLink],
   },
@@ -869,7 +869,7 @@ const LIST: EmailDef[] = [
       "Thanks for joining your call with **{{otherName}}** for **{{packageTitle}}** ({{when}}).",
       "{{otherName}} hadn't joined 15 minutes after the start, so the call counts as used.",
       "**Please send {{otherName}} a message** on MentorsMD so there's a record, then carry on with the order.",
-      "[Open the order]({{orderLink}})",
+      "[Open the Order]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.otherName, V.packageTitle, V.when, V.orderLink],
   },
@@ -883,7 +883,7 @@ const LIST: EmailDef[] = [
       "We're sorry: **{{otherName}}** didn't join your call for **{{packageTitle}}** ({{when}}).",
       "This call doesn't count toward your package, so **you can book another one for free** on the order page.",
       "**{{secondMissed}}.** You can open a dispute on the order page, and a full refund is the expected outcome.",
-      "[[Go to the order]]({{orderLink}})",
+      "[[Go to the Order]]({{orderLink}})",
     ].join("\n\n"),
     vars: [
       V.otherName, V.packageTitle, V.when,
@@ -902,7 +902,7 @@ const LIST: EmailDef[] = [
       "The call doesn't count toward the package, so {{otherName}} can book another one for free. Please message them to apologise and help them rebook.",
       "**{{secondMissed}}.** {{otherName}} can now open a dispute, and a full refund is the expected outcome.",
       "If this is wrong (for example you were there but had a technical problem), contact us.",
-      "[Open the order]({{orderLink}})",
+      "[Open the Order]({{orderLink}})",
     ].join("\n\n"),
     vars: [
       V.otherName, V.packageTitle, V.when,
@@ -919,7 +919,7 @@ const LIST: EmailDef[] = [
     body: [
       "Your call with **{{otherName}}** for **{{packageTitle}}** was set for {{when}}, but our records don't show the call taking place.",
       "It doesn't count either way for now. Someone from the MentorsMD team will be in touch to sort it out.",
-      "[View the order]({{orderLink}})",
+      "[View the Order]({{orderLink}})",
     ].join("\n\n"),
     vars: [V.otherName, V.packageTitle, V.when, V.orderLink],
   },
@@ -1052,7 +1052,6 @@ const LIST: EmailDef[] = [
     group: "TEAM",
     subject: "Mentor application: {{applicantName}}",
     body: [
-      "**New mentor application**",
       "**Name:** {{applicantName}}\n**Email:** {{applicantEmail}}\n**Phone:** {{phone}}\n**Medical school:** {{medicalSchool}}\n**Residency:** {{residency}}",
       "**About them:**",
       "{{about}}",
@@ -1079,7 +1078,6 @@ const LIST: EmailDef[] = [
     group: "TEAM",
     subject: "Contact form ({{topic}}): {{senderName}}",
     body: [
-      "**New message from the Contact page**",
       "**Name:** {{senderName}}\n**Email:** {{senderEmail}}\n**Topic:** {{topic}}",
       "{{message}}",
       "[Open it in Admin → Leads]({{adminLink}}). Reply to this email to answer {{senderName}} directly.",
@@ -1098,7 +1096,7 @@ const LIST: EmailDef[] = [
     description: "Sent to every admin when a student opens a dispute on an order.",
     group: "TEAM",
     subject: "Dispute opened: {{packageTitle}}",
-    body: ["A student opened a dispute on **{{packageTitle}}**:", '> "{{reason}}"', "[Review the order]({{orderLink}})"].join("\n\n"),
+    body: ["A student opened a dispute on **{{packageTitle}}**:", '> "{{reason}}"', "[Review the Order]({{orderLink}})"].join("\n\n"),
     vars: [V.packageTitle, text("reason", "The student's reason", "The feedback didn't cover my secondary essays."), V.orderLink],
   },
   {
@@ -1111,7 +1109,7 @@ const LIST: EmailDef[] = [
       "**{{reason}}**{{aboutWhom}}",
       '> "{{evidence}}"',
       "> {{details}}",
-      "[Review it in Admin → Flags]({{adminLink}})",
+      "[Open Flags in Admin]({{adminLink}})",
     ].join("\n\n"),
     vars: [
       text("reason", "Why it was flagged", "Asked for payment off the site"),
@@ -1154,7 +1152,7 @@ const LIST: EmailDef[] = [
     subject: "You're invited to the MentorsMD admin team",
     body: [
       "{{inviterName}} invited you to join the MentorsMD team as {{roleLabel}}.",
-      "[Accept the invite and set your password]({{inviteLink}})",
+      "[Accept the Invite]({{inviteLink}})",
       "> This link expires in 7 days and can only be used once. When you first log in you'll set up 2-step verification (an authenticator app or email codes).",
     ].join("\n\n"),
     vars: [
@@ -1220,7 +1218,7 @@ const LIST: EmailDef[] = [
       "> If you didn't delete your account, contact the MentorsMD team right away.",
       "[Contact MentorsMD]({{contactLink}})",
     ].join("\n\n"),
-    vars: [V.firstName, text("contactLink", "Contact page link", "https://mentorsmd.com/contact")],
+    vars: [V.firstName, link("contactLink", "Contact page link", "https://mentorsmd.com/contact")],
     required: [],
   },
   {
@@ -1245,7 +1243,7 @@ const LIST: EmailDef[] = [
       "{{studentName}} asked you to review **{{docTitle}}** in the Writing Room. They think it should take about **{{estimate}}**.",
       "{{note}}",
       "Highlight words to comment. When you're done, log your time and send it back; it comes out of their hours ({{hoursLeft}} left).",
-      "[[Open the document]]({{docLink}})",
+      "[[Open the Document]]({{docLink}})",
     ].join("\n\n"),
     vars: [V.studentName, text("docTitle", "The document's title", "Personal statement"), text("estimate", "The student's time estimate", "1 hour"), block("note", "The student's note", blocks.quote("Mostly want to know if the story fits the prompt.")), text("hoursLeft", "Hours left on their package with you", "3 hours"), link("docLink", "Link to the document", `${SITE}/dashboard/writing/sample`)],
   },
@@ -1257,7 +1255,7 @@ const LIST: EmailDef[] = [
     subject: "Reminder: {{studentName}} is waiting on {{docTitle}}",
     body: [
       "{{studentName}} is still waiting for your review of **{{docTitle}}**. They asked {{askedAgo}}.",
-      "[[Open the document]]({{docLink}})",
+      "[[Open the Document]]({{docLink}})",
     ].join("\n\n"),
     vars: [V.studentName, text("docTitle", "The document's title", "Personal statement"), text("askedAgo", 'When they asked, e.g. "3 days ago"', "3 days ago"), link("docLink", "Link to the document", `${SITE}/dashboard/writing/sample`)],
   },
@@ -1282,8 +1280,78 @@ function PARENT_CONSENT_VARS(): EmailVar[] {
   ];
 }
 
-export const EMAILS: Record<string, EmailDef> = Object.fromEntries(LIST.map((d) => [d.key, d]));
-export const EMAIL_LIST: EmailDef[] = LIST.filter((d) => !d.retired);
+// The big line in each email's painted header (parent emails set their own above).
+const HEADINGS: Record<string, string> = {
+  work_delivered: "Your Work Is Ready",
+  email_verification: "Confirm Your Email",
+  account_paused_student: "Your Account Is Paused",
+  account_paused_mentor: "Your Account Is Paused",
+  minor_consented: "Your Account Is Ready",
+  minor_declined: "Your Account Is Still Paused",
+  minor_withdrawn: "Your Account Is Paused",
+  minor_turned_18: "Happy Birthday, {{firstName}}",
+  waitlist_mentors_available: "Our Mentors Are Here",
+  contact_received: "We Got Your Message",
+  reminder_abandoned_checkout: "Pick Up Where You Left Off",
+  reminder_no_contact: "Find Your Mentor",
+  reminder_after_intro: "Ready to Keep Going?",
+  mentor_invite: "You’re Invited to Mentor",
+  application_received: "We Got Your Application",
+  new_order: "You Have a New Student Package",
+  payment_released: "Your Payment Is on Its Way",
+  revision_requested: "A Revision Was Requested",
+  review_received: "You Have a New Review",
+  reminder_mentor_profile: "Finish Your Profile",
+  reminder_mentor_payouts: "One Step Left: Payouts",
+  new_message: "New Message From {{fromName}}",
+  password_reset: "Choose a New Password",
+  dispute_reply: "New Reply on the Dispute",
+  call_booked: "Your Call Is Booked",
+  package_purchased: "You’re All Set",
+  hours_added: "Your Hours Are Added",
+  hours_low: "Running Low on Hours",
+  more_hours_suggested: "Your Mentor Suggests More Hours",
+  hours_low_mentor: "{{studentName}} Is Low on Hours",
+  written_time_logged: "New Time on Your Package",
+  writing_sent_back: "Your Feedback Is Ready",
+  work_marked_complete: "Ready for Your Approval",
+  last_request: "One Last Request",
+  package_approved: "Package Approved",
+  call_time_taken: "Please Pick Another Time",
+  payout_sent: "You’ve Been Paid {{amount}}",
+  credit_issued: "You Have {{amount}} of New Credit",
+  gift_received: "{{parentName}} Sent You a Gift",
+  intro_call_booked: "Your Intro Call Is Booked",
+  intro_call_cancelled: "Intro Call Cancelled",
+  intro_call_reminder: "Your Intro Call Is Coming Up",
+  call_rescheduled: "Your Call Has Moved",
+  call_cancelled: "Your Call Was Cancelled",
+  call_reminder_today: "You Have a Call Today",
+  call_reminder_hour: "Your Call Is in 1 Hour",
+  call_student_no_show_student: "You Missed Your Call",
+  call_student_no_show_mentor: "Your Student Missed the Call",
+  call_mentor_no_show_student: "Your Mentor Missed Your Call",
+  call_mentor_no_show_mentor: "You Missed Your Call",
+  call_nobody_joined: "About Your Call",
+  safety_warning: "A Note From Our Team",
+  mentor_application: "New Mentor Application",
+  contact_message: "New Contact Message",
+  dispute_opened: "A Dispute Was Opened",
+  high_severity_flag: "High-Severity Flag",
+  safety_digest: "Your Weekly Safety Digest",
+  admin_invite: "Join the MentorsMD Team",
+  admin_code: "Your Login Code",
+  login_code: "Your Login Code",
+  two_step_changed: "Your 2-Step Login Changed",
+  account_deleted: "Your Account Was Deleted",
+  team_access_changed: "Your Admin Access Changed",
+  writing_review_requested: "A Student Wants Your Review",
+  writing_review_reminder: "{{studentName}} Is Waiting on You",
+};
+
+const ALL: EmailDef[] = LIST.map((d) => ({ ...d, heading: d.heading || HEADINGS[d.key] || "MentorsMD" }));
+export const EMAILS: Record<string, EmailDef> = Object.fromEntries(ALL.map((d) => [d.key, d]));
+export const EMAIL_LIST: EmailDef[] = ALL.filter((d) => !d.retired);
 
 // ---- Reminder timing ("After 1 day, then 3 days") ----
 // Plain words an admin types in Admin -> Emails. Each number is one
@@ -1392,7 +1460,7 @@ export function renderBody(def: Pick<EmailDef, "vars">, body: string, values: Va
   return out.join("\n");
 }
 
-// ---- The parent emails' look (Dec 2026 redesign) ----
+// ---- The look of every email (Dec 2026 redesign) ----
 // A painted header with a big line, the admin's text below it, and a small
 // footer. Tables and inline styles only, because email apps ignore the rest.
 // The text itself is rendered as before, so wording edited in Admin -> Emails
@@ -1400,13 +1468,24 @@ export function renderBody(def: Pick<EmailDef, "vars">, body: string, values: Va
 const P_SANS = "font-family:'Hanken Grotesk','Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 const P_SERIF = "font-family:'Newsreader',Georgia,'Times New Roman',serif;";
 const P_BUTTON = `display:inline-block;background:#5536D6;color:#ffffff;padding:15px 28px;border-radius:8px;text-decoration:none;font-size:16px;font-weight:600;${P_SANS}`;
+// Header color: rose for families, blue for students, plum for everyone else.
+// The solid color shows wherever pictures are blocked.
+const PAINT = { rose: "#4A1F52", blue: "#16234F", plum: "#2A1A4D" };
+const paintFor = (def: RenderDef): keyof typeof PAINT =>
+  def.group === "PARENTS" || def.key === "gift_received" ? "rose" : def.group === "STUDENTS" ? "blue" : "plum";
 
-function parentHtml(def: RenderDef, body: string, values: Values) {
+function emailHtml(def: RenderDef, body: string, values: Values) {
   const vars = varMap(def);
-  // "**Label:** value" lines, two or more together, become a list with thin lines.
-  const inner = renderBody(def, body, values)
-    .split("\n")
+  let parts = renderBody(def, body, values).split("\n<").map((p, i) => (i ? "<" + p : p));
+  // A link alone on its line is the thing to do next, so it's shown as the
+  // button (unless the email already has one).
+  if (!parts.some((p) => p.includes(BUTTON_STYLE))) {
+    const at = parts.findIndex((p) => /^<p><a href="[^"]*">[^<]*<\/a><\/p>$/.test(p));
+    if (at >= 0) parts = parts.map((p, i) => (i === at ? p.replace('">', `" style="${BUTTON_STYLE}">`) : p));
+  }
+  const inner = parts
     .map((p) => {
+      // "**Label:** value" lines, two or more together, become a list with thin lines.
       const lines = p.replace(/^<p>|<\/p>$/g, "").split("<br/>");
       const facts = lines.map((l) => l.match(/^<strong>([^<]+):<\/strong>\s+([\s\S]+)$/));
       if (p.startsWith("<p>") && facts.length > 1 && facts.every(Boolean)) {
@@ -1416,14 +1495,24 @@ function parentHtml(def: RenderDef, body: string, values: Values) {
       return p
         .replaceAll(BUTTON_STYLE, P_BUTTON)
         .replace(/^<p>/, '<p style="margin:0 0 18px;">')
-        .replace('<p style="color:#555;">', '<p style="margin:26px 0 0;padding-top:18px;border-top:1px solid #D9D3E6;color:#5F5A78;font-size:14px;line-height:1.5;">')
+        // A day and time, or a login code: big, between two thin lines.
+        .replace(`<p${PARA_STYLES["##"]}>`, `<p style="margin:24px 0;padding:18px 0;border-top:2px solid #1B1834;border-bottom:1px solid #D9D3E6;font-size:22px;line-height:1.35;${P_SERIF}">`)
+        .replace(`<p${PARA_STYLES["#"]}>`, '<p style="margin:24px 0;padding:22px 0;border-top:2px solid #1B1834;border-bottom:1px solid #D9D3E6;font-size:38px;line-height:1.1;letter-spacing:8px;">')
+        // A quote or note someone typed.
+        .replace('<p style="color:#555;white-space:pre-wrap;">', '<p style="margin:0 0 18px;padding:2px 0 2px 18px;border-left:3px solid #CFC4FF;color:#5F5A78;white-space:pre-wrap;">')
+        .replace(/^<p style="color:#555;">(?=(?:"|&quot;))/, '<p style="margin:0 0 18px;padding:2px 0 2px 18px;border-left:3px solid #CFC4FF;color:#5F5A78;">')
+        .replace('<p style="color:#555;">', '<p style="margin:26px 0 18px;padding-top:18px;border-top:1px solid #D9D3E6;color:#5F5A78;font-size:14px;line-height:1.5;">')
+        .replace(`<p${PARA_STYLES[">>"]}>`, '<p style="margin:26px 0 18px;padding-top:18px;border-top:1px solid #D9D3E6;color:#5F5A78;font-size:13px;line-height:1.5;">')
+        .replace(/^<ul>/, '<ul style="margin:0 0 18px;padding-left:22px;">')
+        .replace(/<a href="([^"]*)">/g, '<a href="$1" style="color:#5536D6;">')
         .replace(/^<p style="margin:0 0 18px;">(?=<a [^>]*background:#5536D6)/, '<p style="margin:28px 0;">');
     })
     .join("\n");
   const heading = def.heading ? renderLine(def.heading, vars, values) : "";
+  const paint = paintFor(def);
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F4F1FA" style="background:#F4F1FA;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">
-<tr><td bgcolor="#4A1F52" background="${SITE_WWW}/images/email/paint-rose.jpg" style="background:#4A1F52 url('${SITE_WWW}/images/email/paint-rose.jpg') center / cover no-repeat;padding:30px 32px 34px;">
+<tr><td bgcolor="${PAINT[paint]}" background="${SITE_WWW}/images/email/paint-${paint}.jpg" style="background:${PAINT[paint]} url('${SITE_WWW}/images/email/paint-${paint}.jpg') center / cover no-repeat;padding:30px 32px 34px;">
 <p style="margin:0 0 54px;color:#ffffff;font-size:19px;font-weight:700;${P_SANS}">MentorsMD</p>
 <h1 style="margin:0;color:#ffffff;font-size:38px;line-height:1.1;font-weight:400;${P_SERIF}">${heading}</h1>
 </td></tr>
@@ -1433,12 +1522,12 @@ function parentHtml(def: RenderDef, body: string, values: Values) {
 </td></tr></table>`;
 }
 
-type RenderDef = Pick<EmailDef, "vars"> & Partial<Pick<EmailDef, "group" | "heading">>;
+type RenderDef = Pick<EmailDef, "vars"> & Partial<Pick<EmailDef, "key" | "group" | "heading">>;
 
 export function renderEmail(def: RenderDef, tpl: { subject: string; body: string }, values: Values) {
   return {
     subject: renderSubject(def, tpl.subject, values),
-    html: def.group === "PARENTS" ? parentHtml(def, tpl.body, values) : renderBody(def, tpl.body, values),
+    html: emailHtml(def, tpl.body, values),
   };
 }
 
