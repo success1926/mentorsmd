@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSrc } from "@/lib/photo";
 import { useEffect, useRef } from "react";
 import { LogoMark } from "@/components/TopNav";
 
@@ -76,7 +77,7 @@ export function FirstVisitIntro({ mentors }: { mentors: Person[] }) {
         <div key={p.id} className="mm-iv-bub" style={{ background: TINTS[i % TINTS.length] }}>
           {!p.name ? null : p.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.photoUrl} alt="" width={64} height={64} decoding="async" />
+            <img src={photoSrc(p.photoUrl, 128)} alt="" width={64} height={64} decoding="async" />
           ) : (
             initials(p.name)
           )}

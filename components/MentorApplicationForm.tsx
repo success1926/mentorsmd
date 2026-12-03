@@ -17,6 +17,7 @@ import {
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { MedicalSchoolPicker } from "@/components/MedicalSchoolPicker";
 import { Alert, Field } from "@/components/ui";
+import { clearDraft, useFormDraft } from "@/lib/formDraft";
 import { firstName } from "@/lib/format";
 
 // The public "Apply to mentor" form. The resume goes straight to private
@@ -25,6 +26,8 @@ import { firstName } from "@/lib/format";
 export function MentorApplicationForm() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", medicalSchool: "", undergradSchool: "", residency: "", blurb: "" });
   const [stage, setStage] = useState<ApplicationStage>("MEDICAL");
+  // The resume has to be picked again: browsers don't keep files.
+  useFormDraft("apply", { form, stage }, (v) => { setForm((f) => ({ ...f, ...v.form })); setStage(v.stage); }, (v) => Object.values(v.form).every((x) => !x));
   // Undergrads (BS/MD), gap years and others give their own school.
   const undergrad = stage !== "MEDICAL";
   const [honeypot, setHoneypot] = useState("");
@@ -90,6 +93,7 @@ export function MentorApplicationForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      clearDraft("apply");
       setStatus("done");
     } catch (err: any) {
       setStatus("idle");

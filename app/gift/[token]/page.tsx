@@ -8,6 +8,7 @@ import { GIFT_STATUS_LABEL } from "@/lib/giftOptions";
 import { hoursSummary, shortHours } from "@/lib/hours";
 import { fmtDateTime, fmtDay, firstName, money } from "@/lib/format";
 import { Alert } from "@/components/ui";
+import { ClearGiftDraft } from "./ClearGiftDraft";
 import { tzOrDefault } from "@/lib/tz";
 
 export const dynamic = "force-dynamic";
@@ -66,6 +67,7 @@ export default async function GiftParentPage({ params, searchParams }: { params:
 
   return (
     <div className="pr">
+      {gift.status === "PAID" && <ClearGiftDraft />}
       <AreaHero
         tone="lav"
         title={<><span className="eyebrow">Your Gift</span>Your Gift to {gift.studentName}</>}

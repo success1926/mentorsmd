@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { money } from "@/lib/format";
 import { Alert, Field } from "@/components/ui";
+import { useFormDraft } from "@/lib/formDraft";
 import { GIFT_MAX_CENTS, GIFT_MIN_CENTS, GIFT_NOTE_MAX, GIFT_PRESETS_CENTS, parseGiftDollars } from "@/lib/giftOptions";
 
 import { GIFT_PREVIEW } from "./GiftCard";
@@ -18,6 +19,7 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
   const [preset, setPreset] = useState<number | "custom">(GIFT_PRESETS_CENTS[0]);
   const [custom, setCustom] = useState("");
   const [under18, setUnder18] = useState<boolean | null>(null);
+  useFormDraft("gift", { f, preset, custom, under18 }, (v) => { setF((x) => ({ ...x, ...v.f })); setPreset(v.preset); setCustom(v.custom); setUnder18(v.under18); }, (v) => Object.values(v.f).every((x) => !x));
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

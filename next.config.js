@@ -7,6 +7,16 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_RECAPTCHA_SITE_KEY: process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || process.env.RECAPTCHA_SITE_KEY || "",
   },
+  // Resized photos (lib/photo.ts): only our own uploaded public photos.
+  images: {
+    formats: ["image/webp"],
+    minimumCacheTTL: 2592000, // every upload has a new address, so a month is safe
+    imageSizes: [64, 128, 256, 384],
+    deviceSizes: [640, 828, 1200],
+    remotePatterns: process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_URL.startsWith("https://")
+      ? [{ protocol: "https", hostname: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname, pathname: "/storage/v1/object/public/**" }]
+      : [],
+  },
   // Browser protections on every page. SAMEORIGIN (not DENY) because Admin ->
   // Website shows the draft page inside its own preview panel.
   async headers() {

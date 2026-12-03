@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormDraft } from "@/lib/formDraft";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AboutYouNudge } from "@/components/AboutYouNudge";
 import { StudentCard } from "@/components/StudentCard";
@@ -149,6 +150,7 @@ function Thread({ conversationId }: { conversationId: string }) {
   const [gigs, setGigs] = useState<any[]>([]);
   const [bookable, setBookable] = useState(false);
   const [draft, setDraft] = useState("");
+  useFormDraft(`message-${conversationId}`, draft, (v: string) => setDraft(v), (d: string) => !d.trim());
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
   const [showSide, setShowSide] = useState(false);

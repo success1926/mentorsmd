@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSrc } from "@/lib/photo";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Stars, tintFor, initialsOf } from "@/components/ui";
@@ -147,7 +148,7 @@ export function CompareToggle({ mentor, label = "Compare" }: { mentor: CompareMe
 function Face({ m, size }: { m: CompareMentor; size: number }) {
   return m.photoUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={m.photoUrl} alt="" width={size} height={size} loading="lazy" decoding="async" style={{ width: size, height: size, borderRadius: size > 40 ? 12 : "50%", objectFit: "cover", flexShrink: 0 }} />
+    <img src={photoSrc(m.photoUrl, size * 2)} alt="" width={size} height={size} loading="lazy" decoding="async" style={{ width: size, height: size, borderRadius: size > 40 ? 12 : "50%", objectFit: "cover", flexShrink: 0 }} />
   ) : (
     <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.38, borderRadius: size > 40 ? 12 : "50%", background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
   );

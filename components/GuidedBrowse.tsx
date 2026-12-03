@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSet } from "@/lib/photo";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -315,7 +316,7 @@ function Card({ m, r, best, picks, logos }: { m: BrowseMentor; r: MatchResult; b
       <Link href={`/mentors/${m.id}`} className="gb-photo" aria-label={`${m.name}'s profile`}>
         {m.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={m.photoUrl} alt="" loading="lazy" decoding="async" width={440} height={408} sizes="(max-width: 700px) 100vw, 440px" />
+          <img {...photoSet(m.photoUrl, "(max-width: 700px) 100vw, 440px", [384, 640])} alt="" loading="lazy" decoding="async" width={440} height={408} />
         ) : (
           <span className="avatar" style={{ background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
         )}
@@ -451,7 +452,7 @@ function Spotlight({ mentors, logos }: { mentors: BrowseMentor[]; logos: LogoMap
       <div className="spot-photo">
         {m.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={m.id} src={m.photoUrl} alt={m.name} width={720} height={560} decoding="async" />
+          <img key={m.id} {...photoSet(m.photoUrl, "(max-width: 900px) 100vw, 720px", [384, 640])} alt={m.name} width={720} height={560} decoding="async" />
         ) : (
           <span className="avatar" style={{ background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
         )}

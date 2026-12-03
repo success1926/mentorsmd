@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSrc } from "@/lib/photo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { momentOn } from "@/lib/moments";
 import { burstFrom, SMALL } from "@/lib/confetti";
@@ -222,7 +223,7 @@ export function Booker({
       <div className="row" style={{ gap: 10 }}>
         {mentor.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={mentor.photoUrl} alt="" className="avatar" style={{ objectFit: "cover", width: 40, height: 40 }} />
+          <img src={photoSrc(mentor.photoUrl, 80)} alt="" className="avatar" style={{ objectFit: "cover", width: 40, height: 40 }} />
         ) : (
           <span className="avatar" style={{ width: 40, height: 40, fontSize: 15, background: tintFor(mentor.id || mentor.name) }} aria-hidden="true">{initialsOf(mentor.name)}</span>
         )}

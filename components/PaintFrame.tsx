@@ -1,3 +1,4 @@
+import { photoSet } from "@/lib/photo";
 import { focusPosition, stripFocus } from "@/lib/imageFocus";
 
 // The "painted" brush-stroke panels (Dec 2026 redesign). The paint itself is
@@ -19,7 +20,7 @@ export function PaintPicture({ src, alt = "", paint = "lav", priority = false }:
   return (
     <div className={`paint-frame paint-${paint} paint-picture`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={stripFocus(src)} alt={alt} style={{ objectPosition: focusPosition(src) }} {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} decoding="async" />
+      <img {...photoSet(stripFocus(src), "(max-width: 900px) 92vw, 1000px")} alt={alt} style={{ objectPosition: focusPosition(src) }} {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} decoding="async" />
     </div>
   );
 }

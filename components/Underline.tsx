@@ -10,16 +10,18 @@ export function Underline({ text, phrase }: { text: string; phrase?: string }) {
   const p = phrase?.trim();
   const at = p ? norm(text).indexOf(norm(p)) : -1;
   if (!p || at < 0) return <Lines text={text} />;
+  // Punctuation right after the words stays with them, not on a line of its own.
+  const end = at + p.length + (/^[.,!?…:;)’'"]+/.exec(text.slice(at + p.length))?.[0].length || 0);
   return (
     <>
       <Lines text={text.slice(0, at)} />
       <span className="underlined">
-        {text.slice(at, at + p.length)}
+        {text.slice(at, end)}
         <svg viewBox="0 0 300 22" preserveAspectRatio="none" aria-hidden="true">
           <path d="M4 14 C 70 6, 160 18, 296 8" stroke="var(--primary)" strokeWidth={4.5} strokeLinecap="round" fill="none" vectorEffect="non-scaling-stroke" />
         </svg>
       </span>
-      <Lines text={text.slice(at + p.length)} />
+      <Lines text={text.slice(end)} />
     </>
   );
 }

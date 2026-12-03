@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { clearAllDrafts } from "@/lib/formDraft";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { markLoggedOutOnPurpose } from "@/components/SessionWatcher";
@@ -112,6 +113,7 @@ function LogoutIcon() {
 // next-auth tells the other open tabs to log out too.
 export function logOut(callbackUrl: string = "/") {
   markLoggedOutOnPurpose();
+  clearAllDrafts();
   signOut({ callbackUrl });
 }
 
