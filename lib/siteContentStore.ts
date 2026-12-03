@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cookies, draftMode } from "next/headers";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { finishing } from "@/lib/finishInBackground";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { isSitePageKey, resolveValues, type PageValues, type SitePageKey } from "@/lib/siteContent";
@@ -21,10 +22,10 @@ const SITE_CONTENT_TAG = "site-content";
 export const PREVIEW_PAGE_COOKIE = "mmd_site_preview_page";
 
 const liveRows = unstable_cache(
-  async () => {
+  finishing(async () => {
     const rows = await prisma.siteContent.findMany({ select: { key: true, live: true } });
     return Object.fromEntries(rows.map((r) => [r.key, r.live])) as Record<string, unknown>;
-  },
+  }),
   ["site-content-live-v1"],
   { tags: [SITE_CONTENT_TAG], revalidate: 600 },
 );
