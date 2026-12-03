@@ -22,6 +22,7 @@ const STRIPS: Record<string, "lav" | "plum" | "rose" | "blue"> = {
   "/dashboard/availability": "blue",
   "/dashboard/payouts": "plum",
   "/dashboard/handbook": "blue",
+  "/dashboard/offer-guide": "blue",
   "/admin/insights": "blue",
   "/admin/analytics": "plum",
   "/admin/writing": "rose",

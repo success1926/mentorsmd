@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/Modal";
-import { LoadingBlock } from "@/components/ui";
+import { PageHeader, LoadingBlock } from "@/components/ui";
 import { PLATFORM_FEE_PERCENT, feeOf, mentorShare } from "@/lib/fee";
 import { FORMATS, PACKAGE_MAX_MINUTES, PACKAGE_MIN_MINUTES, labelFor, money } from "@/lib/options";
 import { hoursLabel, priceFor, priceMath } from "@/lib/pricing";
@@ -42,7 +42,7 @@ function Points({ items }: { items: string[] }) {
   );
 }
 
-export function OfferGuideBody({ values, rateCents, tab, onTab }: { values: GuideValues; rateCents?: number | null; tab: GuideTab; onTab: (t: GuideTab) => void }) {
+export function OfferGuideBody({ values, rateCents, tab, onTab, page }: { values: GuideValues; rateCents?: number | null; tab: GuideTab; onTab: (t: GuideTab) => void; page?: boolean }) {
   const rate = rateCents || EXAMPLE_RATE_CENTS;
   const rateNote = rateCents
     ? `Example prices below use your rate of ${money(rateCents)} an hour.`
@@ -52,10 +52,12 @@ export function OfferGuideBody({ values, rateCents, tab, onTab }: { values: Guid
 
   return (
     <div className="stack offer-guide">
-      <div className="stack-sm">
-        <h2 className="block-title" style={{ paddingRight: 36 }}>{values.title}</h2>
-        <span className="text-secondary">{values.intro}</span>
-      </div>
+      {page ? <PageHeader title={values.title} lede={values.intro} /> : (
+        <div className="stack-sm">
+          <h2 className="block-title" style={{ paddingRight: 36 }}>{values.title}</h2>
+          <span className="text-secondary">{values.intro}</span>
+        </div>
+      )}
 
       <div className="tabs" role="tablist" aria-label="Guide sections">
         {TABS.map((t) => (
@@ -145,7 +147,7 @@ export function OfferGuideBody({ values, rateCents, tab, onTab }: { values: Guid
 // A tab switcher around the body, for the admin preview page.
 export function OfferGuideStatic({ values, rateCents }: { values: GuideValues; rateCents?: number | null }) {
   const [tab, setTab] = useState<GuideTab>("packages");
-  return <OfferGuideBody values={values} rateCents={rateCents} tab={tab} onTab={setTab} />;
+  return <OfferGuideBody values={values} rateCents={rateCents} tab={tab} onTab={setTab} page />;
 }
 
 // The button (or link) that opens the pop-up. `tab` picks where it opens.

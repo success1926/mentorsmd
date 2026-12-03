@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { Alert } from "@/components/ui";
 
 export const metadata = { title: { absolute: "You're leaving MentorsMD" }, robots: { index: false } };
@@ -18,8 +19,8 @@ function safeTarget(raw: string | undefined): URL | null {
 export default function LeavingPage({ searchParams }: { searchParams: { url?: string } }) {
   const target = safeTarget(searchParams?.url);
   return (
-    <div className="page-narrow">
-      <div className="card-narrow stack">
+    <AuthShell title="One Quick Check" body="Links in messages can go anywhere, so we show you where before you leave." paint="blue">
+      <div className="stack">
         <h1 className="auth-title">You&apos;re Leaving MentorsMD</h1>
         {target ? (
           <>
@@ -42,6 +43,6 @@ export default function LeavingPage({ searchParams }: { searchParams: { url?: st
           </>
         )}
       </div>
-    </div>
+    </AuthShell>
   );
 }

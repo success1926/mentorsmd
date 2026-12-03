@@ -16,7 +16,7 @@
 // rates, earnings claims or statistics here.
 
 export const GUIDE_DEFAULTS = {
-  title: "How to set up your offers",
+  title: "How to Set Up Your Offers",
   intro: "Examples and notes for structuring your offers on MentorsMD. Use what fits how you work and change the rest.",
 
   packagesIntro:
