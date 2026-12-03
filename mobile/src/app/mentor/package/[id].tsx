@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { AttachPicker, FileChip, openMessageFile, openWorkFile, type Attached } from "../../../components/attach";
 import { useSafetySheet } from "../../../components/safety";
-import { Bar, Btn, Card, Chip, Collapsible, Eyebrow, Field, H, Hdr, KV, Link, LoadError, Loading, Note, Row, RowV, Screen, Sec, SecH, Seg, Small, SS, StatusBadge, TT } from "../../../components/ui";
+import { Bar, Btn, Card, Chip, Collapsible, Eyebrow, Field, H, Hdr, Icon, KV, Link, LoadError, Loading, Note, Row, RowV, Screen, Sec, SecH, Seg, Small, SS, StatusBadge, TT } from "../../../components/ui";
 import { CallSheet, DayChips, ErrText, WarningsCard, useConfirm, useReloadOnFocus, warningsOf, type Warning } from "../../../components/mentorSheets";
 import { api, dollars, errorText, useApi } from "../../../lib/api";
 import { useOverlay } from "../../../lib/overlay";
@@ -128,7 +129,7 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
             {(o.hourEntries as any[]).map((e) => (
               <View key={e.id} style={{ opacity: e.voidedAt ? 0.55 : 1 }}>
                 <KV kInk line k={`${e.type === "CALL" ? "Call" : "Written"}${e.note ? `: ${e.note}` : ""}`} v={`${shortHours(e.minutes)} · ${fmtDay(e.workDate)}`} />
-                {e.fileName ? <Small>File: {e.fileName}</Small> : null}
+                {e.fileUrl && !e.voidedAt ? <FileChip name={e.fileName || "File"} onOpen={() => openWorkFile(e.id)} /> : null}
                 {e.voidedAt ? <Small>Taken back (doesn’t count)</Small> : null}
               </View>
             ))}
@@ -140,6 +141,17 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
           <Note>Nothing logged yet. Held calls are added automatically; log written work here.</Note>
         </Sec>
       )}
+
+      {(o.files || []).length ? (
+        <Sec>
+          <Eyebrow>Shared Files</Eyebrow>
+          <View>
+            {(o.files as any[]).map((f, i) => (
+              <Row key={f.id} left={<Icon name="paperclip" size={16} />} tt={f.attachmentName || "File"} ss={`${f.senderId === o.buyerId ? who : "You"} · ${fmtDay(f.createdAt)}`} onPress={() => openMessageFile(f.id)} last={i === o.files.length - 1} />
+            ))}
+          </View>
+        </Sec>
+      ) : null}
 
       <Card>
         <TT>Your Totals</TT>
@@ -168,7 +180,6 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
           <KV k="Started" v={fmtDay(o.paidAt || o.createdAt)} />
         </View>
         {o.packageDescription ? <Note>{o.packageDescription}</Note> : null}
-        {(o.files || []).length ? <Small>{o.files.length} shared file{o.files.length === 1 ? "" : "s"}. Open them on mentorsmd.com.</Small> : null}
       </Card>
 
       <Safety o={o} reload={reload} />
@@ -183,6 +194,7 @@ function LogWorkSheet({ o, onLogged }: { o: any; onLogged: () => void }) {
   const [minutes, setMinutes] = useState<30 | 60>(left >= 60 ? 60 : 30);
   const [day, setDay] = useState(dayString(new Date()));
   const [note, setNote] = useState("");
+  const [file, setFile] = useState<Attached | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
@@ -190,7 +202,7 @@ function LogWorkSheet({ o, onLogged }: { o: any; onLogged: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await api(`/api/orders/${encodeURIComponent(o.id)}/hours`, { body: { minutes, workDate: day, note: note.trim() } });
+      await api(`/api/orders/${encodeURIComponent(o.id)}/hours`, { body: { minutes, workDate: day, note: note.trim(), ...(file ? { fileUrl: file.path, fileName: file.name } : {}) } });
       closeSheet();
       toast(`Logged ${minutes} minutes. ${firstName(o.buyer?.name) || "The student"} gets an email.`);
       onLogged();
@@ -206,7 +218,8 @@ function LogWorkSheet({ o, onLogged }: { o: any; onLogged: () => void }) {
       <Small>The day you did the work</Small>
       <DayChips value={day} onChange={setDay} from={-13} to={0} />
       <Field label="What You Worked On" value={note} onChange={setNote} multiline placeholder="E.g. Edited the second draft of the personal statement." />
-      <Small>{shortHours(left)} left to log (booked calls count as used). The student sees every entry on their package page. To attach a file, log the work on mentorsmd.com.</Small>
+      {file ? <FileChip name={file.name} onRemove={busy ? undefined : () => setFile(null)} /> : <AttachPicker target={{ orderId: o.id }} onDone={setFile} />}
+      <Small>{shortHours(left)} left to log (booked calls count as used). The student sees every entry on their package page.</Small>
       <ErrText>{error}</ErrText>
       <Btn kind="dark" label={busy ? "Saving…" : `Log ${minutes} Minutes`} disabled={busy || minutes > left} onPress={save} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />

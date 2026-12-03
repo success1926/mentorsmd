@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { Btn, Card, Hdr, KV, LoadError, Loading, Screen, Small } from "../../../components/ui";
-import { dollars, SITE, useApi } from "../../../lib/api";
+import { openSite } from "../../../lib/site";
+import { dollars, useApi } from "../../../lib/api";
 import { hoursLabel, pkgTitle, type Pkg } from "../../../lib/orders";
 import { fmtDay } from "../../../lib/format";
 
@@ -35,7 +35,7 @@ export default function Receipt() {
         {refunded ? <KV k="Refunded as MentorsMD Credit" v={dollars(refunded)} /> : null}
         {o.status === "REFUNDED" && !refunded ? <KV k="Status" v="Refunded" /> : null}
       </Card>
-      <Btn kind="line" label="Open the Full Receipt on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/receipts/${receiptId}`)} />
+      <Btn kind="line" label="Open the Full Receipt on mentorsmd.com" onPress={() => openSite(`/receipts/${receiptId}`)} />
       <Small>MentorsMD, not the mentor, took this payment. Packages are refunded as MentorsMD credit, never to the card.</Small>
     </Screen>
   );

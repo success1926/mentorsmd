@@ -1,12 +1,12 @@
 import { useFocusEffect } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { api, ApiError, errorText, SITE } from "../lib/api";
+import { api, ApiError, errorText } from "../lib/api";
 import { dayString, dayWord, firstName, fmtDateTime, fmtDay, fmtMonth, fmtMonthDay, fmtTime, fromDayString, minutesBetween } from "../lib/format";
 import { CANCEL_CUTOFF_HOURS, canChangeOnline, isLateChange, LATE_REASON_MIN } from "../lib/orders";
 import { useOverlay } from "../lib/overlay";
 import { fonts, useColors } from "../lib/theme";
+import { AttachButton, type Attached } from "./attach";
 import { Btn, Card, FChip, LoadError, Loading, FChipRow, H, Icon, Link, Note, RowV, Small, TT } from "./ui";
 
 // The mentor side of the app, against the real website (mentorsmd.com):
@@ -51,8 +51,8 @@ export function useReloadOnFocus(reload: () => void) {
   );
 }
 
-// Opens a page of mentorsmd.com in the in-app browser.
-export const openSite = (path: string) => WebBrowser.openBrowserAsync(SITE + path);
+// Opens a page of mentorsmd.com (lib/site.ts).
+export { openSite } from "../lib/site";
 
 // ---------- small pieces ----------
 export function ErrText({ children }: { children: ReactNode }) {
@@ -79,11 +79,12 @@ export function WarningsCard({ warnings, busy, onEdit, onSendAnyway }: { warning
 }
 
 // A message box that keeps what you typed when sending fails.
-export function MessageBox({ placeholder, value, onChange, onSend, disabled, busy }: { placeholder: string; value: string; onChange: (v: string) => void; onSend: () => void; disabled?: boolean; busy?: boolean }) {
+export function MessageBox({ placeholder, value, onChange, onSend, disabled, busy, attached, onAttach }: { placeholder: string; value: string; onChange: (v: string) => void; onSend: () => void; disabled?: boolean; busy?: boolean; attached?: Attached | null; onAttach?: { open: boolean; toggle: () => void } }) {
   const c = useColors();
-  const off = disabled || busy || !value.trim();
+  const off = disabled || busy || (!value.trim() && !attached);
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+      {onAttach ? <AttachButton on={onAttach.open} disabled={disabled || busy} onPress={onAttach.toggle} /> : null}
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.faint} accessibilityLabel={placeholder} multiline editable={!disabled}
         style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 9, borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
       <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: off }} disabled={off} onPress={onSend}

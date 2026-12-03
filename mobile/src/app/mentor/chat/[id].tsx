@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, ScrollView, View, type ScrollViewInstance } from "react-native";
+import { AttachPicker, FileChip, openMessageFile, type Attached } from "../../../components/attach";
 import { useSafetySheet } from "../../../components/safety";
 import { Bubble, Card, Hdr, Link, LoadError, Loading, Note, Row, RowV, Screen, Small } from "../../../components/ui";
 import { ErrText, MessageBox, WarningsCard, warningsOf, type Warning } from "../../../components/mentorSheets";
@@ -31,6 +32,8 @@ export default function MentorChat() {
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [file, setFile] = useState<Attached | null>(null);
+  const [attaching, setAttaching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
@@ -73,13 +76,15 @@ export default function MentorChat() {
 
   const send = async (ack = false) => {
     const text = draft.trim();
-    if (!text || busy) return;
+    if ((!text && !file) || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const d = await api<{ message: Msg }>(`/api/conversations/${encodeURIComponent(id)}/messages`, { body: { body: text, acknowledgeWarnings: ack } });
+      const d = await api<{ message: Msg }>(`/api/conversations/${encodeURIComponent(id)}/messages`, { body: { body: text, acknowledgeWarnings: ack, ...(file ? { attachmentUrl: file.path, attachmentName: file.name } : {}) } });
       setMsgs((m) => [...(m || []).filter((x) => x.id !== d.message.id), d.message]);
       setDraft("");
+      setFile(null);
+      setAttaching(false);
       setWarnings(null);
     } catch (e) {
       const w = warningsOf(e);
@@ -100,7 +105,10 @@ export default function MentorChat() {
           {blocked ? (
             <Small>{head.data?.safety.iBlocked ? `You blocked ${firstName(name)}. Unblock them to send a message.` : "You can’t message this person."}</Small>
           ) : (
-            <MessageBox placeholder={`Message ${firstName(name) || "student"}`} value={draft} onChange={setDraft} onSend={() => send(false)} busy={busy} />
+            <>
+              {file ? <FileChip name={file.name} onRemove={busy ? undefined : () => setFile(null)} /> : attaching ? <AttachPicker target={{ conversationId: id }} onDone={(f) => { setFile(f); setAttaching(false); setError(null); }} /> : null}
+              <MessageBox attached={file} onAttach={file ? undefined : { open: attaching, toggle: () => setAttaching((v) => !v) }} placeholder={`Message ${firstName(name) || "student"}`} value={draft} onChange={setDraft} onSend={() => send(false)} busy={busy} />
+            </>
           )}
         </>
       }>
@@ -128,8 +136,13 @@ export default function MentorChat() {
             {msgs.length ? msgs.map((m) => {
               const mine = m.senderId === user?.id;
               const staff = m.sender?.role === "ADMIN";
-              const text = [staff ? "MentorsMD team: " : "", m.body, m.attachmentUrl ? `${m.body ? "\n" : ""}File: ${m.attachmentName || "Attachment"} (open on mentorsmd.com)` : ""].join("");
-              return <Bubble key={m.id} who={staff ? "sys" : mine ? "me" : "them"}>{text}</Bubble>;
+              const text = [staff ? "MentorsMD team: " : "", m.body].join("");
+              return (
+                <View key={m.id} style={{ gap: 4 }}>
+                  {m.body || staff ? <Bubble who={staff ? "sys" : mine ? "me" : "them"}>{text}</Bubble> : null}
+                  {m.attachmentUrl ? <FileChip name={m.attachmentName || "Attachment"} align={staff ? "center" : mine ? "flex-end" : "flex-start"} onOpen={() => openMessageFile(m.id)} /> : null}
+                </View>
+              );
             }) : <Bubble who="sys">No messages yet.</Bubble>}
           </>
         )}
