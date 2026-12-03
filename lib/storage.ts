@@ -121,18 +121,27 @@ export async function removeFiles(bucket: Bucket, paths: string[]) {
   if (error) console.error("Couldn't delete stored files:", error);
 }
 
+const SHOWN_IN_APP = new Set(["pdf", "png", "jpg", "jpeg", "gif", "webp", "heic", "txt"]);
+
 // Sends the person to the file. Call only AFTER checking they may see it.
 // Private files get a link that works for 5 minutes and downloads with the
 // original file name; old Vercel Blob addresses are used as they are.
-export async function fileRedirect(value: string | null | undefined, downloadName?: string | null) {
+// The phone app can't follow the download itself (its sign-in is a header,
+// not a cookie), so with ?link=1 it gets the 5-minute link as { url } and
+// opens it. PDFs, photos and text open on screen there.
+export async function fileRedirect(value: string | null | undefined, downloadName?: string | null, req?: Request) {
+  const asLink = !!req && new URL(req.url).searchParams.get("link") === "1";
+  const give = (url: string) => {
+    const r = asLink ? NextResponse.json({ url }) : NextResponse.redirect(url);
+    r.headers.set("Cache-Control", "private, no-store");
+    return r;
+  };
   if (!value) return NextResponse.json({ error: "File not found" }, { status: 404 });
-  if (isLegacyUrl(value)) return NextResponse.redirect(`${value}${value.includes("?") ? "&" : "?"}download=1`);
+  if (isLegacyUrl(value)) return give(`${value}${value.includes("?") ? "&" : "?"}download=1`);
   const sb = supabaseAdmin();
   if (!sb) return NextResponse.json({ error: NOT_SET_UP }, { status: 503 });
   const name = (downloadName || value.split("/").pop() || "file").replace(/[\r\n"]/g, "").slice(0, 150);
-  const { data, error } = await sb.storage.from(PRIVATE_BUCKET).createSignedUrl(value, 300, { download: name });
+  const { data, error } = await sb.storage.from(PRIVATE_BUCKET).createSignedUrl(value, 300, asLink && SHOWN_IN_APP.has(fileExtension(name)) ? undefined : { download: name });
   if (error || !data) return NextResponse.json({ error: "File not found" }, { status: 404 });
-  const res = NextResponse.redirect(data.signedUrl);
-  res.headers.set("Cache-Control", "private, no-store");
-  return res;
+  return give(data.signedUrl);
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { requireRole } from "@/lib/session";
 import { confirmAppPayment } from "@/lib/hourCheckout";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const me = await requireRole("BUYER");
   if (me instanceof NextResponse) return me;
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const target = { orderId: typeof body.orderId === "string" ? body.orderId : undefined, topUpId: typeof body.topUpId === "string" ? body.topUpId : undefined };
   const status = await confirmAppPayment(me.id, target).catch((err) => {
     console.error("Confirming an app payment failed", err);

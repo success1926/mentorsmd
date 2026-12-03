@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { LIMITS } from "@/lib/validate";
@@ -113,7 +114,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (user.role === "ADMIN") return NextResponse.json({ error: "Admin accounts can't be changed here" }, { status: 400 });
 
-  const { action, reason, schools } = await req.json().catch(() => ({}));
+  const { action, reason, schools } = await readBody(req);
   let data: Record<string, any>;
 
   switch (action) {

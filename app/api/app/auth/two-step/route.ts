@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { appSignInEnabled, readChallenge, startAppSession } from "@/lib/appAuth";
 import { checkEmailCode, hasOpenEmailCode, needsTwoStep, sendEmailCode, trustCookieValue } from "@/lib/mfa";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 // the app sends with its next sign-in to skip the code for 30 days.
 export async function POST(req: Request) {
   if (!appSignInEnabled()) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const challenge = await readChallenge(body.challenge);
   if (!challenge) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   const me = await prisma.user.findUnique({

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { parseStudentProfile, profileFromRow, studentProfileSelect } from "@/lib/studentProfile";
 import { getSession, sessionUser } from "@/lib/session";
@@ -24,7 +25,7 @@ export async function GET() {
 export async function PATCH(req: Request) {
   const id = await student();
   if (!id) return NextResponse.json({ error: "Only student accounts have a student profile" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (body.skip === true) {
     await prisma.user.updateMany({ where: { id, studentProfileAt: null }, data: { studentProfileAt: new Date() } });
     return NextResponse.json({ ok: true });

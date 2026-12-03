@@ -1,12 +1,12 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafetySheet } from "../../../components/safety";
 import { useConfirm } from "../../../components/mentorSheets";
 import { CallCard, MoveSheet, useRefresh, usePaySheet, type CalCall } from "../../../components/shared";
-import { Bar, Btn, Btns2, Card, Chip, Collapsible, Eyebrow, Field, H, Half, Hdr, KV, Link, LoadError, Loading, Note, RowV, Screen, Sec, SecH, Small, SS, Stat3, StatusBadge, TT } from "../../../components/ui";
-import { api, dollars, errorText, SITE, useApi } from "../../../lib/api";
+import { FileChip, openMessageFile, openWorkFile } from "../../../components/attach";
+import { Bar, Btn, Btns2, Card, Chip, Collapsible, Eyebrow, Field, H, Half, Hdr, KV, Link, LoadError, Loading, Note, RowV, Screen, Sec, SecH, Small, SS, Stat3, StatusBadge, TT, Icon, Row } from "../../../components/ui";
+import { api, dollars, errorText, useApi } from "../../../lib/api";
 import { useOverlay } from "../../../lib/overlay";
 import { callMinutes, finishPhase, hoursLabel, hoursSummary, hoursToRespond, joinState, lastRequestAvailable, LOW_HOURS_MINUTES, pkgTitle, priceFor, RECORDING_NOTICE, shortHours, splitCredit, TOP_UP_HOURS, type Pkg } from "../../../lib/orders";
 import { fonts, useColors } from "../../../lib/theme";
@@ -149,7 +149,8 @@ export default function Package() {
             {(o.hourEntries || []).map((e) => (
               <View key={e.id} style={{ paddingVertical: 10, gap: 2, opacity: e.voidedAt ? 0.55 : 1, borderBottomWidth: 1, borderColor: c.line }}>
                 <RowV gap={8}><Chip label={e.type === "CALL" ? "Call" : "Written"} tone={e.type === "CALL" ? "plain" : "gray"} /><TT style={{ fontSize: 14 }}>{e.minutes} min · {fmtDay(e.workDate)}</TT></RowV>
-                <Small>{e.loggedBy?.name ? `Logged by ${e.loggedBy.name}` : e.type === "CALL" ? "Added automatically" : ""}{e.fileName ? ` · File: ${e.fileName}` : ""}</Small>
+                <Small>{e.loggedBy?.name ? `Logged by ${e.loggedBy.name}` : e.type === "CALL" ? "Added automatically" : ""}</Small>
+                {e.fileUrl && !e.voidedAt ? <FileChip name={e.fileName || "File"} onOpen={() => openWorkFile(e.id)} /> : null}
                 {e.note ? <Note>{e.note}</Note> : null}
                 {e.voidedAt ? <Small>Taken back (doesn’t count)</Small> : null}
               </View>
@@ -166,8 +167,7 @@ export default function Package() {
       {(o.files || []).length ? (
         <Sec>
           <Eyebrow>Shared Files</Eyebrow>
-          <View>{(o.files || []).map((f, i) => <KV key={f.id} k={f.attachmentName || "File"} v={fmtDay(f.createdAt)} kInk line={i < (o.files || []).length - 1} />)}</View>
-          <Link label="Open Files on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/orders/${o.id}`)} />
+          <View>{(o.files || []).map((f, i) => <Row key={f.id} left={<Icon name="paperclip" size={16} />} tt={f.attachmentName || "File"} ss={`${f.senderId === o.sellerId ? mf : "You"} · ${fmtDay(f.createdAt)}`} onPress={() => openMessageFile(f.id)} last={i === (o.files || []).length - 1} />)}</View>
         </Sec>
       ) : null}
 

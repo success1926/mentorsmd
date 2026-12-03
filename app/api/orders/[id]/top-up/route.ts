@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { CheckoutError, startTopUpCheckout } from "@/lib/hourCheckout";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { getSession, sessionUser } from "@/lib/session";
@@ -13,7 +14,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const studentId = me.id;
   const r = await rateLimit(RATE_LIMITS.messagesPerMinute, `checkout:${studentId}`);
   if (!r.ok) return tooMany(r.retryAfterSec, "Please wait a moment and try again.");
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   try {
     const { url } = await startTopUpCheckout({ id: studentId, email: me.email }, params.id, Number(body.hours));
     return NextResponse.json({ url });

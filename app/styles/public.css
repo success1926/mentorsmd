@@ -73,6 +73,10 @@
   .nav-inner { padding: 0 16px; gap: 14px; }
   .nav-quick-inner { padding: 0 16px; gap: 22px; height: 44px; }
 }
+@media (max-width: 360px) {
+  .nav-inner { padding: 0 10px; gap: 6px; }
+  .nav-inner .btn { padding-left: 9px; padding-right: 9px; }
+}
 
 /* ---------- Footer ---------- */
 .site-footer { background: var(--night); color: #fff; padding: 0 0 56px; font-size: 15px; --cap-base: #9B83FF; --cap-top: #7A5CF0; }
@@ -675,3 +679,9 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .join-group { font-size: 26px; border-top: 1px solid #d9d3e6; padding-top: 20px; margin: 10px 0 14px; }
 .join-form > .join-group:first-child { margin-top: 4px; }
 .auth-art:has(.auth-steps) { position: sticky; top: 84px; align-self: start; min-height: calc(100vh - 100px); }
+
+/* Keyboard and screen-reader users: jump past the menu. The signed-in areas have their own. */
+.skip-link { position: absolute; left: -9999px; top: 8px; z-index: 200; padding: 10px 16px; border-radius: 8px; background: #fff; color: var(--primary-deep); font-weight: 600; }
+.skip-link:focus { left: 8px; position: fixed; }
+body:has(.area-shell) .skip-link { display: none; }
+.site-main:focus { outline: none; }

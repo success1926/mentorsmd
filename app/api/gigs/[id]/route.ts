@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { parseOffer } from "@/lib/offerInput";
 import { offerPrice } from "@/lib/pricing";
@@ -45,7 +46,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     );
   }
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (!acceptedAgreement(body.agreement)) {
     return NextResponse.json({ error: "Please tick the box to accept the mentor agreement before saving" }, { status: 400 });
   }

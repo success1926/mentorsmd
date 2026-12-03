@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { cleanPermissions } from "@/lib/adminPermissions";
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   if (admin.adminRole !== "OWNER") return NextResponse.json({ error: "Only the Owner can manage roles" }, { status: 403 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
   if (!name || name.length > 40) return NextResponse.json({ error: "Give the role a name (up to 40 characters)" }, { status: 400 });
   if (/^(owner|admin)$/i.test(name)) return NextResponse.json({ error: "Owner and Admin are built in. Pick another name." }, { status: 400 });

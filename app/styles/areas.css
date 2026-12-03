@@ -344,6 +344,14 @@ body:has(.area-shell) { background: #FAF9FD; }
 .area-main .inbox { grid-template-columns: 250px minmax(0, 1fr) 270px; }
 .area-main .inbox-2 { grid-template-columns: 250px minmax(0, 1fr); }
 .area-main .thread-head { flex-wrap: wrap; }
+.area-main .thread-who { min-width: 0; overflow-wrap: anywhere; }
+.area-main .thread-who .row { min-width: 0; } .area-main .thread-who b { min-width: 0; }
+@media (max-width: 600px) { .area-main .thread-who { flex-basis: calc(100% - 64px); } }
+/* Admin lists on phones: long emails and notes wrap instead of pushing the page wider. */
+@media (max-width: 600px) {
+  .area-main .list-row > .grow { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
+  .area-main .card span, .area-main .kv-grid > div { overflow-wrap: anywhere; min-width: 0; }
+}
 @media (max-width: 1600px) {
   .area-main .inbox { grid-template-columns: 260px minmax(0, 1fr); }
   .area-main .thread-side { display: none; }

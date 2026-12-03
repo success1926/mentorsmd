@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { activeOrderBetween, docForUser, logEvent } from "@/lib/writing";
@@ -19,7 +20,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const a = await docForUser(params.id, me);
   if (!a || a.viewer !== "mentor") return NextResponse.json({ error: "Document not found" }, { status: 404 });
   if (!a.canComment) return NextResponse.json({ error: "Your package with this student has ended." }, { status: 403 });
-  const b = await req.json().catch(() => ({}));
+  const b = await readBody(req);
   const minutes = Number(b.minutes);
   if (minutes !== 0 && !(LOG_OPTIONS as readonly number[]).includes(minutes)) return NextResponse.json({ error: "Log 30 or 60 minutes (or none)." }, { status: 400 });
   const note = String(b.note || "").trim().slice(0, LIMITS.note);

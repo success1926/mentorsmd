@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { isBot } from "@/lib/honeypot";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { clientIp, ipKey } from "@/lib/request";
@@ -9,7 +10,7 @@ import { createStudentAccount } from "@/lib/studentSignup";
 // hidden trap field, reCAPTCHA and per-IP limits. The rules and the account
 // itself are in lib/studentSignup.ts (shared with the phone app).
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
 
   // Bot filled in the hidden field: pretend it worked, create nothing.
   if (isBot(body)) return NextResponse.json({ ok: true });

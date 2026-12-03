@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { sendDisputeOpenedEmail, SITE_URL } from "@/lib/email";
 import { createFlag } from "@/lib/flags";
@@ -32,7 +33,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return NextResponse.json({ error: "This package was already approved" }, { status: 400 });
   }
 
-  const { reason } = await req.json().catch(() => ({}));
+  const { reason } = await readBody(req);
   if (typeof reason !== "string" || !reason.trim()) {
     return NextResponse.json({ error: "Describe the issue before opening a dispute" }, { status: 400 });
   }

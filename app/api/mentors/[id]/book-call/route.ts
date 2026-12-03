@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { parseDate } from "@/lib/validate";
 import { CallError, bookCall, orderForCallsInclude } from "@/lib/callBooking";
@@ -20,7 +21,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const studentId = me.id;
   const r = await rateLimit(RATE_LIMITS.messagesPerMinute, `book:${studentId}`);
   if (!r.ok) return tooMany(r.retryAfterSec, "Please wait a moment and try again.");
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const start = parseDate(body.startTime, { maxDaysAhead: 120 });
   if (!start) return NextResponse.json({ error: "Pick a time" }, { status: 400 });
   const minutes = Number(body.minutes);

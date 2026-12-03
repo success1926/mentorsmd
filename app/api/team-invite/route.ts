@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
 import { inviteByToken, normalizeAdminRole, roleLabelFor } from "@/lib/adminTeam";
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const r = await rateLimit(RATE_LIMITS.signupPerIpHour, ipKey(req));
   if (!r.ok) return tooMany(r.retryAfterSec);
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const invite = await inviteByToken(typeof body.token === "string" ? body.token : "");
   if (!invite) return NextResponse.json({ error: "This invite link isn't valid any more. Ask the Owner to send a new one." }, { status: 400 });
   if (!isNonEmptyString(body.name, LIMITS.name)) return NextResponse.json({ error: "Enter your name" }, { status: 400 });

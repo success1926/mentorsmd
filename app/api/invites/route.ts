@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { createAndSendInvite } from "@/lib/invites";
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const { email: rawEmail } = await req.json().catch(() => ({}));
+  const { email: rawEmail } = await readBody(req);
   const email = normalizeEmail(rawEmail);
   if (!email) {
     return NextResponse.json({ error: "A valid email is required" }, { status: 400 });

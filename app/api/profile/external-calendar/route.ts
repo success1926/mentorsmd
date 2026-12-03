@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { normalizeIcalUrl } from "@/lib/icalBusy";
 import { externalBusyFor, mentorScheduleSelect } from "@/lib/callBooking";
@@ -19,7 +20,7 @@ async function requireMentor() {
 export async function POST(req: Request) {
   const userId = await requireMentor();
   if (!userId) return NextResponse.json({ error: "Mentor accounts only" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
 
   if (body.url !== undefined) {
     const url = normalizeIcalUrl(body.url);

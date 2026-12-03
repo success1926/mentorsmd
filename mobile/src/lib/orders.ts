@@ -9,7 +9,7 @@ import { minutesBetween } from "./format";
 type DateLike = string | Date | null | undefined;
 const ms = (d: DateLike) => (d ? new Date(d).getTime() : NaN);
 
-export type HourEntry = { id: string; type: string; minutes: number; voidedAt?: string | null; callBookingId?: string | null; workDate: string; note?: string | null; fileName?: string | null; loggedBy?: { name: string } | null; createdAt?: string };
+export type HourEntry = { id: string; type: string; minutes: number; voidedAt?: string | null; callBookingId?: string | null; workDate: string; note?: string | null; fileName?: string | null; fileUrl?: string | null; loggedBy?: { name: string } | null; createdAt?: string };
 export type CallRow = { id: string; startTime: string; endTime: string; status: string; outcome?: string | null; kind?: string | null };
 export type Person = { id: string; name: string; photoUrl?: string | null; credential?: string | null };
 export type TopUp = { id: string; minutes: number; amountCents?: number; creditAppliedCents?: number; paidAt?: string | null };

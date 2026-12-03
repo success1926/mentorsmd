@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { withdrawConsent } from "@/lib/minors";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { ipKey } from "@/lib/request";
@@ -8,7 +9,7 @@ import { ipKey } from "@/lib/request";
 export async function POST(req: Request, { params }: { params: { token: string } }) {
   const r = await rateLimit(RATE_LIMITS.parentPagePerIpHour, ipKey(req));
   if (!r.ok) return tooMany(r.retryAfterSec);
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (body.action !== "withdraw") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   const res = await withdrawConsent(params.token);
   if ("error" in res) return NextResponse.json({ error: res.error }, { status: 400 });

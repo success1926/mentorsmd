@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { RATE_LIMITS, rateLimit } from "@/lib/rateLimit";
 import { ipKey } from "@/lib/request";
 import { sendToSentry, sentryEnabled } from "@/lib/sentry";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   const limit = await rateLimit(RATE_LIMITS.clientErrorPerIpHour, ipKey(req));
   if (!limit.ok) return ok;
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const path = cleanPath(body?.path);
   const name = clean(body?.name, /^[A-Za-z][A-Za-z0-9_]{0,40}$/, 40) || "Error";
   const digest = clean(body?.digest, /^[A-Za-z0-9_-]{1,40}$/, 40);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { dueDayOf, isValidBusyRange } from "@/lib/schedule";
 import { getSession, sessionUser } from "@/lib/session";
@@ -51,7 +52,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await requireMentor();
   if (!user) return NextResponse.json({ error: "Mentor accounts only" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (!isValidBusyRange(body.startDay, body.endDay)) {
     return NextResponse.json({ error: "Pick a start date and an end date on or after it" }, { status: 400 });
   }
@@ -77,7 +78,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const user = await requireMentor();
   if (!user) return NextResponse.json({ error: "Mentor accounts only" }, { status: 403 });
-  const { id } = await req.json().catch(() => ({}));
+  const { id } = await readBody(req);
   if (typeof id !== "string") return NextResponse.json({ error: "Missing busy date" }, { status: 400 });
   await prisma.busyDate.deleteMany({ where: { id, userId: user.id } });
   return NextResponse.json({ busyDates: await list(user.id) });

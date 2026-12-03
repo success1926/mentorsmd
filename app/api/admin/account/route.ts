@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBody } from "@/lib/body";
 import { encode, getToken } from "next-auth/jwt";
 import { currentAdmin, revokeSessions } from "@/lib/adminTeam";
 import { forgetTrustedDevices, trustCookieName } from "@/lib/mfa";
@@ -28,7 +29,7 @@ const COOKIE_NAMES = ["__Secure-next-auth.session-token", "next-auth.session-tok
 export async function POST(req: NextRequest) {
   const admin = await currentAdmin();
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
 
   if (body.action === "forget-devices") {
     await forgetTrustedDevices(admin.id);

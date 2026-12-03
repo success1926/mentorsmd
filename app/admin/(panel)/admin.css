@@ -82,7 +82,7 @@ details.collapse > .collapse-body.ws-layout-fields-body { gap: 14px; padding-top
 /* A smaller value switch (the preview's Computer / Phone). */
 .seg.seg-sm { gap: 4px; }
 .seg.seg-sm .seg-opt { padding: 4px 12px; font-size: 13px; }
-.ws-sec-hidden { opacity: 0.75; }
+.ws-sec-hidden {  }
 .ws-jump button.is-hidden { color: var(--faint); text-decoration: line-through; }
 .ws-jump button.is-added { border-style: dashed; }
 

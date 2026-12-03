@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { CYCLE_RESULTS_ON } from "@/lib/cycleResults";
 import { ResultError, deleteResult, mentorsForStudent, resultsForStudent, saveResult } from "@/lib/cycleResultsStore";
 import { requireUser } from "@/lib/session";
@@ -32,7 +33,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const me = await student();
   if ("error" in me) return me.error;
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   try {
     return NextResponse.json({ result: await saveResult(me.id, body) });
   } catch (err) {

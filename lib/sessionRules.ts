@@ -12,11 +12,13 @@ export const SESSION_IDLE_SECONDS = 7 * 24 * 60 * 60;
 export const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 export const ADMIN_IDLE_MS = 60 * 60 * 1000;
 export const ADMIN_WARN_BEFORE_MS = 2 * 60 * 1000;
+// A login made by the phone app for its private web view (lib/appWeb.ts).
+export const APP_WEB_MAX_MS = 12 * 60 * 60 * 1000;
 // Server-side allowance on top of ADMIN_IDLE_MS, so the browser's own
 // timer always fires first and shows the friendly message.
 const ADMIN_IDLE_GRACE_MS = 5 * 60 * 1000;
 
-type TokenLike = { [key: string]: unknown; role?: unknown; issuedAtMs?: unknown; lastSeenMs?: unknown; revoked?: unknown } | null | undefined;
+type TokenLike = { [key: string]: unknown; role?: unknown; issuedAtMs?: unknown; lastSeenMs?: unknown; revoked?: unknown; appWeb?: unknown; appWebUntilMs?: unknown } | null | undefined;
 
 // Why a still-present token should no longer count as logged in, or null.
 export function sessionEndReason(token: TokenLike, now = Date.now()): "revoked" | "expired" | "idle" | null {
@@ -24,6 +26,7 @@ export function sessionEndReason(token: TokenLike, now = Date.now()): "revoked" 
   if (token.revoked) return "revoked";
   const issued = typeof token.issuedAtMs === "number" ? token.issuedAtMs : 0;
   if (issued && now - issued > SESSION_MAX_AGE_MS) return "expired";
+  if (token.appWeb && !(typeof token.appWebUntilMs === "number" && now < token.appWebUntilMs)) return "expired";
   if (token.role === "ADMIN") {
     const lastSeen = typeof token.lastSeenMs === "number" ? token.lastSeenMs : issued;
     if (lastSeen && now - lastSeen > ADMIN_IDLE_MS + ADMIN_IDLE_GRACE_MS) return "idle";

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { checkEmailCode, hasOpenEmailCode, issueMfaTicket, sendEmailCode, TRUST_DAYS, trustCookieName, trustCookieValue } from "@/lib/mfa";
@@ -40,7 +41,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const me = await personAwaiting2fa();
   if (!me) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const isAdmin = me.role === "ADMIN";
 
   if (body.action === "start-app") {

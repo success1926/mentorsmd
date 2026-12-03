@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { getSession, sessionUser } from "@/lib/session";
 import { activeAppSessions, endAppSession } from "@/lib/appAuth";
 
@@ -27,7 +28,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await me();
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (body.action === "sign-out" && typeof body.id === "string") {
     const ok = await endAppSession(user.id, body.id);
     return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "That phone is already signed out." }, { status: 404 });

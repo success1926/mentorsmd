@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail, SITE_URL } from "@/lib/email";
@@ -26,7 +27,7 @@ async function respond(startedAt: number) {
 
 export async function POST(req: Request) {
   const startedAt = Date.now();
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const email = normalizeEmail(body.email);
   if (!email) return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
   // Bots get the normal answer and nothing is sent.

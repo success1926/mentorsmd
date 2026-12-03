@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { resendParentConsent } from "@/lib/minors";
@@ -34,7 +35,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const admin = await currentAdmin("minors");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (body.action !== "resend" || typeof body.userId !== "string") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   const user = await prisma.user.findUnique({ where: { id: body.userId }, select: { id: true, name: true, email: true, minorStatus: true } });
   if (!user?.minorStatus || user.minorStatus === "CONSENTED") return NextResponse.json({ error: "This student doesn't need a consent request" }, { status: 400 });

@@ -29,7 +29,9 @@ export async function personAwaiting2fa() {
 export async function memberForTwoStepSettings() {
   const session = await getServerSession(authOptions);
   const s = session?.user as any;
-  if (!s?.id || (s.role !== "SELLER" && s.role !== "BUYER")) return null;
+  // A login the phone app made for its web view (lib/appWeb.ts) can't change
+  // 2-step: that needs a real sign-in.
+  if (!s?.id || s.appWeb || (s.role !== "SELLER" && s.role !== "BUYER")) return null;
   const u = await prisma.user.findUnique({ where: { id: s.id }, select: { ...SELECT, twoFactorTrustAfter: true } });
   if (!u || u.removedByAdmin || u.role !== s.role) return null;
   return u;

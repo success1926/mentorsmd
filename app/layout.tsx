@@ -34,8 +34,7 @@ export const metadata: Metadata = {
     "One-on-one medical school admissions help from vetted med students, residents, gap-year students and more: personal statements, secondaries, MMI and interview prep, MCAT strategy and school lists.",
   manifest: "/manifest.json", // lets someone "Add to Home Screen" on their phone
   openGraph: {
-    title: "MentorsMD | Medical School Admissions Mentors, Vetted by Our Senior Team",
-    description: "One-on-one medical school admissions help from med students, residents, gap-year students and more, every one vetted by our senior team.",
+    // No title or text here, so each page's own are used in link previews.
     type: "website",
   },
 };
@@ -68,6 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <Providers>
           <SitePreviewBar />
+          <a href="#main" className="skip-link">Skip to Content</a>
           <TopNav showReviews={showReviews} />
           <AccountGate />
           <Tracker />
@@ -75,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <GoogleAnalytics />
           <PublicMotion />
           <SignInWelcome />
-          <main className="site-main">{children}</main>
+          <main id="main" tabIndex={-1} className="site-main">{children}</main>
           <Footer showReviews={showReviews} />
           <SiteEditButtons />
         </Providers>

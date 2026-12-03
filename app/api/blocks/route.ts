@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { blockBetween } from "@/lib/blocks";
 import { requireUser } from "@/lib/session";
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;
-  const { userId: other } = await req.json().catch(() => ({}));
+  const { userId: other } = await readBody(req);
   if (typeof other !== "string" || other === userId) return NextResponse.json({ error: "Person not found" }, { status: 404 });
   const target = await prisma.user.findUnique({ where: { id: other }, select: { role: true } });
   if (!target) return NextResponse.json({ error: "Person not found" }, { status: 404 });

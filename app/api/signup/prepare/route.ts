@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
 import { cleanParentInfo } from "@/lib/minors";
 import { SIGNUP_COOKIE, encodeSignupIntent } from "@/lib/signupFlow";
@@ -10,7 +11,7 @@ import { ipKey } from "@/lib/request";
 // short-lived signed cookie. They're saved on the new account when it
 // first loads (GET /api/me/gate).
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const r = await rateLimit(RATE_LIMITS.signupPerIpDay, ipKey(req));
   if (!r.ok) return tooMany(r.retryAfterSec);
 

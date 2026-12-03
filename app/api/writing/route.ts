@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { cleanHtml, docSummary, logEvent, mentorAccessForStudent, summaryInclude, textToHtml } from "@/lib/writing";
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   if (me.role !== "BUYER") return NextResponse.json({ error: "Only students can add documents." }, { status: 403 });
-  const b = await req.json().catch(() => ({}));
+  const b = await readBody(req);
   const title = String(b.title || "").trim().slice(0, LIMITS.title);
   if (!title) return NextResponse.json({ error: "Give the document a title." }, { status: 400 });
   if (!isKind(b.kind)) return NextResponse.json({ error: "Pick what kind of writing this is." }, { status: 400 });

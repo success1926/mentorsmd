@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { LEGAL_INFO, isLegalKind } from "@/lib/legalKinds";
@@ -18,7 +19,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!doc || !isLegalKind(doc.kind)) return NextResponse.json({ error: "Document not found" }, { status: 404 });
   if (doc.status !== "DRAFT") return NextResponse.json({ error: "Published versions can't be changed. Start a new draft instead." }, { status: 400 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const data: { title?: string; body?: string; changeType?: string; changeNote?: string | null } = {};
   if (body.title !== undefined) {
     if (typeof body.title !== "string" || !body.title.trim() || body.title.length > 200) return NextResponse.json({ error: "Give the document a title" }, { status: 400 });

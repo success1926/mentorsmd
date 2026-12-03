@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import crypto from "crypto";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +10,7 @@ import { isValidNewPassword, PASSWORD_RULE } from "@/lib/validate";
 // Second half of "forgot password": the link from the email lands on
 // /reset-password, which posts the token and the new password here.
 export async function POST(req: Request) {
-  const { token, password } = await req.json().catch(() => ({}));
+  const { token, password } = await readBody(req);
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
     return NextResponse.json({ error: "This reset link isn't valid. Request a new one." }, { status: 400 });
   }

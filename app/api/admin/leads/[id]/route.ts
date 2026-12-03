@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { logAdminAction } from "@/lib/adminLog";
 import { isActiveAdmin, isLeadStatus, leadStatusLabel } from "@/lib/leads";
@@ -10,7 +11,7 @@ import { leadsAdmin, parseKind } from "@/lib/leadQueries";
 // Invited / Declined decision uses the Invite and Decline buttons
 // (/api/admin/applications/[id]).
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const body = (await req.json().catch(() => ({}))) as { kind?: unknown; status?: unknown; assignedToId?: unknown };
+  const body = (await readBody(req)) as { kind?: unknown; status?: unknown; assignedToId?: unknown };
   const kind = parseKind(body.kind);
   if (!kind) return NextResponse.json({ error: "Unknown kind" }, { status: 400 });
   const admin = await leadsAdmin(kind);

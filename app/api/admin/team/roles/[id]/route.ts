@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { cleanPermissions } from "@/lib/adminPermissions";
@@ -19,7 +20,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const role = await prisma.adminCustomRole.findUnique({ where: { id: params.id } });
   if (!role) return NextResponse.json({ error: "Role not found" }, { status: 404 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const data: { name?: string; permissions?: string[] } = {};
   if (body.name !== undefined) {
     const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";

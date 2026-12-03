@@ -77,7 +77,7 @@ export function Rating({ avg, count }: { avg: number | null; count: number }) {
 export function Stars({ value, count, compact, showValue = true }: { value: number; count?: number; compact?: boolean; showValue?: boolean }) {
   const full = Math.round(Math.max(0, Math.min(5, value)));
   return (
-    <span className="stars-row" aria-label={`${value.toFixed(1)} out of 5 stars${count != null ? `, ${count} review${count === 1 ? "" : "s"}` : ""}`}>
+    <span className="stars-row" role="img" aria-label={`${value.toFixed(1)} out of 5 stars${count != null ? `, ${count} review${count === 1 ? "" : "s"}` : ""}`}>
       <span aria-hidden="true">
         {compact ? (
           <span className="stars">★</span>

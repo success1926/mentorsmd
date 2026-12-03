@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { creditBalance, creditEntries } from "@/lib/credit";
 import { CreditError, adjustCredit } from "@/lib/creditAdmin";
@@ -19,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const admin = await currentAdmin("orders");
   if (!admin) return NextResponse.json({ error: "Changing credit needs the Orders permission" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   try {
     const r = await adjustCredit(params.id, admin, body?.amountCents, typeof body?.reason === "string" ? body.reason.slice(0, 500) : "");
     return NextResponse.json({ ...r, entries: await creditEntries(params.id, 100) });

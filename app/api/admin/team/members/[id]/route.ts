@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_ROLE_LABEL, activeOwnerCount, currentAdmin, findCustomRole, normalizeAdminRole, revokeSessions, roleLabelFor } from "@/lib/adminTeam";
 import { sendTeamAccessChangedEmail } from "@/lib/email";
@@ -24,7 +25,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   });
   if (!member || member.role !== "ADMIN" || member.removedByAdmin) return NextResponse.json({ error: "Team member not found" }, { status: 404 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const action = body.action;
   const self = member.id === admin.id;
   const isOwner = normalizeAdminRole(member.adminRole) === "OWNER";

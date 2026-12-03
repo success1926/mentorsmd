@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { confirmOrderFromSession } from "@/lib/hourCheckout";
 import { requireUser } from "@/lib/session";
 
@@ -9,7 +10,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   try {
     const paid = await confirmOrderFromSession(params.id, userId, sessionId);

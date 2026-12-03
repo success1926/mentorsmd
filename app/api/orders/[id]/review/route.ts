@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { sendReviewReceivedEmail, SITE_URL } from "@/lib/email";
 import { requireUser } from "@/lib/session";
@@ -25,7 +26,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return NextResponse.json({ error: "This order already has a review" }, { status: 409 });
   }
 
-  const { rating, comment } = await req.json().catch(() => ({}));
+  const { rating, comment } = await readBody(req);
   const ratingNum = Number(rating);
   if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) {
     return NextResponse.json({ error: "Rating must be between 1 and 5" }, { status: 400 });

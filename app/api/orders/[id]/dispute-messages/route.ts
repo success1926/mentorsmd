@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { adminCan, adminIdsWith } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { sendLive } from "@/lib/realtime";
@@ -53,7 +54,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return NextResponse.json({ error: "This order doesn't have an open dispute" }, { status: 400 });
   }
 
-  const { body } = await req.json().catch(() => ({}));
+  const { body } = await readBody(req);
   if (typeof body !== "string" || !body.trim()) return NextResponse.json({ error: "Message can't be empty" }, { status: 400 });
   if (body.length > LIMITS.messageBody) {
     return NextResponse.json({ error: `Message is too long (${LIMITS.messageBody} characters max)` }, { status: 400 });

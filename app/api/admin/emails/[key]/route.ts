@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { logAdminAction } from "@/lib/adminLog";
@@ -32,7 +33,7 @@ export async function PUT(req: Request, { params }: { params: { key: string } })
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const def = EMAILS[params.key];
   if (!def) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const input = await req.json().catch(() => ({}));
+  const input = await readBody(req);
   const subject = typeof input.subject === "string" ? input.subject.trim() : "";
   const body = typeof input.body === "string" ? input.body.replace(/\r\n?/g, "\n").trim() : "";
   const errors = validateTemplate(def, { subject, body });
