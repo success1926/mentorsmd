@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
@@ -13,7 +14,7 @@ export async function PATCH(req: Request) {
   if (u?.role !== "BUYER" || u.minorStatus !== "CONSENTED") {
     return NextResponse.json({ error: "Only students under 18 with a parent's consent can turn this on." }, { status: 400 });
   }
-  const b = await req.json().catch(() => ({}));
+  const b = await readBody(req);
   await prisma.user.update({ where: { id: me.id }, data: { writingParentView: b.on === true } });
   return NextResponse.json({ ok: true, on: b.on === true });
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { logAdminAction } from "@/lib/adminLog";
@@ -19,7 +20,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const admin = await currentAdmin("calls");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const outcome = body?.outcome as CallOutcome;
   if (!ALLOWED.includes(outcome)) return NextResponse.json({ error: "Pick an outcome" }, { status: 400 });
 

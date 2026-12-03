@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { docForUser, docPayload, logEvent, mentorAccessForStudent } from "@/lib/writing";
@@ -33,7 +34,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
   if (!a || a.viewer !== "student") return NextResponse.json({ error: "Document not found" }, { status: 404 });
-  const b = await req.json().catch(() => ({}));
+  const b = await readBody(req);
   const doc = a.doc;
 
   if (Array.isArray(b.shares)) {

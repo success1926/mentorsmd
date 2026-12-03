@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { sendLive } from "@/lib/realtime";
 import { SITE_URL, sendMoreHoursSuggestedEmail } from "@/lib/email";
@@ -25,7 +26,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const mentorId = me.id;
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const hours = Number(body.hours);
   if (!TOP_UP_HOURS.includes(hours)) return NextResponse.json({ error: "Pick how many hours to suggest" }, { status: 400 });
   const note = typeof body.note === "string" ? body.note.trim() : "";

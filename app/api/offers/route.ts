@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { FORMATS, RATE_RULE, isValue } from "@/lib/options";
 import { parseRateDollars } from "@/lib/pricing";
@@ -35,7 +36,7 @@ export async function GET() {
 export async function PATCH(req: Request) {
   const id = await mentorId();
   if (!id) return NextResponse.json({ error: "Only mentor accounts have offers" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
 
   if (body.rate !== undefined) {
     const cents = parseRateDollars(body.rate);

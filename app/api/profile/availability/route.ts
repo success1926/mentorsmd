@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { LIMITS, parseDate } from "@/lib/validate";
 import { getSession, sessionUser } from "@/lib/session";
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const action = body.action;
 
   if (user.removedByAdmin) {

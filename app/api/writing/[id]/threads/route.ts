@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { anchorOf, docForUser, logEvent, sendCheck } from "@/lib/writing";
@@ -17,7 +18,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!a.canComment) {
     return NextResponse.json({ error: a.viewer === "mentor" ? "Your package with this student has ended, so you can read but not comment." : "Only mentors start comments. Reply to theirs instead." }, { status: 403 });
   }
-  const b = await req.json().catch(() => ({}));
+  const b = await readBody(req);
   const quote = String(b.quote || "").replace(/\s+/g, " ").trim().slice(0, LIMITS.quote);
   const body = String(b.body || "").trim();
   if (!quote) return NextResponse.json({ error: "Highlight the words you're commenting on." }, { status: 400 });

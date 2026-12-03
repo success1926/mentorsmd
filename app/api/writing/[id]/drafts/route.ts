@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { cleanHtml, docForUser, logEvent, textToHtml } from "@/lib/writing";
@@ -12,7 +13,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const a = await docForUser(params.id, me);
   if (!a || a.viewer !== "student") return NextResponse.json({ error: "Document not found" }, { status: 404 });
   if (!a.canEdit) return NextResponse.json({ error: "This document is final. Reopen it to add drafts." }, { status: 400 });
-  const b = await req.json().catch(() => ({}));
+  const b = await readBody(req);
   const drafts = await prisma.writingDraft.findMany({ where: { docId: a.doc.id }, select: { id: true, html: true, name: true } });
   if (drafts.length >= LIMITS.draftsPerDoc) return NextResponse.json({ error: `A document can have up to ${LIMITS.draftsPerDoc} drafts. Delete an old one first.` }, { status: 400 });
   let html = "";

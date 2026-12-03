@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { CreditError, refundAsCredit } from "@/lib/creditAdmin";
 
@@ -7,7 +8,7 @@ import { CreditError, refundAsCredit } from "@/lib/creditAdmin";
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const admin = await currentAdmin("orders");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const note = typeof body?.note === "string" ? body.note.slice(0, 500) : "";
   try {
     return NextResponse.json(await refundAsCredit(params.id, admin, body?.amountCents, note));

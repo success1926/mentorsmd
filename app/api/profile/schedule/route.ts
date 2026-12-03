@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { BOOKING_WINDOW_OPTIONS, BUFFER_OPTIONS, NOTICE_OPTIONS, hasAvailability, parseWeeklyHours } from "@/lib/schedule";
 import { isDayString, isValidTimeZone } from "@/lib/tz";
@@ -11,7 +12,7 @@ export async function PUT(req: Request) {
   if (!me || me.role !== "SELLER") {
     return NextResponse.json({ error: "Mentor accounts only" }, { status: 403 });
   }
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
 
   const weeklyHours = parseWeeklyHours(body.weeklyHours);
   if (!weeklyHours) {

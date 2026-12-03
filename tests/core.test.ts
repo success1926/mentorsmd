@@ -98,3 +98,14 @@ test("messages: contact details and ghostwriting are noticed, normal talk isn't"
   for (const t of bad) assert.ok(checkText(t).findings.length, t);
   for (const t of ["Thanks, the second paragraph is much stronger!", "Can we move our call to Tuesday?"]) assert.equal(checkText(t).findings.length, 0, t);
 });
+
+import { safeText, safeValues } from "@/lib/safeText";
+import { readBody } from "@/lib/body";
+test("odd text and odd requests never reach the database", async () => {
+  assert.equal(safeText("a\u0000b"), "ab");
+  assert.equal(safeText("hi 😀".slice(0, 4)), "hi ");
+  assert.equal(safeText("ok 😀"), "ok 😀");
+  const d = new Date();
+  assert.deepEqual(safeValues({ where: { name: "x\u0000", in: ["\ud83d"] }, at: d }), { where: { name: "x", in: [""] }, at: d });
+  for (const body of ["null", "5", '"x"', "", "{bad"]) assert.deepEqual(await readBody(new Request("http://x", { method: "POST", body })), {});
+});

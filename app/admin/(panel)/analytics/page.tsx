@@ -59,7 +59,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
       <div className="between" style={{ gap: 12, flexWrap: "wrap" }}>
         <div className="seg" role="group" aria-label="Date range">
           {RANGES.map((d) => (
-            <Link key={d} href={`/admin/analytics?days=${d}`} className="seg-opt" aria-pressed={d === days} scroll={false}>
+            <Link key={d} href={`/admin/analytics?days=${d}`} className="seg-opt" aria-current={d === days ? "true" : undefined} scroll={false}>
               Last {d} Days
             </Link>
           ))}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { blockBetween } from "@/lib/blocks";
 import { gateBlockReason } from "@/lib/gate";
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   const signedIn = await requireUser();
   if (signedIn instanceof NextResponse) return signedIn;
 
-  const { sellerId } = await req.json().catch(() => ({}));
+  const { sellerId } = await readBody(req);
   if (typeof sellerId !== "string") return NextResponse.json({ error: "That mentor doesn't exist" }, { status: 404 });
   const role = signedIn.role;
   const userId = signedIn.id;

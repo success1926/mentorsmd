@@ -83,6 +83,8 @@ export function AdminSearch() {
       <input
         ref={input}
         type="search"
+        role="combobox"
+        aria-autocomplete="list"
         className="input"
         value={q}
         placeholder="Search people, orders, leads…"

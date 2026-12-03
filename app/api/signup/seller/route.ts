@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
 import { LIMITS, isNonEmptyString, normalizeEmail, isValidNewPassword, PASSWORD_RULE } from "@/lib/validate";
@@ -22,7 +23,7 @@ import { normalizeMedicalSchool } from "@/lib/medicalSchools";
 // Never trust a client-side check for this - always verify the code here,
 // server-side, against the database.
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const { code, email: rawEmail, password, name, credential, bio, timeZone } = body;
 
   if (isBot(body)) return NextResponse.json({ error: "Something went wrong" }, { status: 400 });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { CheckoutError, startOfferCheckout } from "@/lib/hourCheckout";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { getSession, sessionUser } from "@/lib/session";
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const studentId = me.id;
   const r = await rateLimit(RATE_LIMITS.messagesPerMinute, `checkout:${studentId}`);
   if (!r.ok) return tooMany(r.retryAfterSec, "Please wait a moment and try again.");
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (typeof body.gigId !== "string") return NextResponse.json({ error: "Package not found" }, { status: 404 });
   try {
     const { url } = await startOfferCheckout({ id: studentId, email: me.email }, body.gigId);

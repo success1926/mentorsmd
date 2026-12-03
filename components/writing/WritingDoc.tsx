@@ -93,6 +93,14 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
   const [toast, setToast] = useState("");
   const paper = useRef<HTMLDivElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const unsaved = useRef<{ draftId: string; html: string } | null>(null);
+  const bases = useRef<Record<string, string>>({});
+  const saving = useRef<Promise<boolean>>(Promise.resolve(true));
+  const flushRef = useRef<() => Promise<boolean>>();
+  const conflictRef = useRef(false);
+  const shown = useRef<string | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const { confirm, dialog } = useConfirm();
 
   const load = useCallback(async () => {
@@ -118,7 +126,10 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
   useEffect(() => {
     const el = paper.current;
     if (!el || !draft) return;
-    if (document.activeElement === el) return;
+    if (document.activeElement === el && shown.current === draft.id) return;
+    if (unsaved.current?.draftId === draft.id) return;
+    shown.current = draft.id;
+    bases.current[draft.id] = String(draft.updatedAt);
     el.innerHTML = draft.html;
     if (isMain) paintHighlights(el, threads, active);
     setCount(countOf(htmlToText(draft.html), data?.doc.limitUnit));
@@ -132,26 +143,96 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
   }
 
   // ---- Student: saving as they type ----
+  // Words that aren't saved yet stay in `unsaved` until the website confirms
+  // them, so a lost connection, a refresh or another tab can't lose them.
   function onInput() {
     const el = paper.current;
     if (!el || !draft) return;
+    unsaved.current = { draftId: draft.id, html: el.innerHTML };
     setCount(countOf(htmlToText(el.innerHTML), data?.doc.limitUnit));
+    if (conflict) return;
     setSave("saving");
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(flush, 1200);
   }
-  async function flush() {
-    const el = paper.current;
-    if (!el || !draft) return;
+  // Saves what's unsaved. One save at a time. False: not saved.
+  function flush(): Promise<boolean> {
     clearTimeout(saveTimer.current);
-    const html = cleanHtml(el.innerHTML);
-    try {
-      await post(`/api/writing/${docId}/drafts/${draft.id}`, { html }, "PATCH");
-      setSave("saved");
-      setData((d) => (d ? { ...d, drafts: d.drafts.map((x) => (x.id === draft.id ? { ...x, html } : x)) } : d));
-    } catch {
+    const run = async (): Promise<boolean> => {
+      const mine = unsaved.current;
+      if (!mine) return true;
+      if (conflictRef.current) return false;
+      const html = cleanHtml(mine.html);
+      const r = await fetch(`/api/writing/${docId}/drafts/${mine.draftId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html, base: bases.current[mine.draftId] }) }).catch(() => null);
+      const d = r ? await r.json().catch(() => ({})) : {};
+      if (r?.ok) {
+        bases.current[mine.draftId] = d.updatedAt;
+        if (unsaved.current === mine) { unsaved.current = null; setSave("saved"); }
+        setData((x) => (x ? { ...x, drafts: x.drafts.map((y) => (y.id === mine.draftId ? { ...y, html, updatedAt: d.updatedAt } : y)) } : x));
+        return true;
+      }
+      if (r?.status === 409 && d.code === "NEWER") { conflictRef.current = true; setConflict(true); }
+      setSaveError(d.error || "");
       setSave("error");
-    }
+      return false;
+    };
+    const next = saving.current.then(run, run);
+    saving.current = next;
+    return next;
+  }
+  flushRef.current = flush;
+  useEffect(() => {
+    if (save !== "error" || conflict) return;
+    const t = setInterval(() => flushRef.current?.(), 10_000);
+    return () => clearInterval(t);
+  }, [save, conflict]);
+  useEffect(() => {
+    const back = () => { flushRef.current?.(); };
+    // Last chance while leaving: sent even as the page closes.
+    const parting = () => {
+      const mine = unsaved.current;
+      if (!mine || conflictRef.current) return;
+      const body = JSON.stringify({ html: cleanHtml(mine.html), base: bases.current[mine.draftId] });
+      if (body.length < 60_000) fetch(`/api/writing/${docId}/drafts/${mine.draftId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+    };
+    const hide = () => { if (document.visibilityState === "hidden") back(); };
+    const leaving = (e: BeforeUnloadEvent) => { if (unsaved.current) { parting(); e.preventDefault(); e.returnValue = ""; } };
+    window.addEventListener("online", back);
+    window.addEventListener("pagehide", parting);
+    window.addEventListener("beforeunload", leaving);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("online", back);
+      window.removeEventListener("pagehide", parting);
+      window.removeEventListener("beforeunload", leaving);
+      document.removeEventListener("visibilitychange", hide);
+      parting();
+    };
+  }, [docId]);
+  // Before anything that moves away from this draft. False: stay here.
+  async function settle() {
+    if (await flush()) return true;
+    setToast(conflictRef.current ? "Choose what to do with your unsaved words first." : "Not saved yet, so we stayed here. Check your connection.");
+    return false;
+  }
+  async function keepMine() {
+    const mine = unsaved.current;
+    if (!mine) return;
+    try {
+      const d = await post(`/api/writing/${docId}/drafts`, { fromDraftId: mine.draftId });
+      await post(`/api/writing/${docId}/drafts/${d.id}`, { html: cleanHtml(mine.html) }, "PATCH");
+      dropMine();
+      setDraftId(d.id);
+      await load();
+      setToast("Your words are in a new draft");
+    } catch (e: any) { setToast(e.message); }
+  }
+  function dropMine() {
+    unsaved.current = null;
+    conflictRef.current = false;
+    setConflict(false);
+    setSave("saved");
+    paper.current?.blur();
   }
   function onPaste(e: React.ClipboardEvent) {
     e.preventDefault();
@@ -210,8 +291,8 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
         </div>
         {viewer === "student" && (
           <div className="row-wrap" style={{ gap: 8 }}>
-            {editable && <button className="btn btn-sm" onClick={async () => { await flush(); const d = await post(`/api/writing/${docId}/drafts`, { fromDraftId: draft.id }); setDraftId(d.id); await load(); setToast("Copied into a new draft"); }}>+ New Draft</button>}
-            {!isMain && <button className="btn btn-sm" onClick={async () => { await flush(); await post(`/api/writing/${docId}/drafts/${draft.id}`, { isMain: true }, "PATCH"); await load(); setToast(`${draft.name} is now the main draft`); }}>★ Make Main Draft</button>}
+            {editable && <button className="btn btn-sm" onClick={async () => { if (!(await settle())) return; const d = await post(`/api/writing/${docId}/drafts`, { fromDraftId: draft.id }); setDraftId(d.id); await load(); setToast("Copied into a new draft"); }}>+ New Draft</button>}
+            {!isMain && <button className="btn btn-sm" onClick={async () => { if (!(await settle())) return; await post(`/api/writing/${docId}/drafts/${draft.id}`, { isMain: true }, "PATCH"); await load(); setToast(`${draft.name} is now the main draft`); }}>★ Make Main Draft</button>}
             {!isMain && <button className="btn btn-sm btn-ghost" onClick={async () => { if (await confirm({ title: `Delete ${draft.name}?`, body: "This draft is deleted for good. Your other drafts stay.", confirmLabel: "Delete Draft", danger: true })) { await post(`/api/writing/${docId}/drafts/${draft.id}`, {}, "DELETE"); setDraftId(null); await load(); } }}>Delete Draft</button>}
             <button className="btn btn-sm btn-ghost" onClick={() => setModal("details")}>Details</button>
           </div>
@@ -221,7 +302,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
       {(viewer === "student" || viewer === "admin") && data.drafts.length > 1 && (
         <div className="wr-tabs" role="group" aria-label="Drafts">
           {data.drafts.map((d) => (
-            <button key={d.id} className="wr-tab" aria-pressed={d.id === draft.id} onClick={async () => { if (editable) await flush(); setDraftId(d.id); setComposer(null); }}>
+            <button key={d.id} className="wr-tab" aria-pressed={d.id === draft.id} onClick={async () => { if (editable && !(await settle())) return; setDraftId(d.id); setComposer(null); }}>
               {d.isMain ? "★ " : ""}{d.name}
             </button>
           ))}
@@ -251,6 +332,17 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
                 : "This document is marked final. Reopen it to keep editing."}
             </div>
           )}
+          {conflict && (
+            <Alert tone="warning">
+              <div className="stack-sm">
+                <span><b>This draft was changed in another tab or on another device.</b> The words you just typed here aren&apos;t saved, and nothing was overwritten.</span>
+                <div className="row-wrap">
+                  <button className="btn btn-sm btn-primary" onClick={keepMine}>Save Mine as a New Draft</button>
+                  <button className="btn btn-sm" onClick={async () => { if (await confirm({ title: "Discard what you typed here?", body: "The other version stays.", confirmLabel: "Discard Mine", danger: true })) { dropMine(); await load(); } }}>Discard Mine</button>
+                </div>
+              </div>
+            </Alert>
+          )}
           {!isMain && <div className="wr-note">Comments are on the ★ main draft. Mentors only see the main draft.</div>}
           <div
             ref={paper}
@@ -264,7 +356,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
             aria-multiline={editable || undefined}
             onInput={editable ? onInput : undefined}
             onFocus={editable ? () => { try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* old browsers */ } } : undefined}
-            onBlur={editable ? () => { if (save === "saving") flush(); } : undefined}
+            onBlur={editable ? () => { if (unsaved.current) flush(); } : undefined}
             onPaste={editable ? onPaste : undefined}
             onMouseUp={() => setTimeout(onSelect, 0)}
             onKeyUp={(e) => { if (e.shiftKey) onSelect(); }}
@@ -276,7 +368,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
                 <><b className={over ? "over" : "ok"}>{count.toLocaleString()}</b> / {doc.limitCount.toLocaleString()} {unitLabel(doc.limitUnit)}{over ? " · over the limit" : ""}</>
               ) : `${count.toLocaleString()} ${unitLabel(doc.limitUnit, count)}`}
             </span>
-            <span>{editable ? (save === "saving" ? "Saving…" : save === "error" ? "Couldn't save. Check your connection." : "Saved") : `Updated ${when(draft.updatedAt)}`}</span>
+            <span>{editable ? (save === "saving" ? "Saving…" : conflict ? "Not saved" : save === "error" ? saveError || "Not saved yet. We keep trying; stay on this page." : "Saved") : `Updated ${when(draft.updatedAt)}`}</span>
           </div>
         </div>
 

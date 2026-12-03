@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { resolveFlag, type FlagAction } from "@/lib/flags";
@@ -35,7 +36,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const admin = await adminId();
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-  const { action, note } = await req.json().catch(() => ({}));
+  const { action, note } = await readBody(req);
   if (!["DISMISS", "WARN", "PAUSE", "REMOVE", "REOPEN"].includes(action)) {
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   }

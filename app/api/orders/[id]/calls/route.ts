@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { adminCan } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { parseDate } from "@/lib/validate";
@@ -46,7 +47,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!order.kind || order.status !== "IN_ESCROW") return NextResponse.json({ error: "Calls can be booked once the order is paid and in progress" }, { status: 400 });
   if (order.disputed) return NextResponse.json({ error: "Calls can't be booked while a dispute is open" }, { status: 400 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const start = parseDate(body.startTime, { maxDaysAhead: 120 });
   if (!start) return NextResponse.json({ error: "Pick a time" }, { status: 400 });
   const minutes = Number(body.minutes);
@@ -67,7 +68,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!order.kind || order.status !== "IN_ESCROW") return NextResponse.json({ error: "This order is no longer active" }, { status: 400 });
   if (order.disputed) return NextResponse.json({ error: "Calls can't be moved while a dispute is open" }, { status: 400 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const booking = order.callBookings.find((b) => b.id === body.bookingId);
   if (!booking || booking.status !== "BOOKED") return NextResponse.json({ error: "Call not found" }, { status: 404 });
   const late = isLateChange(booking);
@@ -124,7 +125,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   const ctx = await load(params);
   if ("error" in ctx) return ctx.error;
   const { order, user, isAdmin } = ctx;
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const booking = order.callBookings.find((b) => b.id === body.bookingId);
   if (!booking || booking.status !== "BOOKED") return NextResponse.json({ error: "Call not found" }, { status: 404 });
   // After a block (e.g. a report), either side can cancel at any time.

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { createFlag } from "@/lib/flags";
 import { reportReason } from "@/lib/reportReasons";
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   const limit = await rateLimit(RATE_LIMITS.reportsPerHour, userId);
   if (!limit.ok) return tooMany(limit.retryAfterSec, "You've sent a lot of reports. Please try again later, or contact us.");
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const reason = reportReason(body.reason);
   if (!reason) return NextResponse.json({ error: "Pick a reason" }, { status: 400 });
   const details = typeof body.details === "string" ? body.details.trim().slice(0, 2000) : "";

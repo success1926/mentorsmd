@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { forgetTrustedDevices, trustCookieName } from "@/lib/mfa";
@@ -41,7 +42,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const me = await memberForTwoStepSettings();
   if (!me) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const required = me.role === "SELLER";
 
   if (body.action === "use-email") {

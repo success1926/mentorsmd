@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { LEGAL_INFO, LEGAL_KINDS, isLegalKind } from "@/lib/legalKinds";
@@ -37,7 +38,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const admin = await currentAdmin("legal");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-  const { kind } = await req.json().catch(() => ({}));
+  const { kind } = await readBody(req);
   if (!isLegalKind(kind)) return NextResponse.json({ error: "Unknown document" }, { status: 400 });
 
   const existing = await prisma.legalDocument.findFirst({ where: { kind, status: "DRAFT" } });

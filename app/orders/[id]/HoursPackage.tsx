@@ -298,7 +298,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
                     style={{ background: "none", border: "none", cursor: "pointer", fontSize: 28, color: n <= reviewRating ? "var(--primary)" : "var(--line)", padding: 0 }}>★</button>
                 ))}
               </div>
-              <textarea className="input" style={{ marginBottom: 0 }} placeholder="What was it like working together? (optional)" value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
+              <textarea className="input" style={{ marginBottom: 0 }} maxLength={2000} placeholder="What was it like working together? (optional)" value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
               <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={!reviewRating || busy} onClick={review}>Submit Review</button>
             </div>
           )}

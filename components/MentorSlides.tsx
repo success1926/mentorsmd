@@ -74,7 +74,7 @@ function Slide({ m, logos, copy }: { m: SlideMentor; logos: LogoMap; copy: boole
         <ClientSchools schools={m.clientSchools} logos={logos} size={26} max={5} />
         <div className="slide-foot">
           {m.fromRateCents ? <span>From <strong>{money(m.fromRateCents)}/hr</strong></span> : null}
-          <Link href={`/mentors/${m.id}`} className="link" tabIndex={copy ? -1 : undefined} aria-label={copy ? undefined : `View ${m.name}'s profile`}>
+          <Link href={`/mentors/${m.id}`} className="link" tabIndex={copy ? -1 : undefined} aria-label={copy ? undefined : `View Profile, ${m.name}`}>
             View Profile →
           </Link>
         </div>

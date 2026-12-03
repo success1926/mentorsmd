@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { syncProfileComplete } from "@/lib/profileSync";
 import { prisma } from "@/lib/prisma";
 import { MAX_BUNDLES, MAX_SPECIALIZED } from "@/lib/options";
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
   }
   const sellerId = viewer.id;
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (!acceptedAgreement(body.agreement)) {
     return NextResponse.json({ error: "Please tick the box to accept the mentor agreement before publishing" }, { status: 400 });
   }

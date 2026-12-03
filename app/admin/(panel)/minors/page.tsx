@@ -98,7 +98,7 @@ export default function AdminMinorsPage() {
                       <b>{c.parentName}</b>
                       <span className="badge">{REQUEST[c.status] || c.status}</span>
                     </div>
-                    <span><a className="link" href={`mailto:${c.parentEmail}`}>{c.parentEmail}</a> · {c.parentPhone}</span>
+                    <span style={{ overflowWrap: "anywhere" }}><a className="link" href={`mailto:${c.parentEmail}`}>{c.parentEmail}</a> · {c.parentPhone}</span>
                     <span className="text-muted">
                       Requested {fmtDateTime(c.createdAt)}{c.lastSentAt ? ` · last emailed ${fmtDateTime(c.lastSentAt)}` : ""} · {c.remindersSent} reminder{c.remindersSent === 1 ? "" : "s"} · link expires {fmtDateTime(c.expiresAt)}
                     </span>

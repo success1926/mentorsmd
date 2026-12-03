@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { accountGate } from "@/lib/gate";
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
   const user = await me();
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   if (user.role !== "BUYER" && user.role !== "SELLER") return NextResponse.json({ error: "Nothing to do for this account" }, { status: 400 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const meta = requestMeta(req);
 
   if (body.action === "profile") {

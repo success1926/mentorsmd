@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { checkPassword } from "@/lib/auth";
 import { checkLoginAttest } from "@/lib/appAttest";
 import { appSignInEnabled, cleanDeviceName, cleanPlatform, makeChallenge, startAppSession } from "@/lib/appAuth";
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
 // The same password check and limits as the website's login (lib/auth.ts).
 export async function POST(req: Request) {
   if (!appSignInEnabled()) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const platform = cleanPlatform(body.platform);
   if (!platform) return NextResponse.json({ error: "Update the app to sign in." }, { status: 400 });
   const email = typeof body.email === "string" ? body.email.slice(0, 320) : "";

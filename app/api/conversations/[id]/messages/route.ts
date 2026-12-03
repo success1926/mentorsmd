@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { sendLive } from "@/lib/realtime";
 import { isOurPath } from "@/lib/storage";
@@ -68,7 +69,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const convo = await assertParticipant(params.id, me.id);
   if (!convo) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
 
-  const payload = await req.json().catch(() => ({}));
+  const payload = await readBody(req);
   const { body, attachmentUrl, attachmentName } = payload;
   const text = typeof body === "string" ? body : "";
   if (!text.trim() && !attachmentUrl) {

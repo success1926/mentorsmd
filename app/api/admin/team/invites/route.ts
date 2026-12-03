@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_INVITE_DAYS, ADMIN_ROLE_LABEL, currentAdmin, findCustomRole, newInviteToken } from "@/lib/adminTeam";
 import { normalizeEmail } from "@/lib/validate";
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const r = await rateLimit(RATE_LIMITS.teamInvitePerHour, admin.id);
   if (!r.ok) return tooMany(r.retryAfterSec);
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const email = normalizeEmail(body.email);
   if (!email) return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
   const adminRole = body.adminRole === "OWNER" ? "OWNER" : "ADMIN";

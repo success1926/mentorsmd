@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { createAndSendInvite } from "@/lib/invites";
@@ -16,7 +17,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
   const adminId = admin.id;
 
-  const { action } = (await req.json().catch(() => ({}))) as { action?: string };
+  const { action } = (await readBody(req)) as { action?: string };
   const app = await prisma.mentorApplication.findUnique({ where: { id: params.id } });
   if (!app) return NextResponse.json({ error: "Application not found" }, { status: 404 });
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { docForUser, logEvent, sendCheck } from "@/lib/writing";
@@ -18,7 +19,7 @@ export async function POST(req: Request, { params }: { params: { threadId: strin
   const a = await docForUser(thread.docId, me);
   if (!a || (a.viewer === "mentor" && thread.authorId !== me.id)) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
   if (!a.canReply) return NextResponse.json({ error: "Your package with this student has ended, so you can read but not reply." }, { status: 403 });
-  const b = await req.json().catch(() => ({}));
+  const b = await readBody(req);
   const notify = [a.doc.studentId, thread.authorId].filter((id) => id !== me.id);
 
   if (b.action === "reply") {

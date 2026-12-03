@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS, rateLimit } from "@/lib/rateLimit";
 import { ipKey } from "@/lib/request";
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   const limit = await rateLimit(RATE_LIMITS.trackPerIpHour, ipKey(req));
   if (!limit.ok) return ok;
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const { visitorId, source } = attributionFromCookieHeader(req.headers.get("cookie"));
   const me = sessionUser(await getSession());
   const userId: string | null = me?.id || null;

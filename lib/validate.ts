@@ -18,7 +18,7 @@ export const LIMITS = {
 export function normalizeEmail(email: unknown): string | null {
   if (typeof email !== "string") return null;
   const e = email.trim().toLowerCase();
-  if (e.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
+  if (e.length > 254 || !/^[\x21-\x3f\x41-\x7e]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
   return e;
 }
 
@@ -42,5 +42,5 @@ export function parseDate(value: unknown, opts: { allowPast?: boolean; maxDaysAh
 export const PASSWORD_RULE = "Password must be at least 8 characters";
 
 export function isValidNewPassword(pw: unknown): pw is string {
-  return typeof pw === "string" && pw.length >= 8 && pw.length <= 200;
+  return typeof pw === "string" && pw.trim().length >= 8 && pw.length <= 200;
 }

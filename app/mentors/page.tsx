@@ -16,7 +16,7 @@ import { matchMentor } from "@/lib/guidedMatch";
 import { MENTOR_QUICK_LINKS as QUICK, quickLinkHref } from "@/lib/options";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Find Your Mentor", description: "Browse vetted medical school admissions mentors by specialty, who they help most and price: personal statements, secondaries, MMI and interview prep, MCAT and more." };
+export const metadata = { alternates: { canonical: "/mentors" }, title: "Find Your Mentor", description: "Browse vetted medical school admissions mentors by specialty, who they help most and price: personal statements, secondaries, MMI and interview prep, MCAT and more." };
 
 type SP = Record<string, string | string[] | undefined>;
 

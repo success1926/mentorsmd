@@ -274,7 +274,7 @@ function Thread({ conversationId }: { conversationId: string }) {
       <div className="thread">
         <div className="thread-head">
           <PersonAvatar person={other} size={40} fontSize={15} />
-          <div className="grow stack-sm" style={{ gap: 0 }}>
+          <div className="grow stack-sm thread-who" style={{ gap: 0 }}>
             <div className="row" style={{ gap: 8 }}>
               <b>{other?.name}</b>
               {role === "SELLER" && <MinorBadge person={other} />}

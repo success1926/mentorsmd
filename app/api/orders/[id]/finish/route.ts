@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { FinishError, markWorkComplete, studentResponds } from "@/lib/orderFinish";
 import { requireUser } from "@/lib/session";
 
@@ -11,7 +12,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const note = typeof body.note === "string" ? body.note : "";
   try {
     if (body.action === "MARK_COMPLETE") await markWorkComplete(params.id, userId);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { parseDate } from "@/lib/validate";
 import { CallError } from "@/lib/callBooking";
 import { bookIntroCall } from "@/lib/introCalls";
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const r = await rateLimit(RATE_LIMITS.messagesPerMinute, `intro:${studentId}`);
   if (!r.ok) return tooMany(r.retryAfterSec, "Please wait a moment and try again.");
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (typeof body.mentorId !== "string") return NextResponse.json({ error: "That mentor doesn't exist" }, { status: 404 });
   const start = parseDate(body.startTime, { maxDaysAhead: 120 });
   if (!start) return NextResponse.json({ error: "Pick a time" }, { status: 400 });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { isBot } from "@/lib/honeypot";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { clientIp, ipKey } from "@/lib/request";
@@ -10,7 +11,7 @@ import { GiftError, cleanGiftForm, startGiftCheckout } from "@/lib/gifts";
 // Protected like the other public forms: hidden trap field, per-IP and
 // per-email limits, reCAPTCHA.
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   // A bot filled in the hidden field: no checkout.
   if (isBot(body)) return NextResponse.json({ error: "Couldn't start checkout. Please try again." }, { status: 400 });
 

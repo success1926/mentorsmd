@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { declineConsent, giveConsent } from "@/lib/minors";
 import { requestMeta } from "@/lib/legal";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
@@ -11,7 +12,7 @@ import { ipKey } from "@/lib/request";
 export async function POST(req: Request, { params }: { params: { token: string } }) {
   const r = await rateLimit(RATE_LIMITS.parentPagePerIpHour, ipKey(req));
   if (!r.ok) return tooMany(r.retryAfterSec);
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
 
   if (body.action === "decline") {
     const res = await declineConsent(params.token);

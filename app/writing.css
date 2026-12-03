@@ -55,7 +55,7 @@
 .wr-rail h4 { margin: 4px 2px; }
 .wr-th { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 14px; cursor: pointer; text-align: left; }
 .wr-th.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
-.wr-th.res { opacity: .75; }
+.wr-th.res { background: #F7F5FB; }
 .wr-quote { display: block; font-family: var(--font-display), Georgia, serif; font-size: 14px; color: var(--muted); border-left: 3px solid #FFD25E; padding-left: 8px; margin-bottom: 8px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .wr-th.t1 .wr-quote { border-left-color: #9CCBFF; }
 .wr-th.t2 .wr-quote { border-left-color: var(--pink); }

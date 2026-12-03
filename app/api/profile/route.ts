@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { LIMITS, isNonEmptyString } from "@/lib/validate";
 import { SCHOOL_TYPES, STAGES, UNDERGRAD_SCHOOL_MAX, isUndergrad, isValue, ownSchoolLabel, schoolTypeOptional, usesOwnSchool } from "@/lib/options";
@@ -72,7 +73,7 @@ export async function PATCH(req: Request) {
 
   const userId = signedIn.id;
   const isSeller = signedIn.role === "SELLER";
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const data: {
     name?: string;
     credential?: string | null;

@@ -373,8 +373,8 @@ function Card({ m, r, best, picks, logos }: { m: BrowseMentor; r: MatchResult; b
           </small>
         )}
         <div className="gb-acts">
-          <Link href={`/mentors/${m.id}?intro=1`} className="btn btn-sm" aria-label={`Book a free intro call with ${m.name}`}>Free Intro Call</Link>
-          <Link href={`/mentors/${m.id}`} className="btn btn-primary btn-sm" aria-label={`View ${m.name}'s profile`}>View Profile</Link>
+          <Link href={`/mentors/${m.id}?intro=1`} className="btn btn-sm" aria-label={`Free Intro Call with ${m.name}`}>Free Intro Call</Link>
+          <Link href={`/mentors/${m.id}`} className="btn btn-primary btn-sm" aria-label={`View Profile, ${m.name}`}>View Profile</Link>
         </div>
       </div>
     </article>
@@ -468,7 +468,7 @@ function Spotlight({ mentors, logos }: { mentors: BrowseMentor[]; logos: LogoMap
             </span>
           </div>
         )}
-        <Link href={`/mentors/${m.id}`} className="btn btn-ghost-line" aria-label={`View ${m.name}'s profile`}>View Profile</Link>
+        <Link href={`/mentors/${m.id}`} className="btn btn-ghost-line" aria-label={`View Profile, ${m.name}`}>View Profile</Link>
       </div>
       {auto && <PauseButton paused={paused} onToggle={() => setPaused((p) => !p)} what="the featured mentors" />}
     </section>

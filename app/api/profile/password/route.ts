@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
 import { isValidNewPassword, PASSWORD_RULE } from "@/lib/validate";
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   if (me instanceof NextResponse) return me;
   const userId = me.id;
 
-  const { currentPassword, newPassword } = await req.json().catch(() => ({}));
+  const { currentPassword, newPassword } = await readBody(req);
   if (!isValidNewPassword(newPassword)) return NextResponse.json({ error: PASSWORD_RULE }, { status: 400 });
 
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });

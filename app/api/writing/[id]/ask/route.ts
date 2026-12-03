@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { activeOrderBetween, docForUser, logEvent, mentorAccess, sendCheck } from "@/lib/writing";
@@ -18,7 +19,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const a = await docForUser(params.id, me);
   if (!a || a.viewer !== "student") return NextResponse.json({ error: "Document not found" }, { status: 404 });
   if (a.doc.status === "FINAL") return NextResponse.json({ error: "This document is final. Reopen it first." }, { status: 400 });
-  const b = await req.json().catch(() => ({}));
+  const b = await readBody(req);
   const mentorId = String(b.mentorId || "");
   const share = a.doc.shares.find((s) => s.mentorId === mentorId);
   if (!share) return NextResponse.json({ error: "Share the document with this mentor first." }, { status: 400 });

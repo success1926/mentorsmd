@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { headers } from "next/headers";
 import { appSignInEnabled, bearerFrom } from "@/lib/appAuth";
 import { cleanWebPath, issueWebPass } from "@/lib/appWeb";
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   const limit = await rateLimit(RATE_LIMITS.appWebPassPerHour, me.id);
   if (!limit.ok) return tooMany(limit.retryAfterSec, "Too many pages opened. Please try again later.");
 
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const path = cleanWebPath(body?.path);
   if (!path) return NextResponse.json({ error: "Open this page on the website.", code: "USE_BROWSER" }, { status: 400 });
   const pass = await issueWebPass(appSid, me.id, path);

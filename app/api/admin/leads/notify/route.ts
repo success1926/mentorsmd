@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { logAdminAction } from "@/lib/adminLog";
 import { sendWaitlistMentorsAvailableEmail, SITE_URL } from "@/lib/email";
@@ -36,7 +37,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const admin = await leadsAdmin();
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-  const body = (await req.json().catch(() => ({}))) as { after?: unknown };
+  const body = (await readBody(req)) as { after?: unknown };
   // Within one run, the page passes the last id it handled, so a signup
   // whose email failed isn't retried over and over in the same run.
   const after = typeof body.after === "string" && body.after ? body.after : undefined;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { appSignInEnabled } from "@/lib/appAuth";
 import { registerAttestKey } from "@/lib/appAttest";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   if (!appSignInEnabled()) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const r = await rateLimit(RATE_LIMITS.attestRegisterPerIp, ipKey(req));
   if (!r.ok) return tooMany(r.retryAfterSec, "Too many sign-in attempts. Please wait a bit and try again.");
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const result = await registerAttestKey(body);
   if ("code" in result) return NextResponse.json({ error: result.error, code: result.code }, { status: result.status });
   return NextResponse.json({ ok: true });

@@ -57,6 +57,10 @@ export function MentorApplicationForm() {
       if (fileRef.current) fileRef.current.value = "";
       return setError("Your resume must be a PDF or Word file (.pdf, .doc or .docx).");
     }
+    if (file.size === 0) {
+      if (fileRef.current) fileRef.current.value = "";
+      return setError("That file is empty. Please pick another.");
+    }
     if (file.size > RESUME_MAX_BYTES) {
       if (fileRef.current) fileRef.current.value = "";
       return setError("Your resume must be 5MB or smaller.");

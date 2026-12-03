@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { isDayString } from "@/lib/tz";
 import { isOurPath } from "@/lib/storage";
@@ -14,7 +15,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const mentorId = me.id;
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const note = typeof body.note === "string" ? body.note.trim() : "";
   if (note.length < 3) return NextResponse.json({ error: "Add a short note about what you worked on" }, { status: 400 });
   if (note.length > 2000) return NextResponse.json({ error: "Please keep the note under 2000 characters" }, { status: 400 });

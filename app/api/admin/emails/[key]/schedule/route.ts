@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { logAdminAction } from "@/lib/adminLog";
@@ -14,7 +15,7 @@ export async function PUT(req: Request, { params }: { params: { key: string } })
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const def = EMAILS[params.key];
   if (!def?.schedule) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const input = await req.json().catch(() => ({}));
+  const input = await readBody(req);
   const enabled = input.enabled === true;
   const timing = typeof input.timing === "string" ? input.timing.replace(/\s+/g, " ").trim().slice(0, 120) : "";
   const { error } = parseTiming(timing);

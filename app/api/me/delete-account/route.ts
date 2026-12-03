@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/session";
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
   const me = await requireRole("ADMIN", "SELLER", "BUYER");
   if (me instanceof NextResponse) return me;
   const userId = me.id;
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   if (String(body.confirm || "").trim().toUpperCase() !== "DELETE") {
     return NextResponse.json({ error: "Type DELETE to confirm." }, { status: 400 });
   }

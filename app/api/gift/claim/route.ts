@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/body";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { ipKey } from "@/lib/request";
 import { requestMeta } from "@/lib/legal";
@@ -11,7 +12,7 @@ import { UNDER_13_MESSAGE } from "@/lib/legalKinds";
 export async function POST(req: Request) {
   const limit = await rateLimit(RATE_LIMITS.giftClaimPerIpHour, ipKey(req));
   if (!limit.ok) return tooMany(limit.retryAfterSec);
-  const body = await req.json().catch(() => ({}));
+  const body = await readBody(req);
   const r = await claimGift(body, requestMeta(req));
   if (r.ok === true) return NextResponse.json(r);
   if ("under13" in r) return NextResponse.json({ error: UNDER_13_MESSAGE, code: "UNDER_13" }, { status: 400 });
