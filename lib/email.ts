@@ -315,6 +315,9 @@ export async function sendCreditIssuedEmail(toEmail: string, v: { name: string; 
   });
 }
 
+// "October 28, 2026" (US Eastern), for the parent emails.
+const longDay = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", year: "numeric", month: "long", day: "numeric" });
+
 // Gifts from a parent (lib/gifts.ts): to the student, and the parent's receipt.
 export async function sendGiftReceivedEmail(
   toEmail: string,
@@ -342,7 +345,7 @@ export async function sendGiftReceiptEmail(
     studentFirstName: firstName(v.studentName),
     giftLine: v.giftLine,
     amount: money(v.amountCents),
-    paidOn: v.paidAt.toDateString(),
+    paidOn: longDay(v.paidAt),
     consentNote: v.under18
       ? `Because ${firstName(v.studentName)} is under 18, they'll need your consent before they can use MentorsMD. That's a separate email we send you once they set up their account.`
       : "",
@@ -483,7 +486,7 @@ export async function sendParentConsentEmail(
     studentName,
     studentFirstName: firstName(studentName),
     consentLink: consentUrl,
-    expiresOn: expiresAt.toDateString(),
+    expiresOn: longDay(expiresAt),
   });
 }
 
@@ -511,7 +514,7 @@ export async function sendParentReceiptEmail(
     packageTitle: order.gigTitle,
     mentorName: order.mentorName,
     amount: money(order.amountCents),
-    paidOn: order.paidAt.toDateString(),
+    paidOn: longDay(order.paidAt),
     dueDate: order.dueDate ? order.dueDate.toDateString() : "",
     parentLink: parentUrl,
   });
