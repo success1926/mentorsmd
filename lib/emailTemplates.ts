@@ -41,6 +41,7 @@ export type EmailDef = {
   subject: string;
   body: string;
   vars: EmailVar[];
+  heading?: string; // parent emails: the big line in the painted header
   required?: string[]; // variables that must stay in the body (security-sensitive emails)
   // Only sent for orders from before the hourly redesign (Oct 2026), which
   // no longer exist: kept so that old code still works, but not listed in
@@ -102,6 +103,7 @@ export const blocks = {
 
 // ---- Shared variables ----
 const SITE = "https://mentorsmd.com";
+const SITE_WWW = "https://www.mentorsmd.com"; // images in emails
 const text = (name: string, label: string, sample: string, extra: Partial<EmailVar> = {}): EmailVar => ({ name, label, sample, ...extra });
 const link = (name: string, label: string, sample: string, extra: Partial<EmailVar> = {}): EmailVar => ({ name, label, sample, kind: "link", ...extra });
 const block = (name: string, label: string, sample: string): EmailVar => ({ name, label, sample, kind: "block", optional: true });
@@ -949,6 +951,7 @@ const LIST: EmailDef[] = [
     description: "Sent to a parent or guardian when a student under 18 signs up, asking for consent.",
     group: "PARENTS",
     subject: "{{studentName}} needs your consent to use MentorsMD",
+    heading: "{{studentName}} Needs Your Consent",
     body: PARENT_CONSENT_BODY(),
     vars: PARENT_CONSENT_VARS(),
     required: ["consentLink"],
@@ -959,6 +962,7 @@ const LIST: EmailDef[] = [
     description: "Reminder to a parent or guardian who hasn't answered the consent request yet.",
     group: "PARENTS",
     subject: "Reminder: {{studentName}} needs your consent to use MentorsMD",
+    heading: "{{studentName}} Still Needs Your Consent",
     body: PARENT_CONSENT_BODY(),
     vars: PARENT_CONSENT_VARS(),
     required: ["consentLink"],
@@ -969,11 +973,12 @@ const LIST: EmailDef[] = [
     description: "Sent to the parent once they consent, with their private parent page link.",
     group: "PARENTS",
     subject: "Consent recorded for {{studentName}}",
+    heading: "Your Consent Is Recorded",
     body: [
       "Hi {{parentFirstName}},",
       "Thank you. Your consent for **{{studentName}}** to use MentorsMD is recorded, and their account is now active.",
       "You'll get a receipt by email for every order. You can see their orders and calls at any time, or withdraw your consent, from your private parent page:",
-      "[Open your parent page]({{parentLink}})",
+      "[[Open Your Parent Page]]({{parentLink}})",
       "> Keep this link private: anyone with it can see the order history. It stops working when {{studentFirstName}} turns 18.",
     ].join("\n\n"),
     vars: [
@@ -990,12 +995,13 @@ const LIST: EmailDef[] = [
     description: "A receipt sent to the parent for each order a student under 18 pays for.",
     group: "PARENTS",
     subject: "Receipt: {{studentName}} booked {{packageTitle}}",
+    heading: "Your Receipt",
     body: [
       "Hi {{parentFirstName}},",
       "**{{studentName}}** booked a package on MentorsMD.",
       "**Package:** {{packageTitle}}\n**Mentor:** {{mentorName}}\n**Amount paid:** {{amount}}\n**Date:** {{paidOn}}",
       "Every call and block of written work is logged on the package, and you can see it all from the link below.",
-      "[See all orders and calls]({{parentLink}})",
+      "[[See All Orders and Calls]]({{parentLink}})",
     ].join("\n\n"),
     vars: [
       text("parentFirstName", "The parent's first name", "Maria"),
@@ -1003,7 +1009,7 @@ const LIST: EmailDef[] = [
       V.packageTitle,
       V.mentorName,
       text("amount", "Amount paid", "$100.00"),
-      text("paidOn", "Date paid", "Tue Oct 14 2026"),
+      text("paidOn", "Date paid", "October 14, 2026"),
       text("dueDate", "Due date (the line is left out if there's none)", "Fri Oct 24 2026", { optional: true }),
       V.parentLink,
     ],
@@ -1015,13 +1021,14 @@ const LIST: EmailDef[] = [
     description: "Sent to the parent or guardian who bought a gift on the Gift page, once the payment clears: what they bought, and their private gift page.",
     group: "PARENTS",
     subject: "Receipt: your gift to {{studentName}}",
+    heading: "Thank You for Your Gift",
     body: [
       "Hi {{parentFirstName}},",
       "Thank you. Your gift to **{{studentName}}** is paid, and we've emailed {{studentFirstName}} to let them know.",
       "**Gift:** {{giftLine}}\n**Amount paid:** {{amount}}\n**Date:** {{paidOn}}",
       "{{consentNote}}",
       "You can see what you bought, and for a package the hours used and calls held, on your private gift page. Stripe also emails you its own card receipt.",
-      "[[Open your gift page]]({{giftLink}})",
+      "[[Open Your Gift Page]]({{giftLink}})",
       "> Keep this link private: anyone with it can see this gift. It doesn't show any messages.",
     ].join("\n\n"),
     vars: [
@@ -1030,7 +1037,7 @@ const LIST: EmailDef[] = [
       text("studentFirstName", "The student's first name", "Jordan"),
       text("giftLine", "What was bought", "Personal statement review (5 hours) with Dr. Priya Shah"),
       text("amount", "Amount paid", "$400.00"),
-      text("paidOn", "Date paid", "Tue Oct 27 2026"),
+      text("paidOn", "Date paid", "October 27, 2026"),
       text("consentNote", "For students under 18: consent is asked separately (left out otherwise)", "Because Jordan is under 18, they'll need your consent before they can use MentorsMD. That's a separate email we send you once they set up their account.", { optional: true }),
       link("giftLink", "The parent's private gift page", `${SITE}/gift/sample-link`),
     ],
@@ -1261,7 +1268,7 @@ function PARENT_CONSENT_BODY() {
     "Hi {{parentFirstName}},",
     "**{{studentName}}** created a student account on MentorsMD, where students applying to medical school get one-on-one help from vetted medical students, residents, gap-year students and more.",
     "Because {{studentFirstName}} is under 18, their account stays paused until a parent or guardian reads our Terms and the Parental Consent form and consents.",
-    "[[Review and give consent]]({{consentLink}})",
+    "[[Review and Give Consent]]({{consentLink}})",
     '> This link expires on {{expiresOn}}. If you don\'t know this student, or don\'t want them to use MentorsMD, you can ignore this email or choose "I don\'t consent" on the page.',
   ].join("\n\n");
 }
@@ -1271,7 +1278,7 @@ function PARENT_CONSENT_VARS(): EmailVar[] {
     V.studentName,
     text("studentFirstName", "The student's first name", "Jordan"),
     link("consentLink", "The private consent link", `${SITE}/parent/consent?token=sample`),
-    text("expiresOn", "When the consent link expires", "Tue Oct 28 2026"),
+    text("expiresOn", "When the consent link expires", "October 28, 2026"),
   ];
 }
 
@@ -1385,8 +1392,54 @@ export function renderBody(def: Pick<EmailDef, "vars">, body: string, values: Va
   return out.join("\n");
 }
 
-export function renderEmail(def: Pick<EmailDef, "vars">, tpl: { subject: string; body: string }, values: Values) {
-  return { subject: renderSubject(def, tpl.subject, values), html: renderBody(def, tpl.body, values) };
+// ---- The parent emails' look (Dec 2026 redesign) ----
+// A painted header with a big line, the admin's text below it, and a small
+// footer. Tables and inline styles only, because email apps ignore the rest.
+// The text itself is rendered as before, so wording edited in Admin -> Emails
+// keeps working.
+const P_SANS = "font-family:'Hanken Grotesk','Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
+const P_SERIF = "font-family:'Newsreader',Georgia,'Times New Roman',serif;";
+const P_BUTTON = `display:inline-block;background:#5536D6;color:#ffffff;padding:15px 28px;border-radius:8px;text-decoration:none;font-size:16px;font-weight:600;${P_SANS}`;
+
+function parentHtml(def: RenderDef, body: string, values: Values) {
+  const vars = varMap(def);
+  // "**Label:** value" lines, two or more together, become a list with thin lines.
+  const inner = renderBody(def, body, values)
+    .split("\n")
+    .map((p) => {
+      const lines = p.replace(/^<p>|<\/p>$/g, "").split("<br/>");
+      const facts = lines.map((l) => l.match(/^<strong>([^<]+):<\/strong>\s+([\s\S]+)$/));
+      if (p.startsWith("<p>") && facts.length > 1 && facts.every(Boolean)) {
+        const rows = facts.map((m) => `<tr><td style="padding:13px 16px 13px 0;border-bottom:1px solid #D9D3E6;color:#5F5A78;font-size:15px;${P_SANS}" valign="top">${m![1]}</td><td align="right" style="padding:13px 0;border-bottom:1px solid #D9D3E6;color:#1B1834;font-size:16px;font-weight:600;${P_SANS}" valign="top">${m![2]}</td></tr>`).join("");
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:2px solid #1B1834;margin:24px 0;">${rows}</table>`;
+      }
+      return p
+        .replaceAll(BUTTON_STYLE, P_BUTTON)
+        .replace(/^<p>/, '<p style="margin:0 0 18px;">')
+        .replace('<p style="color:#555;">', '<p style="margin:26px 0 0;padding-top:18px;border-top:1px solid #D9D3E6;color:#5F5A78;font-size:14px;line-height:1.5;">')
+        .replace(/^<p style="margin:0 0 18px;">(?=<a [^>]*background:#5536D6)/, '<p style="margin:28px 0;">');
+    })
+    .join("\n");
+  const heading = def.heading ? renderLine(def.heading, vars, values) : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F4F1FA" style="background:#F4F1FA;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">
+<tr><td bgcolor="#4A1F52" background="${SITE_WWW}/images/email/paint-rose.jpg" style="background:#4A1F52 url('${SITE_WWW}/images/email/paint-rose.jpg') center / cover no-repeat;padding:30px 32px 34px;">
+<p style="margin:0 0 54px;color:#ffffff;font-size:19px;font-weight:700;${P_SANS}">MentorsMD</p>
+<h1 style="margin:0;color:#ffffff;font-size:38px;line-height:1.1;font-weight:400;${P_SERIF}">${heading}</h1>
+</td></tr>
+<tr><td style="padding:34px 32px 38px;color:#1B1834;font-size:17px;line-height:1.55;${P_SANS}">${inner}</td></tr>
+<tr><td bgcolor="#15112C" style="background:#15112C;padding:24px 32px;color:#B9B2DA;font-size:14px;line-height:1.5;${P_SANS}">MentorsMD: vetted mentors for the road to medical school.<br/>Questions? <a href="${SITE_WWW}/contact" style="color:#CFC4FF;">Contact Us</a></td></tr>
+</table>
+</td></tr></table>`;
+}
+
+type RenderDef = Pick<EmailDef, "vars"> & Partial<Pick<EmailDef, "group" | "heading">>;
+
+export function renderEmail(def: RenderDef, tpl: { subject: string; body: string }, values: Values) {
+  return {
+    subject: renderSubject(def, tpl.subject, values),
+    html: def.group === "PARENTS" ? parentHtml(def, tpl.body, values) : renderBody(def, tpl.body, values),
+  };
 }
 
 export function sampleValues(def: EmailDef): Values {
