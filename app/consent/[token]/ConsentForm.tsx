@@ -46,8 +46,9 @@ export function ConsentForm({ token, studentName, expiresAt }: { token: string; 
   }
 
   return (
-    <section className="card stack">
-      <h2 className="block-title">Sign</h2>
+    <section className="pr-step">
+      <h2><span aria-hidden="true">3</span>Sign</h2>
+      <div className="pr-sign">
       <label className="check" style={{ alignItems: "flex-start" }}>
         <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} style={{ marginTop: 3 }} />
         <span>
@@ -65,6 +66,7 @@ export function ConsentForm({ token, studentName, expiresAt }: { token: string; 
         <button className="btn btn-ghost" disabled={busy} onClick={() => send("decline")}>I Don&apos;t Consent</button>
       </div>
       <span className="text-muted small">This link works until {fmtDay(expiresAt)}.</span>
+      </div>
     </section>
   );
 }
