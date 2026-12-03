@@ -27,7 +27,7 @@
 //      transfer for this payout already exists.
 import { prisma } from "@/lib/prisma";
 import { stripe, isDefiniteStripeFailure } from "@/lib/stripe";
-import { payoutsReady } from "@/lib/stripeAccountStatus";
+import { payoutsState } from "@/lib/stripeAccountStatus";
 import { reportError } from "@/lib/sentry";
 import { sendPayoutSentEmail } from "@/lib/email";
 import { money } from "@/lib/options";
@@ -141,7 +141,14 @@ async function payMentor(m: MentorForPayout, period: string, now: Date): Promise
   if (!m.stripeAccountId) return { kind: "skipped", reason: "Payouts not connected" };
   // Started Stripe's form but didn't finish: skip (the hours wait for the
   // next run) rather than a transfer that fails.
-  if (!(await payoutsReady(m.stripeAccountId))) return { kind: "skipped", reason: "Payout setup not finished on Stripe" };
+  const state = await payoutsState(m.stripeAccountId);
+  if (state === "unknown") {
+    const note = `[NEEDS MANUAL CHECK] ${m.name}'s ${periodLabel(period)} payout was skipped: Stripe couldn't be reached. Run payouts again.`;
+    console.error(note);
+    await reportError(note, undefined, { mentorId: m.id, period }, "fatal");
+    return { kind: "skipped", reason: "Stripe couldn't be reached; run payouts again" };
+  }
+  if (state !== "ready") return { kind: "skipped", reason: "Payout setup not finished on Stripe" };
 
   let claimed: { payoutId: string; amountCents: number; minutes: number; heldCents: number } | { closed: number } | null;
   try {

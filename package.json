@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "npx -y tsx@4 --test tests/*.test.ts scripts/*.test.ts",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio"
   },

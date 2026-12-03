@@ -39,7 +39,7 @@ import { siteUrl } from "@/lib/siteUrl";
 import { firstName, money } from "@/lib/format";
 import { OFFER_KINDS, hoursLabel, offerMinutes, offerRate, priceFor } from "@/lib/pricing";
 import { isMentorListed } from "@/lib/mentor";
-import { payoutsReady } from "@/lib/stripeAccountStatus";
+import { payoutsReady, payoutsState } from "@/lib/stripeAccountStatus";
 import { blockBetween } from "@/lib/blocks";
 import { lockCredit } from "@/lib/credit";
 import { fundsAvailableFor } from "@/lib/hourCheckout";
@@ -130,7 +130,9 @@ async function giftableOffer(gigId: string, student: StudentRow | null, under18:
   if (!gig || !gig.active || !gig.kind || !OFFER_KIND_LIST.includes(gig.kind)) throw new GiftError("That package isn't available any more.", 404);
   const mentor = await prisma.user.findUnique({ where: { id: gig.sellerId } });
   if (!mentor || mentor.role !== "SELLER" || !isMentorListed(mentor)) throw new GiftError("This mentor isn't taking new orders right now.");
-  if (!(await payoutsReady(mentor.stripeAccountId))) throw new GiftError("This mentor isn't taking new orders right now.");
+  const payouts = await payoutsState(mentor.stripeAccountId);
+  if (payouts === "unknown") throw new GiftError("We can't take payments right now. Please try again in a few minutes.", 503);
+  if (payouts !== "ready") throw new GiftError("This mentor isn't taking new orders right now.");
   if ((under18 || !!student?.minorStatus) && !mentor.acceptsMinors) throw new GiftError("This mentor works with students 18 and over. You can give MentorsMD credit instead, to use with any mentor.");
   if (student) {
     const b = await blockBetween(student.id, mentor.id);

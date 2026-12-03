@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron/monthly-payouts",
-      "schedule": "0 14 24 * *"
+      "schedule": "0 14,18 24 * *"
     },
     {
       "path": "/api/cron/safety",
