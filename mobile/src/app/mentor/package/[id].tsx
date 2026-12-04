@@ -73,7 +73,7 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
         {o.buyer?.minorStatus ? <Chip label="Under 18" tone="gray" /> : null}
         {isLowOnHours(o) ? <Chip label="Running Low" tone="warn" /> : null}
       </RowV>
-      {o.buyer?.minorStatus ? <Card tone="tint"><TT>Student Under 18</TT><Note>Their parent gave consent and gets a receipt for every order. Calls are recorded.</Note></Card> : null}
+      {o.buyer?.minorStatus ? <Card tone="tint"><TT>Student Under 18</TT><Note>Their parent gave consent and gets a receipt for every order. Calls may be recorded.</Note></Card> : null}
 
       {phase === "AWAITING_STUDENT" && left !== null ? (
         <Card tone="tint"><Note ink>You marked this complete. {who} has {left} hours to respond; it’s approved automatically after that.</Note></Card>
