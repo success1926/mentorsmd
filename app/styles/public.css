@@ -233,7 +233,9 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .slide-say > p { color: var(--muted); }
 .slide-school { display: flex; gap: 12px; align-items: center; margin: 18px 0; font-weight: 500; }
 .slide .client-schools { margin-bottom: 18px; }
-.slide-foot { display: flex; gap: 6px 18px; align-items: center; flex-wrap: wrap; }
+/* The price row sits at the bottom of every slide; the rest stays centered above it. */
+.slide .slide-say > :first-child { margin-top: auto; }
+.slide-foot { margin-top: auto; display: flex; gap: 6px 18px; align-items: center; flex-wrap: wrap; }
 .slides-pause { display: flex; justify-content: flex-end; margin-top: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .slides { overflow-x: auto; padding: 0 32px; }
@@ -631,8 +633,8 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
   .how-frame { aspect-ratio: 0.72; }
   .how-row h3 button { font-size: 20px; padding: 17px 0; }
   .phone { height: 80%; }
-  .slide { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .slide-say { justify-content: flex-start; }
+  .slide { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .slide .slide-say > :first-child { margin-top: 0; }
   .slides-track { animation-duration: calc(var(--slides-time, 48s) * 0.75); }
   .team-strip { padding-inline: 16px; scroll-padding-left: 16px; margin-top: 40px; }
   .team-card { aspect-ratio: 0.86; }
