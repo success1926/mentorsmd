@@ -21,7 +21,7 @@ import type { CaptureResult, PostHog } from "posthog-js";
 //    anything marked `ph-no-capture` (message threads) is never captured.
 //  - On account pages, clicks are counted without the words on the button
 //    (which can be people's names).
-//  - Do Not Track is respected. Tokens in addresses (consent links,
+//  - Do Not Track is respected. Tokens in addresses (consent, parent and gift links,
 //    password resets, invites) are removed before anything is sent.
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -32,7 +32,7 @@ const RECORDABLE = [/^\/$/, /^\/mentors(\/[^/]+)?\/?$/, /^\/senior-team\/?$/, /^
 export const recordable = (path: string) => RECORDABLE.some((r) => r.test(path));
 
 // Paths whose last part is a private token.
-const TOKEN_PATHS = /\/(consent|parent)\/[^/?#"'\s]+/g;
+const TOKEN_PATHS = /\/(consent|parent|gift|api\/calendar)\/(?!claim\b|google\b)[^/?#"'\s]+/g;
 // Query values that must never leave the browser.
 const SECRET_PARAMS = /([?&])(token|code|email|callbackUrl|mfaTicket)=[^&#"'\s]*/gi;
 export const hasSecretParams = (query: string) => query.search(SECRET_PARAMS) !== -1;
