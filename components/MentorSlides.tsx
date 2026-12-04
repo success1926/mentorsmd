@@ -51,6 +51,8 @@ export function MentorSlides({ mentors, logos }: { mentors: SlideMentor[]; logos
 function Slide({ m, logos, copy }: { m: SlideMentor; logos: LogoMap; copy: boolean }) {
   const rank = mentorRank(m.mentorStage) || mentorStageTag(m.mentorStage);
   const cred = credentialLine(m.credential, m.mentorStage) || rank;
+  // One hour, not the cheaper package rate (same as the Browse cards).
+  const rate = m.hourlyRateCents ?? m.fromRateCents;
   return (
     <article className="slide" aria-hidden={copy || undefined}>
       <div className="slide-photo" style={{ background: tintFor(m.id) }}>
@@ -74,7 +76,7 @@ function Slide({ m, logos, copy }: { m: SlideMentor; logos: LogoMap; copy: boole
         )}
         <ClientSchools schools={m.clientSchools} logos={logos} size={26} max={5} />
         <div className="slide-foot">
-          {m.fromRateCents ? <span>From <strong>{money(m.fromRateCents)}/hr</strong></span> : null}
+          {rate ? <span><strong>{money(rate)}/hr</strong></span> : null}
           <Link href={`/mentors/${m.id}`} className="link" tabIndex={copy ? -1 : undefined} aria-label={copy ? undefined : `View Profile, ${m.name}`}>
             View Profile →
           </Link>
