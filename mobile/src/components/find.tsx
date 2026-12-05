@@ -181,7 +181,7 @@ export function MatchCard({ m, r, picks, best }: { m: Mentor; r: MatchResult; pi
     .filter((x, i, all) => all.findIndex((y) => y.t.toLowerCase() === x.t.toLowerCase()) === i);
   const shown = tags.slice(0, 5);
   const extra = tags.length - shown.length;
-  const rate = m.match.fromRate || m.rate;
+  const rate = m.rate; // one hour, not the cheaper bundle rate (same as the website)
   return (
     <Card onPress={() => router.push(`/profile/${m.id}`)} style={{ backgroundColor: c.surface, borderRadius: 10, borderWidth: best ? 2 : 1, borderColor: best ? c.primary : c.line, padding: 16, gap: 12 }}>
       <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
@@ -197,7 +197,7 @@ export function MatchCard({ m, r, picks, best }: { m: Mentor; r: MatchResult; pi
         </View>
         <View style={{ alignItems: "flex-end", maxWidth: 92 }}>
           <Text style={{ fontFamily: fonts.displayRegular, fontSize: 24, color: c.ink }}>{money(rate)}</Text>
-          <Small style={{ textAlign: "right" }}>{rate < m.rate ? `per hour with bundles\n${money(m.rate)} single` : "per hour"}</Small>
+          <Small style={{ textAlign: "right" }}>per hour</Small>
         </View>
       </View>
       <WhyLine r={r} />
