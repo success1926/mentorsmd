@@ -75,8 +75,8 @@ export function rank(mentors: Mentor[], picks: Picks, sort: string) {
   const scored = mentors.map((m) => ({ m, r: matchMentor(m, picks) }));
   const score = (m: Mentor) => (m.rating ?? 0) * Math.log2(2 + m.reviews);
   scored.sort((a, b) => {
-    if (sort === "low") return (a.m.match.fromRate || a.m.rate) - (b.m.match.fromRate || b.m.rate);
-    if (sort === "high") return (b.m.match.fromRate || b.m.rate) - (a.m.match.fromRate || a.m.rate);
+    if (sort === "low") return a.m.rate - b.m.rate;
+    if (sort === "high") return b.m.rate - a.m.rate;
     if (sort === "rated") return (b.m.rating ?? 0) - (a.m.rating ?? 0) || b.m.reviews - a.m.reviews;
     return b.r.hit - a.r.hit || b.r.optionHits - a.r.optionHits || score(b.m) - score(a.m);
   });
