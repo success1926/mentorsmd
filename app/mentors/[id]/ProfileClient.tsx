@@ -126,6 +126,8 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
   const [unlock, setUnlock] = useState<Unlock | null>(null);
   const [unlockError, setUnlockError] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
+  // Hour packs and packages sit folded under the hourly rate until opened.
+  const [moreOpen, setMoreOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [blocked, setBlockedState] = useState<{ iBlocked: boolean; theyBlocked: boolean } | null>(null);
   // Either side blocked the other: no booking or buying (the server refuses too).
@@ -367,6 +369,13 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
           )}
           {offers.hourly?.hiddenFromStudents && <NotVisibleTag />}
 
+          {hourlyRate !== null && offers.bundles.length + offers.packages.length > 0 && (
+            <button type="button" className="link-btn pf-more" aria-expanded={moreOpen} aria-controls="pf-more" onClick={() => setMoreOpen((o) => !o)}>
+              {moreOpen ? "Hide Hour Packs & Packages ↑" : `See ${offers.bundles.length && offers.packages.length ? "Hour Packs & Packages" : offers.bundles.length ? "Hour Packs" : "Packages"} ↓`}
+            </button>
+          )}
+          {(hourlyRate === null || moreOpen) && (
+          <div id="pf-more" className="pf-more-list">
           {offers.bundles.length > 0 && (
             <div className="pf-offers">
               <span className="pf-offers-title">Hour Packs</span>
@@ -388,6 +397,8 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
                 </button>
               )}
             </div>
+          )}
+          </div>
           )}
           {allOffers.length === 0 && (
             <EmptyState action={preview ? <Link href="/dashboard/packages" className="link">Set Your Rate</Link> : undefined}>
