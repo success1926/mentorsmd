@@ -438,6 +438,9 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .pf-main { grid-column: 1; grid-row: 1; min-width: 0; }
 .pf-buy { grid-column: 2; grid-row: 1; position: sticky; top: var(--buy-top, 96px); z-index: 5; border-top: 2px solid var(--ink); padding-top: 22px; display: flex; flex-direction: column; gap: 18px; }
 .pf-rate { font: 300 64px/1 var(--font-display); letter-spacing: -0.02em; margin: 8px 0 6px; }
+.pf-more { align-self: flex-start; font-size: 15px; }
+.pf-more-list { display: flex; flex-direction: column; gap: 18px; }
+.pf-more-list:empty { display: none; }
 .pf-offers-title { display: block; font-size: 14px; font-weight: 600; padding-bottom: 8px; scroll-margin-top: calc(var(--below-nav) + 20px); }
 .pf-offer { position: relative; border-top: 1px solid var(--line); }
 .pf-offer > button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border: 0; background: none; font: 400 15px var(--font-body); color: var(--ink); text-align: left; cursor: pointer; }

@@ -74,6 +74,8 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
   const unlock = useApi<Unlock>(isStudent ? `/api/mentors/${encodeURIComponent(m.id)}/unlock` : null);
   const blocks = useApi<{ iBlocked: boolean; theyBlocked: boolean }>(isStudent ? `/api/blocks?userId=${encodeURIComponent(m.id)}` : null);
   const [busy, setBusy] = useState(false);
+  // Hour packs and packages sit folded under the hourly rate until opened (like the website).
+  const [more, setMore] = useState(false);
   const blockedNote = blocks.data?.iBlocked ? `You blocked ${name1}. Unblock them to book or buy.` : blocks.data?.theyBlocked ? `You can’t book with ${name1}.` : "";
   const canTake = seller.listed && !seller.adultsOnlyForViewer;
   const unlocked = !!unlock.data?.unlocked;
@@ -365,7 +367,11 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
               {!user ? <Small style={{ textAlign: "center" }}>Sign in with a student account to message, book or buy.</Small> : null}
             </View>
 
-            {packs.length ? (
+            {m.rate && packs.length + offers.packages.length > 0 ? (
+              <Link label={more ? "Hide Hour Packs & Packages ↑" : `See ${packs.length && offers.packages.length ? "Hour Packs & Packages" : packs.length ? "Hour Packs" : "Packages"} ↓`} onPress={() => setMore((o) => !o)} />
+            ) : null}
+
+            {packs.length && (!m.rate || more) ? (
               <View style={{ gap: 8 }}>
                 <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>Hour Packs <Text style={{ fontFamily: fonts.body, color: c.muted }}>· calls or written work</Text></Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -381,7 +387,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
               </View>
             ) : null}
 
-            {offers.packages.length ? (
+            {offers.packages.length && (!m.rate || more) ? (
               <View style={{ gap: 8 }}>
                 <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>Bigger Packages <Text style={{ fontFamily: fonts.body, color: c.muted }}>· a set plan, a finished result</Text></Text>
                 {offers.packages.slice(0, PACKAGES_SHOWN).map((o, i) => (
