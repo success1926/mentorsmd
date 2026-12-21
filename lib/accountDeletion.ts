@@ -26,6 +26,9 @@ import { money } from "@/lib/format";
 // is signed out. Messages and reviews they wrote stay for the other person,
 // shown as "Deleted user". Signing up again with the same email later
 // makes a new, empty account.
+//
+// Someone with a student and a mentor side (lib/sides.ts) deletes only the
+// side they're in. The other keeps the login (password, 2-step, Google).
 
 export const DELETED_NAME = "Deleted user";
 export const DELETED_EMAIL_DOMAIN = "deleted.mentorsmd.invalid";
@@ -37,12 +40,14 @@ export type DeletionCheck = {
   blockers: string[];
   creditCents: number;
   hasPassword: boolean;
+  // They also have the other kind of account, which stays.
+  keeps: "student" | "mentor" | null;
 };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export async function deletionCheck(userId: string, now = new Date()): Promise<DeletionCheck | null> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, passwordHash: true, deletedAt: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, passwordHash: true, deletedAt: true, linkedUserId: true } });
   if (!user || user.deletedAt) return null;
   const blockers: string[] = [];
 
@@ -84,7 +89,7 @@ export async function deletionCheck(userId: string, now = new Date()): Promise<D
   }
 
   const creditCents = user.role === "BUYER" ? Math.max(0, await creditBalance(userId)) : 0;
-  return { allowed: blockers.length === 0, blockers, creditCents, hasPassword: !!user.passwordHash };
+  return { allowed: blockers.length === 0, blockers, creditCents, hasPassword: !!user.passwordHash, keeps: !user.linkedUserId ? null : user.role === "SELLER" ? "student" : "mentor" };
 }
 
 // The account's own photo, if it's one we store (so it can be removed).
@@ -101,7 +106,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   if (!check) throw new Error("Account not found or already deleted");
   if (!check.allowed) throw new Error(check.blockers[0]);
 
-  const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, name: true, photoUrl: true } });
+  const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, name: true, photoUrl: true, linkedUserId: true } });
   const now = new Date();
 
   await prisma.$transaction([
@@ -109,6 +114,7 @@ export async function deleteAccount(userId: string): Promise<void> {
       where: { id: userId },
       data: {
         deletedAt: now,
+        linkedUserId: null,
         name: DELETED_NAME,
         email: deletedEmailFor(userId),
         emailVerified: null,
@@ -137,8 +143,12 @@ export async function deleteAccount(userId: string): Promise<void> {
         twoFactorMethod: null, totpSecret: null, totpLastStep: null, twoFactorEnabledAt: null, twoFactorTrustAfter: now,
       },
     }),
+    // Their other side is now an ordinary account, and keeps Google sign-in.
+    prisma.user.updateMany({ where: { linkedUserId: userId }, data: { linkedUserId: null } }),
+    before.linkedUserId
+      ? prisma.account.updateMany({ where: { userId }, data: { userId: before.linkedUserId } })
+      : prisma.account.deleteMany({ where: { userId } }),
     prisma.gig.updateMany({ where: { sellerId: userId }, data: { active: false } }),
-    prisma.account.deleteMany({ where: { userId } }),
     prisma.session.deleteMany({ where: { userId } }),
     prisma.appSession.deleteMany({ where: { userId } }),
     prisma.passwordResetToken.deleteMany({ where: { userId } }),

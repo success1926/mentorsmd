@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { Row, Screen, T } from "../../../components/ui";
+import { SwitchSideRow } from "../../../components/shared";
 import { openSite, useReloadOnFocus } from "../../../components/mentorSheets";
 import { useApi } from "../../../lib/api";
 
@@ -16,6 +17,7 @@ export default function MentorMore() {
     <Screen>
       <T>More</T>
       <View>
+        <SwitchSideRow />
         <Row tt="Student Writing" ss="Comment on essays students shared with you" onPress={() => router.push("/mentor/writing")} />
         <Row tt="My Profile" ss={profileSub} onPress={() => router.push("/mentor/profile")} />
         <Row tt="Rates & Packages" ss="Your hourly rate, hour bundles and packages" onPress={() => router.push("/mentor/rates")} />

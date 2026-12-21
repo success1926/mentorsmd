@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
+import { updateLogin } from "@/lib/sides";
 import { appSignInEnabled, readChallenge, startAppSession } from "@/lib/appAuth";
 import { checkEmailCode, hasOpenEmailCode, needsTwoStep, sendEmailCode, trustCookieValue } from "@/lib/mfa";
 import { decryptSecret, verifyTotp } from "@/lib/totp";
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
       const step = verifyTotp(secret, String(body.code || ""), me.totpLastStep);
       if (step !== null) {
         ok = true;
-        await prisma.user.update({ where: { id: me.id }, data: { totpLastStep: step } });
+        await updateLogin(me.id, { totpLastStep: step });
       }
     } else {
       ok = await checkEmailCode(me.id, String(body.code || ""));
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
     // First time (2-step was switched on for this account but no method was
     // picked yet): email codes are now their method, as on the website.
     if (!me.twoFactorMethod) {
-      await prisma.user.update({ where: { id: me.id }, data: { twoFactorMethod: "EMAIL", twoFactorEnabledAt: new Date(), totpSecret: null } });
+      await updateLogin(me.id, { twoFactorMethod: "EMAIL", twoFactorEnabledAt: new Date(), totpSecret: null });
     }
 
     const tokens = await startAppSession(me, challenge.platform, challenge.deviceName);

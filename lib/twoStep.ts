@@ -8,7 +8,7 @@ import { PENDING_2FA_SUFFIX } from "@/lib/sessionRules";
 
 const SELECT = {
   id: true, name: true, email: true, role: true, adminDisabledAt: true, removedByAdmin: true,
-  twoFactorMethod: true, totpSecret: true, totpLastStep: true,
+  twoFactorMethod: true, totpSecret: true, totpLastStep: true, linkedUserId: true,
 } as const;
 
 // The logged-in person, whether or not they've entered their code yet

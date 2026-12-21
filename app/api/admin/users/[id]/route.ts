@@ -27,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       id: true, name: true, email: true, role: true, credential: true, bio: true, photoUrl: true, createdAt: true,
       profileStatus: true, pausedUntil: true, awayNote: true, removedAt: true, removedReason: true, removedByAdmin: true,
       safetyHoldAt: true, safetyHoldReason: true, lastActiveAt: true, emailVerified: true, mentorAgreementVersion: true, mentorAgreementAt: true, dateOfBirth: true, minorStatus: true, becameAdultAt: true, acceptsMinors: true,
-      mentorStage: true, schoolType: true, medicalSchool: true, ...profileFieldsSelect, bestForOther: true, clientSchools: true, profileCompleteAt: true, signupSource: true, signupDetail: true, weeklyHours: true, timeZone: true, externalCalUrl: true, googleCalConnectedAt: true,
+      mentorStage: true, schoolType: true, medicalSchool: true, ...profileFieldsSelect, bestForOther: true, clientSchools: true, linkedUser: { select: { id: true, role: true, removedByAdmin: true } }, profileCompleteAt: true, signupSource: true, signupDetail: true, weeklyHours: true, timeZone: true, externalCalUrl: true, googleCalConnectedAt: true,
       gigs: { where: { active: true }, select: { id: true, title: true, price: true, service: true, format: true, kind: true, active: true } },
     },
   });
@@ -102,8 +102,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   });
 }
 
-// Actions: pause | unpause (mentors), remove { reason } | restore (anyone
-// but admins). Removing blocks sign-in and hides a mentor from the site.
+// Actions: pause | unpause (mentors), remove { reason, both } | restore (anyone
+// but admins). For someone with a student and a mentor side (lib/sides.ts)
+// remove closes this side only, or both with { both: true }; restore opens
+// this side only. Removing blocks sign-in and hides a mentor from the site.
 // Open orders are NOT cancelled automatically - the response says how many
 // there are, so the admin can refund or reassign them from each order.
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
@@ -114,7 +116,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (user.role === "ADMIN") return NextResponse.json({ error: "Admin accounts can't be changed here" }, { status: 400 });
 
-  const { action, reason, schools } = await readBody(req);
+  const { action, reason, schools, both } = await readBody(req);
   let data: Record<string, any>;
 
   switch (action) {
@@ -164,6 +166,22 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     targetUserId: user.id,
   });
 
+  // Blocking the whole person: the other side too, with its own record.
+  const other = action === "remove" && both === true && user.linkedUserId
+    ? await prisma.user.findFirst({ where: { id: user.linkedUserId, linkedUserId: user.id, removedByAdmin: false }, select: { id: true, name: true, role: true } })
+    : null;
+  if (other) {
+    await logAdminAction({
+      adminId,
+      action: "USER_REMOVE",
+      summary: `Removed ${other.name} (${other.role === "SELLER" ? "mentor" : "student"}): ${String(reason).trim()}`,
+      targetType: "USER",
+      targetId: other.id,
+      targetUserId: other.id,
+    });
+    await prisma.user.update({ where: { id: other.id }, data });
+  }
+
   const updated = await prisma.user.update({
     where: { id: user.id },
     data,
@@ -173,7 +191,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const activeOrders = await prisma.order.count({
     where: {
       status: { in: [...ACTIVE_STATUSES] },
-      ...(user.role === "SELLER" ? { sellerId: user.id } : { buyerId: user.id }),
+      OR: [user.role === "SELLER" ? { sellerId: user.id } : { buyerId: user.id }, ...(other ? [other.role === "SELLER" ? { sellerId: other.id } : { buyerId: other.id }] : [])],
     },
   });
 

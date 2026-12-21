@@ -4,7 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcrypt";
 import { prisma } from "./prisma";
-import { SESSION_IDLE_SECONDS, sessionEndReason, sessionRole } from "./sessionRules";
+import { SESSION_IDLE_SECONDS, sessionEndReason, sessionRole, twoStepPending } from "./sessionRules";
 import { RATE_LIMITS, clearRateLimit, rateLimit, rateLimitCount } from "./rateLimit";
 import { clientIp, ipKey } from "./request";
 import { verifyRecaptcha } from "./recaptcha";
@@ -12,6 +12,7 @@ import { isBot } from "./honeypot";
 import { isReservedName } from "./reservedNames";
 import { redeemMfaTicket, twoStepAtLogin } from "./mfa";
 import { recordSignup, signupAttribution } from "./activity";
+import { loginKey, otherSide, sideToOpen, updateLogin } from "./sides";
 
 // The adapter is what lets NextAuth automatically create/find User rows
 // for Google sign-ins and link them to an Account row. Because the User
@@ -34,6 +35,10 @@ const LOCKOUT_MINUTES = 15;
 const ROLE_RECHECK_MS = 5 * 60 * 1000;
 
 const adapter = PrismaAdapter(prisma);
+// The stock lookup needs one account per email; a person with a student and
+// a mentor side has two (lib/sides.ts). NextAuth only uses this to see
+// whether the email is taken.
+adapter.getUserByEmail = async (email) => (await prisma.user.findFirst({ where: { email }, orderBy: { createdAt: "asc" } })) as any;
 
 // Google sign-in for an account that was made for someone without their
 // own login: a parent's gift creates a passwordless student account
@@ -56,9 +61,9 @@ async function linkGoogleToPasswordlessStudent(
   if (linked) return;
   const existing = await prisma.user.findFirst({
     where: { email: { equals: user.email, mode: "insensitive" } },
-    select: { id: true, role: true, passwordHash: true, removedByAdmin: true, _count: { select: { accounts: true } } },
+    select: { id: true, role: true, passwordHash: true, removedByAdmin: true, linkedUserId: true, _count: { select: { accounts: true } } },
   });
-  if (!existing || existing.role !== "BUYER" || existing.passwordHash || existing.removedByAdmin || existing._count.accounts > 0) return;
+  if (!existing || existing.linkedUserId || existing.role !== "BUYER" || existing.passwordHash || existing.removedByAdmin || existing._count.accounts > 0) return;
   // The same row NextAuth would write; NextAuth then finds it and logs
   // them in to that account.
   await adapter.linkAccount!({ ...(account as any), userId: existing.id });
@@ -72,19 +77,20 @@ async function linkGoogleToPasswordlessStudent(
 // which accounts exist.
 export async function checkPassword(email: string, password: string, ip: string) {
   // Case-insensitive, so "Jane@x.com" and "jane@x.com" are the same account.
-  const user = await prisma.user.findFirst({
+  // Someone with a student and a mentor side has two rows with the same
+  // password (lib/sides.ts): this opens the side they used last. A side
+  // removed by an admin is skipped, so removing one leaves the other.
+  const rows = await prisma.user.findMany({
     where: { email: { equals: email.trim(), mode: "insensitive" } },
   });
+  const user = sideToOpen(rows);
   // No password on file means this account was created via Google
   // only - there's nothing to check a typed password against.
   if (!user || !user.passwordHash) return null;
 
-  // Accounts removed by an admin can't sign in. (A mentor who
-  // removed their own profile still can - they may have orders to
-  // finish and payouts to collect.)
-  if (user.removedByAdmin) return null;
-  // Disabled admins (Admin -> Team) can't sign in either.
-  if (user.adminDisabledAt) return null;
+  // (sideToOpen already left out accounts removed by an admin and disabled
+  // admins. A mentor who removed their own profile still can sign in - they
+  // may have orders to finish and payouts to collect.)
 
   // Locked out: refuse regardless of whether the password given
   // this time would have been correct. Deliberately returns the
@@ -95,7 +101,7 @@ export async function checkPassword(email: string, password: string, ip: string)
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     return null;
   }
-  const pairKey = `${user.id}:${ip}`;
+  const pairKey = `${loginKey(user)}:${ip}`;
   if ((await rateLimitCount(RATE_LIMITS.loginFailPerAccountIp, pairKey)) >= RATE_LIMITS.loginFailPerAccountIp.max) {
     return null;
   }
@@ -105,14 +111,11 @@ export async function checkPassword(email: string, password: string, ip: string)
   if (!valid) {
     await rateLimit(RATE_LIMITS.loginFailPerAccountIp, pairKey);
     const attempts = user.failedLoginAttempts + 1;
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        failedLoginAttempts: attempts,
-        lockedUntil: attempts >= MAX_FAILED_ATTEMPTS
-          ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
-          : null,
-      },
+    await updateLogin(user.id, {
+      failedLoginAttempts: attempts,
+      lockedUntil: attempts >= MAX_FAILED_ATTEMPTS
+        ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
+        : null,
     });
     return null;
   }
@@ -120,12 +123,39 @@ export async function checkPassword(email: string, password: string, ip: string)
   // Successful login - reset the counter so a legitimate person
   // who mistyped their password a couple times isn't penalized
   // once they get it right.
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { failedLoginAttempts: 0, lockedUntil: null, lastActiveAt: new Date() },
-  });
+  await updateLogin(user.id, { failedLoginAttempts: 0, lockedUntil: null });
+  await prisma.user.update({ where: { id: user.id }, data: { lastActiveAt: new Date() } });
   await clearRateLimit(RATE_LIMITS.loginFailPerAccountIp, pairKey);
   return user;
+}
+
+// "Switch to Mentor" / "Switch to Student": the page calls
+// useSession().update({ switchSide: "SELLER" }) and this login becomes the
+// same person's other side. Only for someone fully logged in, and never for
+// the phone app's web view (the app switches itself). If this login hasn't
+// entered a 2-step code and the other side needs one, it's asked for now.
+async function switchSide(token: any, wanted: unknown) {
+  if (!token.sub || token.appWeb || token.revoked || twoStepPending(token) || (token.role !== "BUYER" && token.role !== "SELLER")) return;
+  const to = await otherSide(token.sub);
+  if (!to || to.role !== wanted) return;
+  // A login that was already ended (password changed, signed out everywhere)
+  // can't carry on as the other side.
+  const from = await prisma.user.findUnique({ where: { id: token.sub }, select: { passwordChangedAt: true, sessionsRevokedAt: true } });
+  const issued = (token.issuedAtMs as number) || 0;
+  if (!from || (from.passwordChangedAt && from.passwordChangedAt.getTime() > issued) || (from.sessionsRevokedAt && from.sessionsRevokedAt.getTime() > issued)) {
+    token.revoked = true;
+    return;
+  }
+  if (!token.needs2fa) {
+    const step = await twoStepAtLogin(to.id).catch(() => ({ needs: true, trusted: false }));
+    token.needs2fa = step.needs;
+    token.mfa = !step.needs || step.trusted;
+  }
+  token.sub = to.id;
+  token.role = to.role;
+  token.name = to.name;
+  token.roleCheckedAt = Date.now();
+  await prisma.user.update({ where: { id: to.id }, data: { lastActiveAt: new Date() } }).catch(() => {});
 }
 
 export const authOptions: NextAuthOptions = {
@@ -185,12 +215,15 @@ export const authOptions: NextAuthOptions = {
     async signIn({ user, account }) {
       if (account?.provider !== "google" || !user?.id) return;
       try {
-        const current = await prisma.user.findUnique({ where: { id: user.id }, select: { name: true, emailVerified: true } });
+        const current = await prisma.user.findUnique({ where: { id: user.id }, select: { name: true, emailVerified: true, linkedUserId: true } });
         if (!current) return;
-        const data: { emailVerified?: Date; lastActiveAt: Date; name?: string } = { lastActiveAt: new Date() };
+        const data: { emailVerified?: Date; lastActiveAt?: Date; name?: string } = {};
+        // With two sides, the jwt callback below already stamped the one that
+        // opened, which may not be the one Google is linked to.
+        if (!current.linkedUserId) data.lastActiveAt = new Date();
         if (!current.emailVerified) data.emailVerified = new Date();
         if (isReservedName(current.name || "")) data.name = "Student";
-        await prisma.user.update({ where: { id: user.id }, data });
+        if (Object.keys(data).length) await prisma.user.update({ where: { id: user.id }, data });
       } catch (err) {
         console.error("Couldn't update a Google sign-in:", err);
       }
@@ -204,20 +237,28 @@ export const authOptions: NextAuthOptions = {
     // the invite gate on an email they don't actually control the
     // password for, and keeps seller/admin access strictly to the
     // channels that were designed for it.
+    // The one exception: a mentor who is also a student (lib/sides.ts) and
+    // already had this same Google account linked. They accepted the invite
+    // while signed in, and mentors still enter a 2-step code. (It stays
+    // linked if they later delete just the student side.)
     async signIn({ user, account, profile }) {
       if (account?.provider === "google") {
         if (!user.email) return false;
-        const existing = await prisma.user.findFirst({ where: { email: { equals: user.email, mode: "insensitive" } } });
-        if (existing && existing.role !== "BUYER") {
+        const rows = await prisma.user.findMany({
+          where: { email: { equals: user.email, mode: "insensitive" } },
+          include: { accounts: { where: { provider: account.provider, providerAccountId: account.providerAccountId }, select: { id: true } } },
+        });
+        if (rows.some((r) => r.role === "ADMIN")) return false;
+        if (rows.some((r) => r.role === "SELLER") && !rows.some((r) => r.accounts.length)) {
           return false; // rejects the sign-in attempt
         }
-        if (existing?.removedByAdmin) return false;
+        if (rows.length && !sideToOpen(rows)) return false; // removed by an admin
         // A gift's passwordless student account: link Google to it.
-        if (existing) await linkGoogleToPasswordlessStudent(user, account, profile);
+        if (rows.length) await linkGoogleToPasswordlessStudent(user, account, profile);
       }
       return true;
     },
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, account, trigger, session }) {
       // Admin pages call update() every few minutes while the admin is
       // active (components/SessionWatcher.tsx); that's what keeps an
       // admin login alive.
@@ -230,6 +271,8 @@ export const authOptions: NextAuthOptions = {
         // 2-step verification finished on /admin/verify or /two-step: the
         // page hands over a one-time ticket the server issued after
         // checking the code.
+        const wanted = (session as any)?.switchSide;
+        if (wanted) await switchSide(token, wanted);
         if (token.sub && (token.role === "ADMIN" || token.needs2fa) && !token.mfa && (session as any)?.mfaTicket) {
           if (await redeemMfaTicket(token.sub, (session as any).mfaTicket)) {
             token.mfa = true;
@@ -238,6 +281,18 @@ export const authOptions: NextAuthOptions = {
         }
       }
       if (user) {
+        // Google opens the side they used last, like a password login. (The
+        // password check already picked; an app's own logins never come here.)
+        if (account?.provider === "google") {
+          const me = await prisma.user.findUnique({ where: { id: user.id }, include: { linkedUser: true } });
+          const open = me?.linkedUser ? sideToOpen([me, me.linkedUser]) : null;
+          if (open) {
+            user = { id: open.id, name: open.name, email: open.email, role: open.role } as any;
+            token.sub = open.id;
+            token.name = open.name;
+            await prisma.user.update({ where: { id: open.id }, data: { lastActiveAt: new Date() } }).catch(() => {});
+          }
+        }
         // Credentials login already returns `role` on the user object.
         // Google sign-in doesn't, so look it up the first time.
         token.role = (user as any).role ?? (await prisma.user.findUnique({ where: { id: user.id }, select: { role: true } }))?.role;

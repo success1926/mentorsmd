@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { View } from "react-native";
-import { useRefresh } from "../../../components/shared";
+import { SwitchSideRow, useRefresh } from "../../../components/shared";
 import { Card, Note, Row, Screen, T, TT } from "../../../components/ui";
 import { dollars, SITE, useApi } from "../../../lib/api";
 
@@ -13,6 +13,7 @@ export default function More() {
     <Screen>
       <T>More</T>
       <View>
+        <SwitchSideRow />
         <Row tt="Writing Room" ss="Your essays and your mentors’ comments" onPress={() => router.push("/student/writing")} />
         <Row tt="Calendar" ss="Upcoming and past calls" onPress={() => router.push("/student/calendar")} />
         <Row tt="MentorsMD Credit" ss={credit.data ? `${dollars(credit.data.balanceCents)} to spend` : "Used first at checkout"} onPress={() => router.push("/student/credit")} />

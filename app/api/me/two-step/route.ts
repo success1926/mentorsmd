@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import QRCode from "qrcode";
-import { prisma } from "@/lib/prisma";
+import { updateLogin } from "@/lib/sides";
 import { forgetTrustedDevices, trustCookieName } from "@/lib/mfa";
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from "@/lib/totp";
 import { maskEmail, memberForTwoStepSettings, trustCookieOptions } from "@/lib/twoStep";
@@ -28,7 +28,7 @@ async function notify(me: { email: string; name: string }, change: string) {
 export async function GET() {
   const me = await memberForTwoStepSettings();
   if (!me) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  const required = me.role === "SELLER";
+  const required = me.role === "SELLER" || !!me.linkedUserId; // also a mentor (lib/sides.ts)
   // A mentor with nothing chosen yet gets email codes.
   const method = me.twoFactorMethod || (required ? "EMAIL" : null);
   return NextResponse.json({ method, required, email: maskEmail(me.email) });
@@ -43,10 +43,10 @@ export async function POST(req: Request) {
   const me = await memberForTwoStepSettings();
   if (!me) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   const body = await readBody(req);
-  const required = me.role === "SELLER";
+  const required = me.role === "SELLER" || !!me.linkedUserId; // also a mentor (lib/sides.ts)
 
   if (body.action === "use-email") {
-    await prisma.user.update({ where: { id: me.id }, data: { twoFactorMethod: "EMAIL", totpSecret: null, totpLastStep: null, twoFactorEnabledAt: new Date() } });
+    await updateLogin(me.id, { twoFactorMethod: "EMAIL", totpSecret: null, totpLastStep: null, twoFactorEnabledAt: new Date() });
     if (me.twoFactorMethod !== "EMAIL") await notify(me, me.twoFactorMethod === "TOTP" ? "it now uses codes emailed to you instead of an authenticator app" : "it's now on, with codes emailed to you");
     return NextResponse.json({ ok: true });
   }
@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     // Saved now, but only used once confirmed: until then their method
     // stays as it was.
     const secret = newTotpSecret();
-    await prisma.user.update({ where: { id: me.id }, data: { totpSecret: encryptSecret(secret), totpLastStep: null } });
+    await updateLogin(me.id, { totpSecret: encryptSecret(secret), totpLastStep: null });
     const qr = await QRCode.toDataURL(otpauthUrl(secret, me.email), { margin: 1, width: 220 });
     return NextResponse.json({ secret, qr });
   }
@@ -68,14 +68,14 @@ export async function POST(req: Request) {
     if (!secret) return NextResponse.json({ error: "Start again: press \"Use an authenticator app\"." }, { status: 400 });
     const step = verifyTotp(secret, String(body.code || ""), null);
     if (step === null) return NextResponse.json({ error: "That code isn't right. Check the app and try again." }, { status: 400 });
-    await prisma.user.update({ where: { id: me.id }, data: { twoFactorMethod: "TOTP", totpLastStep: step, twoFactorEnabledAt: new Date() } });
+    await updateLogin(me.id, { twoFactorMethod: "TOTP", totpLastStep: step, twoFactorEnabledAt: new Date() });
     await notify(me, "it now uses an authenticator app");
     return NextResponse.json({ ok: true });
   }
 
   if (body.action === "turn-off") {
     if (required) return NextResponse.json({ error: "Mentor accounts always use 2-step verification." }, { status: 400 });
-    await prisma.user.update({ where: { id: me.id }, data: { twoFactorMethod: null, totpSecret: null, totpLastStep: null, twoFactorEnabledAt: null } });
+    await updateLogin(me.id, { twoFactorMethod: null, totpSecret: null, totpLastStep: null, twoFactorEnabledAt: null });
     await forgetTrustedDevices(me.id);
     if (me.twoFactorMethod) await notify(me, "it was turned off, so logging in only needs your password (or Google)");
     return NextResponse.json({ ok: true });

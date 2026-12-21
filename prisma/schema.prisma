@@ -75,7 +75,10 @@ enum GigCategory {
 
 model User {
   id            String    @id @default(cuid())
-  email         String    @unique
+  // One student and one mentor account may share an email, only when they're
+  // linked (linkedUserId). The database also refuses two unlinked accounts
+  // with one email (prisma/two-sided-accounts-2026-12.sql).
+  email         String
   emailVerified DateTime?
   image         String? // set automatically by Google sign-in; separate from photoUrl below
   passwordHash  String? // optional now - a Google-only account has no password on our side
@@ -282,6 +285,13 @@ model User {
   adminActions            AdminAction[]            @relation("AdminActionsBy")
   adminActionsAbout       AdminAction[]            @relation("AdminActionsAbout")
 
+  // One login, two sides (Dec 2026, lib/sides.ts): the same person's other
+  // account. Both rows point at each other: one BUYER, one SELLER. They share
+  // the password and 2-step settings (always written with updateLogin).
+  linkedUser   User?   @relation("LinkedSides", fields: [linkedUserId], references: [id], onDelete: SetNull)
+  linkedUserId String? @unique
+  linkedFrom   User?   @relation("LinkedSides")
+
   accounts Account[] // one row per login method (Google, etc.) linked to this user
   sessions Session[]
 
@@ -321,6 +331,8 @@ model User {
   writingReplies    WritingReply[]   @relation("WritingReplyAuthor")
   writingRequests   WritingRequest[] @relation("WritingRequestMentor")
   writingEvents     WritingEvent[]   @relation("WritingEventActor")
+
+  @@unique([email, role])
 }
 
 // One row per "forgot password" request. Only a SHA-256 hash of the

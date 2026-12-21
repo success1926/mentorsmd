@@ -25,6 +25,7 @@ async function load() {
   p.$queryRaw = async () => [{ count: ++attempts / 2 }];
   p.user = {
     findUnique: async () => existing,
+    findFirst: async () => existing,
     create: async ({ data }: any) => { made.push(data); return { id: "u1", ...data }; },
     update: async () => ({}),
   };

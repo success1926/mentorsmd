@@ -8,7 +8,7 @@ import { SettingsSection } from "@/components/SettingsSection";
 import { Alert } from "@/components/ui";
 import { money } from "@/lib/format";
 
-type Check = { allowed: boolean; blockers: string[]; creditCents: number; hasPassword: boolean };
+type Check = { allowed: boolean; blockers: string[]; creditCents: number; hasPassword: boolean; keeps: "student" | "mentor" | null };
 
 // "Delete my account" in Settings (students: /account, mentors:
 // /dashboard/settings). API: /api/me/delete-account; rules in
@@ -32,7 +32,9 @@ export function DeleteAccount() {
       title="Delete My Account"
       description={
         <>
-          This deletes your profile, your login and your details, right away, and can&apos;t be undone. Payment and order records are kept as the law requires, and messages you sent stay with the people you sent them to, shown as from a deleted user.{" "}
+          {check.keeps
+            ? <>This deletes only your {check.keeps === "student" ? "mentor" : "student"} account, right away, and can&apos;t be undone. Your {check.keeps} account and your login stay.</>
+            : <>This deletes your profile, your login and your details, right away, and can&apos;t be undone.</>} Payment and order records are kept as the law requires, and messages you sent stay with the people you sent them to, shown as from a deleted user.{" "}
           <Link href="/delete-account" className="link">What&apos;s Deleted and What&apos;s Kept</Link>
         </>
       }
@@ -85,9 +87,9 @@ function DeleteDialog({ check, onClose }: { check: Check; onClose: () => void })
   return (
     <Modal open onClose={() => !busy && onClose()} label="Delete your account" dismissable={!busy}>
       <form className="stack-sm confirm-dialog" onSubmit={submit}>
-        <h2 className="modal-title">Delete Your Account for Good?</h2>
+        <h2 className="modal-title">Delete Your {check.keeps === "student" ? "Mentor " : check.keeps === "mentor" ? "Student " : ""}Account for Good?</h2>
         <div className="text-secondary confirm-dialog-body">
-          This can&apos;t be undone.
+          This can&apos;t be undone.{check.keeps && <> Your {check.keeps} account stays, with the same login.</>}
           {check.creditCents > 0 && (
             <>
               {" "}You have <b>{money(check.creditCents)}</b> of MentorsMD credit. It will be lost and can&apos;t be recovered.

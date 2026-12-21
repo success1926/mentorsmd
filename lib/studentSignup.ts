@@ -39,7 +39,7 @@ export async function createStudentAccount(req: Request, body: any, source: stri
   const parent = minor ? cleanParentInfo(body, email) : null;
   if (parent && "error" in parent) return no(parent.error);
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await prisma.user.findFirst({ where: { email }, select: { id: true } });
   if (existing) return no("An account with that email already exists", 409);
 
   const passwordHash = await bcrypt.hash(password, 12);

@@ -92,7 +92,7 @@ function LoginForm() {
         {authError && <Alert tone="warning">{authError}</Alert>}
         {reason === "ended" && <Alert tone="warning">Your session ended. Please log in again.</Alert>}
         <GoogleButton onClick={() => { markWelcome(); signIn("google", { callbackUrl: safeCallback() || "/dashboard" }); }} />
-        <span className="text-muted">Google sign-in is for student accounts. Mentors log in with email.</span>
+        <span className="text-muted">Google sign-in is for student accounts. Mentors log in with email, unless they also have a student account linked to Google.</span>
         <div className="or-line">or</div>
         <form onSubmit={handleSubmit} className="stack" style={{ gap: 0 }}>
           <Field id="login-email" label="Email">

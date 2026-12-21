@@ -4,6 +4,7 @@ import { decode, encode, type JWT } from "next-auth/jwt";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_IDLE_MS } from "@/lib/sessionRules";
+import { bothSides, otherSide } from "@/lib/sides";
 
 // Sign-in for the MentorsMD phone app (React Native, Oct 2026).
 //
@@ -165,6 +166,26 @@ export async function refreshAppSession(refreshToken: string): Promise<AppTokens
   return tokensFor(row.user, row.id, next);
 }
 
+// "Switch to Mentor" / "Switch to Student" on the phone (lib/sides.ts): this
+// phone's session moves to the person's other side, with a new token pair.
+// NEEDS_CODE: this phone hasn't entered a 2-step code since the account got
+// one, so it's asked for first (the app then signs in as the other side).
+export async function switchAppSession(sessionId: string, userId: string, role: string): Promise<AppTokens | { needsCode: NonNullable<Awaited<ReturnType<typeof otherSide>>>; platform: string; deviceName: string | null } | null> {
+  const row = await prisma.appSession.findUnique({ where: { id: sessionId }, include: { user: { select: SESSION_USER } } });
+  if (!row || row.userId !== userId || !appSessionActive(row)) return null;
+  const to = await otherSide(userId);
+  if (!to || to.role !== role) return null;
+  if (!to.twoFactorEnabledAt || to.twoFactorEnabledAt > row.createdAt) return { needsCode: to, platform: row.platform, deviceName: row.deviceName };
+  const next = newRefreshToken();
+  const claim = await prisma.appSession.updateMany({
+    where: { id: row.id, userId, refreshHash: row.refreshHash, revokedAt: null },
+    data: { userId: to.id, refreshHash: hash(next), lastUsedAt: new Date() },
+  });
+  if (claim.count !== 1) return null;
+  await prisma.user.update({ where: { id: to.id }, data: { lastActiveAt: new Date() } }).catch(() => {});
+  return tokensFor(to, row.id, next);
+}
+
 // Signing out in the app.
 export async function endAppSessionByRefresh(refreshToken: string) {
   if (typeof refreshToken !== "string" || !refreshToken) return;
@@ -173,14 +194,15 @@ export async function endAppSessionByRefresh(refreshToken: string) {
 
 // "Sign out" on one phone in Settings.
 export async function endAppSession(userId: string, sessionId: string): Promise<boolean> {
-  const r = await prisma.appSession.updateMany({ where: { id: sessionId, userId, revokedAt: null }, data: { revokedAt: new Date() } });
+  const r = await prisma.appSession.updateMany({ where: { id: sessionId, user: bothSides(userId), revokedAt: null }, data: { revokedAt: new Date() } });
   return r.count === 1;
 }
 
 // The phones signed in to this account, newest use first (Settings).
 export async function activeAppSessions(userId: string) {
   const rows = await prisma.appSession.findMany({
-    where: { userId, revokedAt: null },
+    // Both sides (lib/sides.ts): it's one login, whichever side a phone has open.
+    where: { user: bothSides(userId), revokedAt: null },
     orderBy: { lastUsedAt: "desc" },
     take: 50,
     include: { user: { select: SESSION_USER } },

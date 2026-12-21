@@ -8,6 +8,7 @@
 // mentor doesn't show up, so a new one can be booked. Server only.
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { OWN_PROFILE } from "@/lib/sides";
 import { INTRO_CALL_MINUTES } from "@/lib/options";
 import { dayInZone, tzOrDefault } from "@/lib/tz";
 import { CallError, assertNoClashFor, lockMentor, mentorScheduleSelect, openSlotsFor } from "@/lib/callBooking";
@@ -37,6 +38,7 @@ const mentorSelect = {
   safetyHoldAt: true,
   profileCompleteAt: true,
   acceptsMinors: true,
+  linkedUserId: true,
 } as const;
 
 type IntroMentor = Prisma.UserGetPayload<{ select: typeof mentorSelect }>;
@@ -48,6 +50,7 @@ export function loadIntroMentor(mentorId: string) {
 // Why this student can't book an intro call with this mentor, or null.
 export async function introBlockReason(studentId: string, mentor: IntroMentor | null): Promise<string | null> {
   if (!mentor || mentor.role !== "SELLER") return "That mentor doesn't exist";
+  if (mentor.linkedUserId === studentId) return OWN_PROFILE;
   if (!isMentorListed(mentor)) return "This mentor isn't taking new students right now";
   const student = await prisma.user.findUnique({
     where: { id: studentId },

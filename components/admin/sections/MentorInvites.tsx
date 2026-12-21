@@ -32,7 +32,7 @@ export function MentorInvites() {
     setCreating(false);
     if (!res.ok) return setNotice({ ok: false, text: data.error || "Couldn't create the invite." });
     setEmail("");
-    setNotice(data.emailSent === false ? { ok: false, text: data.warning || "Invite created but the email failed. Try Resend.", link: data.link } : { ok: true, text: `Invite sent to ${data.invite?.email}.` });
+    setNotice(data.emailSent === false ? { ok: false, text: data.warning || "Invite created but the email failed. Try Resend.", link: data.link } : { ok: true, text: `Invite sent to ${data.invite?.email}.${data.student ? " They already have a student account, so they log in to accept and get a mentor side on the same login." : ""}` });
     loadInvites();
   }
 

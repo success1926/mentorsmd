@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { updateLogin } from "@/lib/sides";
 import { sendAdminCodeEmail, sendLoginCodeEmail } from "@/lib/email";
 
 // 2-step verification helpers that lib/auth.ts also uses (kept out of
@@ -140,19 +141,24 @@ export async function isTrustedDevice(userId: string, cookieValue: string | unde
 // At login (lib/auth.ts): does this login need the code, and is this
 // browser trusted for this person? Reads the cookie from the login request.
 export async function twoStepAtLogin(userId: string): Promise<{ needs: boolean; trusted: boolean }> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, twoFactorMethod: true } });
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, twoFactorMethod: true, linkedUserId: true } });
   if (!u || !needsTwoStep(u)) return { needs: false, trusted: false };
-  let cookie: string | undefined;
-  try {
-    const { cookies } = await import("next/headers");
-    cookie = cookies().get(trustCookieName(userId))?.value;
-  } catch {
-    cookie = undefined;
+  // Trusted for either of the person's sides counts for both (lib/sides.ts).
+  for (const id of [userId, u.linkedUserId]) {
+    if (!id) continue;
+    let cookie: string | undefined;
+    try {
+      const { cookies } = await import("next/headers");
+      cookie = cookies().get(trustCookieName(id))?.value;
+    } catch {
+      cookie = undefined;
+    }
+    if (await isTrustedDevice(id, cookie)) return { needs: true, trusted: true };
   }
-  return { needs: true, trusted: await isTrustedDevice(userId, cookie) };
+  return { needs: true, trusted: false };
 }
 
 // "Forget my trusted devices": every browser needs a code again.
 export async function forgetTrustedDevices(userId: string) {
-  await prisma.user.update({ where: { id: userId }, data: { twoFactorTrustAfter: new Date() } });
+  await updateLogin(userId, { twoFactorTrustAfter: new Date() });
 }

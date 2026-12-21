@@ -41,6 +41,8 @@ export async function POST(req: Request) {
   const user = await prisma.user.findFirst({
     where: { email: { equals: email, mode: "insensitive" } },
     select: { id: true, email: true },
+    // A student and mentor side share one password, so either will do.
+    orderBy: { createdAt: "asc" },
   });
   if (!user) return respond(startedAt);
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { unlockState } from "@/lib/unlock";
 import { introBlockReason, loadIntroMentor } from "@/lib/introCalls";
 import { canChangeOnline } from "@/lib/calls";
+import { OWN_PROFILE } from "@/lib/sides";
 import { getSession, sessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -21,5 +22,6 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     introCall: state.introCall ? { ...state.introCall, canCancel: state.introCall.status === "BOOKED" && canChangeOnline(state.introCall) } : null,
     canBookIntro: !state.introCall && !introBlocked,
     introBlockedReason: introBlocked,
+    own: introBlocked === OWN_PROFILE, // their own mentor side (lib/sides.ts)
   });
 }

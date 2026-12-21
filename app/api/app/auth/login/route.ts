@@ -43,7 +43,10 @@ export async function POST(req: Request) {
   if (user.role === "ADMIN") return NextResponse.json({ error: "Team accounts use the website.", code: "TEAM_ACCOUNT" }, { status: 403 });
 
   const deviceName = cleanDeviceName(body.deviceName);
-  if (needsTwoStep(user) && !(await isTrustedDevice(user.id, typeof body.trustToken === "string" ? body.trustToken : undefined))) {
+  // "Trust this phone" given to either of the person's sides counts (lib/sides.ts).
+  const trust = typeof body.trustToken === "string" ? body.trustToken : undefined;
+  const trusted = async () => (await isTrustedDevice(user.id, trust)) || (!!user.linkedUserId && (await isTrustedDevice(user.linkedUserId, trust)));
+  if (needsTwoStep(user) && !(await trusted())) {
     return NextResponse.json({
       status: "needs-code",
       challenge: await makeChallenge(user.id, platform, deviceName),

@@ -311,7 +311,7 @@ function DeleteSheet() {
   const { closeSheet, toast } = useOverlay();
   const { forget } = useAuth();
   const router = useRouter();
-  const check = useApi<{ allowed: boolean; blockers: string[]; creditCents: number; hasPassword: boolean }>("/api/me/delete-account");
+  const check = useApi<{ allowed: boolean; blockers: string[]; creditCents: number; hasPassword: boolean; keeps?: "student" | "mentor" | null }>("/api/me/delete-account");
   const [v, setV] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
@@ -343,7 +343,7 @@ function DeleteSheet() {
         </>
       ) : d ? (
         <>
-          <Note>This happens right away and can’t be undone.</Note>
+          <Note>This happens right away and can’t be undone.{d.keeps ? ` Only your ${d.keeps === "student" ? "mentor" : "student"} account is deleted. Your ${d.keeps} account and sign-in stay.` : ""}</Note>
           <Card tone="warn"><Note style={{ color: c.warnFg }}>{d.creditCents ? `Your ${dollars(d.creditCents)} MentorsMD credit will be lost. ` : ""}Messages you sent will show as “Deleted user”. Receipts are kept for tax records.</Note></Card>
           {d.hasPassword ? <Field label="Your Password" value={pw} onChange={setPw} secure /> : null}
           <Field label="Type DELETE to Confirm" value={v} onChange={setV} placeholder="DELETE" />
@@ -360,6 +360,35 @@ type AppSessionRow = { id: string; platform: string; deviceName: string | null; 
 
 // Settings for students and mentors: who's signed in, phones signed in,
 // password and 2-step (on the website), sign out, delete the account.
+// "Switch to Mentor" / "Switch to Student" on the More screen, for people
+// with both accounts. Nothing for everyone else.
+export function SwitchSideRow() {
+  const nav = useApi<{ otherSide?: { role: "BUYER" | "SELLER"; unread: number } | null }>("/api/me/nav");
+  useRefresh(nav.reload);
+  const { switchSide } = useAuth();
+  const { toast } = useOverlay();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const other = nav.data?.otherSide;
+  if (!other) return null;
+  const go = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await switchSide(other.role);
+      if (r.status === "needs-code") router.push({ pathname: "/two-step", params: { challenge: r.challenge, method: r.method, email: r.email } });
+      // The first screen opens the other area.
+      else router.dismissTo("/");
+    } catch (e) {
+      toast(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const name = other.role === "SELLER" ? "Mentor" : "Student";
+  return <Row tt={busy ? "Switching…" : `Switch to ${name}`} ss={other.unread > 0 ? `${other.unread} unread message${other.unread === 1 ? "" : "s"} there` : `Open your ${name.toLowerCase()} account`} onPress={go} />;
+}
+
 export function SettingsBody({ role }: { role: "student" | "mentor" }) {
   const { user, signOut } = useAuth();
   const { toast, openSheet } = useOverlay();

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import QRCode from "qrcode";
-import { prisma } from "@/lib/prisma";
+import { updateLogin } from "@/lib/sides";
 import { checkEmailCode, hasOpenEmailCode, issueMfaTicket, sendEmailCode, TRUST_DAYS, trustCookieName, trustCookieValue } from "@/lib/mfa";
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from "@/lib/totp";
 import { maskEmail, personAwaiting2fa, trustCookieOptions } from "@/lib/twoStep";
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Enter the code we email you. Once you're logged in, you can switch to an authenticator app in Settings." }, { status: 400 });
     }
     const secret = newTotpSecret();
-    await prisma.user.update({ where: { id: me.id }, data: { totpSecret: encryptSecret(secret), totpLastStep: null } });
+    await updateLogin(me.id, { totpSecret: encryptSecret(secret), totpLastStep: null });
     const qr = await QRCode.toDataURL(otpauthUrl(secret, me.email), { margin: 1, width: 220 });
     return NextResponse.json({ secret, qr });
   }
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
       const step = verifyTotp(secret, String(body.code || ""), me.totpLastStep);
       if (step !== null) {
         ok = true;
-        await prisma.user.update({ where: { id: me.id }, data: { totpLastStep: step } });
+        await updateLogin(me.id, { totpLastStep: step });
       }
     } else {
       ok = await checkEmailCode(me.id, String(body.code || ""));
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     // First time: this is now their method.
     if (!me.twoFactorMethod) {
       const label = method === "TOTP" ? "authenticator app" : "email codes";
-      await prisma.user.update({ where: { id: me.id }, data: { twoFactorMethod: method, twoFactorEnabledAt: new Date(), ...(method === "EMAIL" ? { totpSecret: null } : {}) } });
+      await updateLogin(me.id, { twoFactorMethod: method, twoFactorEnabledAt: new Date(), ...(method === "EMAIL" ? { totpSecret: null } : {}) });
       if (isAdmin) {
         await logAdminAction({
           adminId: me.id,

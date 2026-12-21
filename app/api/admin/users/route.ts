@@ -43,6 +43,7 @@ export async function GET(req: Request) {
       removedByAdmin: true,
       stripeAccountId: true,
       safetyHoldAt: true,
+      linkedUser: { select: { id: true, role: true, removedByAdmin: true } }, // their other side (lib/sides.ts)
       minorStatus: true,
       acceptsMinors: true,
       lastActiveAt: true,

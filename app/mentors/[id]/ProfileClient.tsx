@@ -62,6 +62,7 @@ type Unlock = {
   introCall: { id: string; startTime: string; endTime: string; status: string; outcome: string | null; canCancel: boolean } | null;
   canBookIntro: boolean;
   introBlockedReason: string | null;
+  own?: boolean;
 };
 
 type Dialog = null | { t: "all" } | { t: "details"; offerId: string; fromAll?: boolean } | { t: "intro" } | { t: "message" };
@@ -131,7 +132,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
   const [reportOpen, setReportOpen] = useState(false);
   const [blocked, setBlockedState] = useState<{ iBlocked: boolean; theyBlocked: boolean } | null>(null);
   // Either side blocked the other: no booking or buying (the server refuses too).
-  const blockedNote = blocked?.iBlocked ? `You blocked ${first}. Unblock them to book or buy.` : blocked?.theyBlocked ? `You can't book with ${first}.` : "";
+  const blockedNote = unlock?.own ? "This is your own mentor profile, so you can't message, book or buy from it." : blocked?.iBlocked ? `You blocked ${first}. Unblock them to book or buy.` : blocked?.theyBlocked ? `You can't book with ${first}.` : "";
 
   const allOffers = [...(offers.hourly ? [offers.hourly] : []), ...offers.bundles, ...offers.packages];
   const canTakeStudents = seller.listed && !seller.adultsOnlyForViewer;
@@ -256,7 +257,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
         <button className={`btn btn-primary btn-block${MOMENTS.profileStars ? " mm-glow-once" : ""}`} disabled={!canTakeStudents || !!blockedNote} onClick={() => setDialog({ t: "intro" })} aria-haspopup="dialog">
           <Icon d={ICONS.video} size={18} /> Book Free {INTRO_CALL_MINUTES}-Min Intro Call
         </button>
-        <button className="btn btn-block" disabled={!seller.available || seller.adultsOnlyForViewer} onClick={() => setDialog({ t: "message" })} aria-haspopup="dialog">
+        <button className="btn btn-block" disabled={!seller.available || seller.adultsOnlyForViewer || unlock?.own} onClick={() => setDialog({ t: "message" })} aria-haspopup="dialog">
           Message {first}
         </button>
       </div>
@@ -428,7 +429,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
             </span>
           </span>
           {!preview && <CompareToggle mentor={compareMe} label="Add to Compare" />}
-          {session && (role === "BUYER" || role === "SELLER") && !isSelf && (
+          {session && (role === "BUYER" || role === "SELLER") && !isSelf && !unlock?.own && (
             <div className="row-wrap small">
               <button type="button" className="link-btn" onClick={() => setReportOpen(true)}>Report {first}</button>
               <span className="text-muted">·</span>
