@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
-import { createAndSendInvite } from "@/lib/invites";
+import { checkInviteEmail, createAndSendInvite } from "@/lib/invites";
 import { normalizeEmail } from "@/lib/validate";
 import { logAdminAction } from "@/lib/adminLog";
 
@@ -40,10 +40,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (action === "invite") {
     const email = normalizeEmail(app.email);
     if (!email) return NextResponse.json({ error: "This application's email isn't valid" }, { status: 400 });
-    const existing = await prisma.user.findUnique({ where: { email }, select: { role: true } });
-    if (existing) {
-      return NextResponse.json({ error: `There's already an account with ${email}${existing.role === "SELLER" ? " (a mentor)" : ""}.` }, { status: 400 });
-    }
+    const check = await checkInviteEmail(email);
+    if (check.problem) return NextResponse.json({ error: check.problem }, { status: 400 });
 
     // Claim it first so a double-click can't send two invites.
     const claim = await prisma.mentorApplication.updateMany({
@@ -61,7 +59,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       return NextResponse.json({ error: "Couldn't create the invite. Try again." }, { status: 500 });
     }
     const updated = await prisma.mentorApplication.update({ where: { id: app.id }, data: { inviteId: result.invite.id } });
-    return NextResponse.json({ application: updated, emailSent: result.emailSent, warning: "warning" in result ? result.warning : undefined, link: "link" in result ? result.link : undefined });
+    return NextResponse.json({ application: updated, emailSent: result.emailSent, student: check.student, warning: "warning" in result ? result.warning : undefined, link: "link" in result ? result.link : undefined });
   }
 
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });

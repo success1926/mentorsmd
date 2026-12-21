@@ -44,6 +44,8 @@ export type NavStatus = {
   unreadConversations: number;
   mentor: MentorStatus | null;
   student: StudentStatus | null;
+  // The same person's other account, if they have both (lib/sides.ts).
+  otherSide: { role: "BUYER" | "SELLER"; unread: number } | null;
 };
 
 const EVENTS = ["focus", "mmd:unread-changed", "mmd:profile-changed", "mmd:packages-changed"];
@@ -67,7 +69,7 @@ export function NavStatusProvider({ children }: { children: React.ReactNode }) {
     const load = () =>
       fetch("/api/me/nav")
         .then((r) => r.json())
-        .then((d) => alive && setData({ unread: d.unread || 0, unreadConversations: d.unreadConversations || 0, mentor: d.mentor || null, student: d.student || null }))
+        .then((d) => alive && setData({ unread: d.unread || 0, unreadConversations: d.unreadConversations || 0, mentor: d.mentor || null, student: d.student || null, otherSide: d.otherSide || null }))
         .catch(() => {});
     load();
     const timer = setInterval(load, 60_000);

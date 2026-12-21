@@ -108,11 +108,11 @@ export function cleanGiftForm(body: any): GiftForm {
 }
 
 // The student's account, if they have one (any capitalisation).
-function findStudent(email: string, tx: Prisma.TransactionClient | typeof prisma = prisma) {
-  return tx.user.findFirst({
-    where: { email: { equals: email, mode: "insensitive" } },
-    select: { id: true, email: true, name: true, role: true, removedAt: true, removedByAdmin: true, profileStatus: true, safetyHoldAt: true, minorStatus: true, passwordHash: true },
-  });
+async function findStudent(email: string, tx: Prisma.TransactionClient | typeof prisma = prisma) {
+  const select = { id: true, email: true, name: true, role: true, removedAt: true, removedByAdmin: true, profileStatus: true, safetyHoldAt: true, minorStatus: true, passwordHash: true, linkedUserId: true } as const;
+  const where = { email: { equals: email, mode: "insensitive" as const } };
+  // Someone who is also a mentor: the gift goes to their student side.
+  return (await tx.user.findFirst({ where: { ...where, role: "BUYER" }, select })) ?? tx.user.findFirst({ where, select });
 }
 type StudentRow = NonNullable<Awaited<ReturnType<typeof findStudent>>>;
 
@@ -134,6 +134,7 @@ async function giftableOffer(gigId: string, student: StudentRow | null, under18:
   if (payouts === "unknown") throw new GiftError("We can't take payments right now. Please try again in a few minutes.", 503);
   if (payouts !== "ready") throw new GiftError("This mentor isn't taking new orders right now.");
   if ((under18 || !!student?.minorStatus) && !mentor.acceptsMinors) throw new GiftError("This mentor works with students 18 and over. You can give MentorsMD credit instead, to use with any mentor.");
+  if (student?.linkedUserId === mentor.id) throw new GiftError("That student is this mentor, so the package can't be a gift to them. You can give MentorsMD credit instead.");
   if (student) {
     const b = await blockBetween(student.id, mentor.id);
     if (b.iBlocked || b.theyBlocked) throw new GiftError("This package can't be bought for this student. You can give MentorsMD credit instead.");
@@ -277,7 +278,7 @@ export async function fulfilGift(giftId: string, session: Stripe.Checkout.Sessio
           !!gig && !!mentor &&
           gig.active && gig.sellerId === mentor.id && !!gig.kind && OFFER_KIND_LIST.includes(gig.kind) &&
           mentor.role === "SELLER" && !mentor.removedAt && !mentor.safetyHoldAt && isMentorListed(mentor) && mentorPayoutsReady &&
-          !blocks && (mentor.acceptsMinors || !student.minorStatus);
+          !blocks && student.linkedUserId !== mentor.id && (mentor.acceptsMinors || !student.minorStatus);
         if (gig && mentor && bookable) {
           const conversation = await tx.conversation.upsert({
             where: { buyerId_sellerId: { buyerId: student.id, sellerId: mentor.id } },

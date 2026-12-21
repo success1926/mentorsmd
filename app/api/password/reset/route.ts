@@ -3,6 +3,7 @@ import { readBody } from "@/lib/body";
 import crypto from "crypto";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
+import { bothSides, loginKey, updateLogin } from "@/lib/sides";
 import { RATE_LIMITS, clearRateLimit } from "@/lib/rateLimit";
 import { ipKey } from "@/lib/request";
 import { isValidNewPassword, PASSWORD_RULE } from "@/lib/validate";
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "This reset link has expired or was already used. Request a new one." }, { status: 400 });
   }
 
-  const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash }, select: { userId: true } });
+  const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash }, select: { userId: true, user: { select: { id: true, linkedUserId: true } } } });
   if (!record) return NextResponse.json({ error: "This reset link isn't valid. Request a new one." }, { status: 400 });
 
   // Hashed only once the link is confirmed valid, so random guesses
@@ -36,20 +37,17 @@ export async function POST(req: Request) {
   const passwordHash = await bcrypt.hash(password, 12);
 
   await prisma.$transaction([
-    prisma.user.update({
-      where: { id: record.userId },
-      // Also clears any login lockout from earlier failed attempts.
-      data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null, passwordChangedAt: new Date() },
-    }),
+    // Also clears any login lockout from earlier failed attempts.
+    updateLogin(record.userId, { passwordHash, failedLoginAttempts: 0, lockedUntil: null, passwordChangedAt: new Date() }),
     // Any other outstanding reset links for this account stop working.
-    prisma.passwordResetToken.deleteMany({ where: { userId: record.userId, usedAt: null } }),
+    prisma.passwordResetToken.deleteMany({ where: { user: bothSides(record.userId), usedAt: null } }),
   ]);
 
   // The login page promises a reset unlocks the account right away, so
   // also clear the 15-minute "too many wrong passwords from this
   // connection" block (lib/auth.ts), which would otherwise keep refusing
   // the new password from the device that just reset it.
-  await clearRateLimit(RATE_LIMITS.loginFailPerAccountIp, `${record.userId}:${ipKey(req)}`);
+  await clearRateLimit(RATE_LIMITS.loginFailPerAccountIp, `${loginKey(record.user)}:${ipKey(req)}`);
 
   return NextResponse.json({ ok: true });
 }

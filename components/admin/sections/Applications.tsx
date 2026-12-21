@@ -44,7 +44,7 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
     setBusy(null);
     if (!res.ok) setNotice({ ok: false, text: d.error || "That didn't work." });
     else if (action === "invite") {
-      setNotice(d.emailSent === false ? { ok: false, text: d.warning || "Invite created but the email failed. Use Resend on the Mentors page.", link: d.link } : { ok: true, text: `Invite sent to ${app.email}.` });
+      setNotice(d.emailSent === false ? { ok: false, text: d.warning || "Invite created but the email failed. Use Resend on the Mentors page.", link: d.link } : { ok: true, text: `Invite sent to ${app.email}.${d.student ? " They already have a student account, so they log in to accept and get a mentor side on the same login." : ""}` });
       onInvited?.();
     }
     load();

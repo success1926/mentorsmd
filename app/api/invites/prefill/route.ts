@@ -21,5 +21,11 @@ export async function GET(req: Request) {
   if (!invite || invite.status !== "PENDING" || invite.expiresAt < new Date() || invite.email.toLowerCase() !== email) {
     return NextResponse.json({ medicalSchool: null });
   }
-  return NextResponse.json(await applicationSchoolsForInvite(invite.id, email));
+  // hasAccount: they're already a student here, so they log in to accept
+  // (only told to someone holding the invite link for that email).
+  const [schools, students] = await Promise.all([
+    applicationSchoolsForInvite(invite.id, email),
+    prisma.user.count({ where: { email: { equals: email, mode: "insensitive" }, role: "BUYER" } }),
+  ]);
+  return NextResponse.json({ ...schools, hasAccount: students > 0 });
 }

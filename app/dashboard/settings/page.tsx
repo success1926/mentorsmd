@@ -8,6 +8,7 @@ import { notifyProfileChanged } from "@/components/MentorShell";
 import { TwoStepSettings } from "@/components/TwoStepSettings";
 import { AppDevices } from "@/components/AppDevices";
 import { DeleteAccount } from "@/components/DeleteAccount";
+import { AddStudentSide } from "@/components/AddStudentSide";
 import { SettingsRow, SettingsSection } from "@/components/SettingsSection";
 import { Alert, LoadingBlock, PageHeader, SaveStatus } from "@/components/ui";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -87,6 +88,7 @@ export default function MentorSettingsPage() {
         aside={<Link href="/dashboard/payouts" className="btn btn-sm">Go to Payouts</Link>}
       />
 
+      <AddStudentSide linked={!!profile.linkedUserId} />
       <PauseAndRemove profile={profile} activeOrders={activeOrders} onSaved={reload} />
       <DeleteAccount />
 

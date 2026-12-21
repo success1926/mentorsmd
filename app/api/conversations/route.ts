@@ -5,6 +5,7 @@ import { blockBetween } from "@/lib/blocks";
 import { gateBlockReason } from "@/lib/gate";
 import { hoursSummary } from "@/lib/hours";
 import { requireUser } from "@/lib/session";
+import { OWN_PROFILE } from "@/lib/sides";
 
 // New accounts (under NEW_ACCOUNT_DAYS old) can start at most
 // NEW_ACCOUNT_DAILY_CONVERSATIONS new conversations with mentors a day.
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   if (!seller || seller.role !== "SELLER" || seller.profileStatus === "REMOVED") {
     return NextResponse.json({ error: "That mentor doesn't exist" }, { status: 404 });
   }
+  if (seller.linkedUserId === userId) return NextResponse.json({ error: OWN_PROFILE }, { status: 403 });
 
   const existing = await prisma.conversation.findUnique({ where: { buyerId_sellerId: { buyerId: userId, sellerId } } });
   if (existing) return NextResponse.json({ conversation: existing });

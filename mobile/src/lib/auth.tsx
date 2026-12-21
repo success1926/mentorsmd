@@ -1,7 +1,7 @@
 import * as Device from "expo-device";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { attestForLogin, forgetAttestKey } from "./attest";
-import { api, ApiError, clearTokens, platform, saveTokens, saveTrustToken, savedUser, setSignedOutHandler, takeRefreshTokenForSignOut, trustToken, type AppUser } from "./api";
+import { api, ApiError, clearTokens, currentRefreshToken, platform, saveTokens, saveTrustToken, savedUser, setSignedOutHandler, takeRefreshTokenForSignOut, trustToken, withoutRefresh, type AppUser } from "./api";
 
 // Who is signed in. Restored from the phone's secure storage on launch;
 // cleared when the website says the session is over (signed out elsewhere,
@@ -19,6 +19,8 @@ type Ctx = {
   signUp: (form: SignUpForm) => Promise<void>;
   sendCode: (challenge: string, auto?: boolean) => Promise<void>;
   verify: (challenge: string, method: "TOTP" | "EMAIL", code: string, trust: boolean) => Promise<AppUser>;
+  // To the same person's other account (student <-> mentor).
+  switchSide: (role: "BUYER" | "SELLER") => Promise<SignInResult>;
   signOut: () => Promise<void>;
   // After deleting the account: forget everything on this phone.
   forget: () => Promise<void>;
@@ -95,9 +97,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new ApiError(TEAM_ONLY, 403);
     }
     if (r.trustToken) await saveTrustToken(r.trustToken);
+    // Switching accounts with a code: this phone's earlier session is replaced.
+    const earlier = await currentRefreshToken();
+    if (earlier) await endUnusedSession(earlier);
     await saveTokens(r);
     setUser(r.user);
     return r.user as AppUser;
+  }, []);
+
+  const switchSide = useCallback(async (role: "BUYER" | "SELLER"): Promise<SignInResult> => {
+    const r: any = await withoutRefresh(async (token) => {
+      const res = await api("/api/app/auth/switch", { token, body: { role } });
+      if (res.status === "signed-in") await saveTokens(res);
+      return res;
+    });
+    if (r.status === "needs-code") return { status: "needs-code", challenge: r.challenge, method: r.method, email: r.email };
+    setUser(r.user);
+    return { status: "signed-in", user: r.user };
   }, []);
 
   const signOut = useCallback(async () => {
@@ -113,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, ready, signIn, signUp, sendCode, verify, signOut, forget }), [user, ready, signIn, signUp, sendCode, verify, signOut, forget]);
+  const value = useMemo(() => ({ user, ready, signIn, signUp, sendCode, verify, switchSide, signOut, forget }), [user, ready, signIn, signUp, sendCode, verify, switchSide, signOut, forget]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 

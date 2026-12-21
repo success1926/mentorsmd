@@ -8,6 +8,7 @@ import { useSession, signOut } from "next-auth/react";
 import { markLoggedOutOnPurpose } from "@/components/SessionWatcher";
 import { MENTOR_QUICK_LINKS, quickLinkHref } from "@/lib/options";
 import { useNavStatus } from "@/components/NavStatus";
+import { SwitchSideButton } from "@/components/SwitchSide";
 import { MENTOR_NAV, previewHref } from "@/lib/mentorNav";
 import { STUDENT_NAV } from "@/lib/studentNav";
 import { initialsOf } from "@/lib/format";
@@ -277,6 +278,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
                   {menu.map((m) => (
                     <Link key={m.href + m.label} href={m.href} style={{ display: "flex", alignItems: "center" }}>{m.label}{badge(m.href)}</Link>
                   ))}
+                  <SwitchSideButton />
                   <button onClick={() => logOut()} className="logout-item">
                     <LogoutIcon />
                     Log Out
@@ -328,10 +330,13 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
               <Link href="/login" className="btn btn-lg">Log In</Link>
             </div>
           ) : (
-            <button className="drawer-link" onClick={() => logOut()} style={{ color: "var(--danger)", fontWeight: 600, display: "flex", alignItems: "center", gap: 10 }}>
-              <LogoutIcon />
-              Log Out
-            </button>
+            <>
+              <SwitchSideButton className="drawer-link" />
+              <button className="drawer-link" onClick={() => logOut()} style={{ color: "var(--danger)", fontWeight: 600, display: "flex", alignItems: "center", gap: 10 }}>
+                <LogoutIcon />
+                Log Out
+              </button>
+            </>
           )}
         </div>
       )}

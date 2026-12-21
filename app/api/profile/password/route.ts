@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
+import { updateLogin } from "@/lib/sides";
 import { isValidNewPassword, PASSWORD_RULE } from "@/lib/validate";
 import { requireUser } from "@/lib/session";
 
@@ -23,11 +24,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Your current password isn't right" }, { status: 400 });
   }
 
-  await prisma.user.update({
-    where: { id: userId },
+  await updateLogin(userId, {
     // passwordChangedAt ends every other logged-in session (within a few
     // minutes); the browser that made the change signs in again right away.
-    data: { passwordHash: await bcrypt.hash(newPassword, 12), failedLoginAttempts: 0, lockedUntil: null, passwordChangedAt: new Date() },
+    passwordHash: await bcrypt.hash(newPassword, 12), failedLoginAttempts: 0, lockedUntil: null, passwordChangedAt: new Date(),
   });
   return NextResponse.json({ success: true });
 }

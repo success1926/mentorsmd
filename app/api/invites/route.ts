@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
-import { createAndSendInvite } from "@/lib/invites";
+import { checkInviteEmail, createAndSendInvite } from "@/lib/invites";
 import { normalizeEmail } from "@/lib/validate";
 
 // This is the whole access-control mechanism for who can become a seller:
@@ -29,8 +29,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "A valid email is required" }, { status: 400 });
   }
 
+  const check = await checkInviteEmail(email);
+  if (check.problem) return NextResponse.json({ error: check.problem }, { status: 409 });
+
   const result = await createAndSendInvite(email, admin.id);
-  return NextResponse.json(result);
+  return NextResponse.json({ ...result, student: check.student });
 }
 
 export async function GET() {

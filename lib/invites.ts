@@ -3,6 +3,29 @@ import { prisma } from "@/lib/prisma";
 import { sendSellerInviteEmail } from "@/lib/email";
 import { logAdminAction } from "@/lib/adminLog";
 import { siteUrl } from "@/lib/siteUrl";
+import { ADULT_AGE, ageOn } from "@/lib/legalKinds";
+
+type InviteCheck = { problem: string; student: boolean } | { problem: null; student: boolean };
+
+// Can this email be invited to mentor? A student can: accepting adds a
+// mentor side to the account they have (lib/sides.ts). `student` says so.
+// Asked before sending, and again when the invite is accepted.
+export async function checkInviteEmail(email: string): Promise<InviteCheck> {
+  const rows = await prisma.user.findMany({
+    where: { email: { equals: email, mode: "insensitive" } },
+    select: { role: true, removedByAdmin: true, safetyHoldAt: true, minorStatus: true, dateOfBirth: true },
+  });
+  const no = (problem: string) => ({ problem, student: false });
+  if (rows.some((r) => r.role === "ADMIN")) return no(`${email} is a team account. Mentors need a different email.`);
+  const mentor = rows.find((r) => r.role === "SELLER");
+  if (mentor) return no(mentor.removedByAdmin ? `${email} is a mentor who was removed. Restore them in People instead.` : `${email} is already a mentor.`);
+  const student = rows.find((r) => r.role === "BUYER");
+  if (!student) return { problem: null, student: false };
+  if (student.removedByAdmin) return no(`${email} has a student account that was removed. Restore it in People first, then send the invite.`);
+  if (student.safetyHoldAt) return no(`${email} has a student account that's paused for review. Unpause it in People first.`);
+  if (student.minorStatus || (student.dateOfBirth && ageOn(student.dateOfBirth) < ADULT_AGE)) return no(`${email} has a student account for someone under 18. Mentors must be 18 or over.`);
+  return { problem: null, student: true };
+}
 
 // Creates a mentor invite and emails the one-click link. Used by
 // Admin -> Invite a mentor and by the one-click Invite on an application.

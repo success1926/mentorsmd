@@ -11,6 +11,7 @@ import { browserTimeZone } from "@/lib/tz";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { MentorAgreement } from "@/components/MentorAgreement";
 import { MedicalSchoolPicker } from "@/components/MedicalSchoolPicker";
+import { useSwitchSide } from "@/components/SwitchSide";
 import { UNDERGRAD_SCHOOL_MAX, ownSchoolLabel } from "@/lib/options";
 
 // useSearchParams() requires a Suspense boundary around it for Next.js's
@@ -46,6 +47,14 @@ function OnboardCoachForm() {
   const { data: session, status } = useSession();
   const [trap, setTrap] = useState("");
   const [agreed, setAgreed] = useState(false);
+  // Already a student with the invited email (lib/sides.ts): they log in to
+  // accept, and get a mentor side on that same login. No new password.
+  const [hasAccount, setHasAccount] = useState(false);
+  const role = (session?.user as any)?.role;
+  const sameEmail = !!emailFromLink && (session?.user?.email || "").toLowerCase() === emailFromLink.toLowerCase();
+  const asStudent = status === "authenticated" && role === "BUYER" && sameEmail;
+  const switchTo = useSwitchSide();
+  const here = `/become-a-mentor/join?${new URLSearchParams({ code, email: emailFromLink })}`;
   const recaptcha = useRecaptcha();
   // The published Mentor Agreement (Admin -> Legal), if there is one.
   const [agreementDoc, setAgreementDoc] = useState<any>(null);
@@ -55,6 +64,7 @@ function OnboardCoachForm() {
     fetch(`/api/invites/prefill?${new URLSearchParams({ code, email: emailFromLink })}`)
       .then((r) => r.json())
       .then((d) => {
+        setHasAccount(!!d.hasAccount);
         if (d.name) setName((cur) => cur || d.name);
         if (d.medicalSchool) setMedicalSchool((cur) => cur || d.medicalSchool);
         if (d.undergradSchool) {
@@ -69,9 +79,22 @@ function OnboardCoachForm() {
     fetch("/api/legal/current").then((r) => r.json()).then((d) => setAgreementDoc(d.mentorAgreement || null)).catch(() => {});
   }, []);
 
+  // A student halfway through logging in: their code first, then back here.
+  if (status === "authenticated" && code && sameEmail && role === "BUYER_2FA") {
+    return (
+      <AuthShell title="Mentor the Next Class of Doctors" body="Mentoring on MentorsMD is by invitation from our senior team." paint="rose">
+        <div className="stack">
+          <h1 className="auth-title">Finish Logging In</h1>
+          <p className="text-secondary">Enter your 2-step code, then you can accept your mentor invite.</p>
+          <div className="row"><Link className="btn btn-primary" href={`/two-step?next=${encodeURIComponent(here)}`}>Enter My Code</Link></div>
+        </div>
+      </AuthShell>
+    );
+  }
+
   // Someone is already logged in on this browser (often the admin who sent
   // the invite, testing it). They need to log out to create the mentor account.
-  if (status === "authenticated" && code && !loading) {
+  if (status === "authenticated" && code && !loading && !asStudent) {
     return (
       <AuthShell title="Mentor the Next Class of Doctors" body="Mentoring on MentorsMD is by invitation from our senior team." paint="rose">
         <div className="stack">
@@ -103,6 +126,20 @@ function OnboardCoachForm() {
     );
   }
 
+  if (hasAccount && status === "unauthenticated" && !loading) {
+    return (
+      <AuthShell title="Mentor the Next Class of Doctors" body="Mentoring on MentorsMD is by invitation from our senior team." paint="rose">
+        <div className="stack">
+          <h1 className="auth-title">Log In to Accept Your Invite</h1>
+          <p className="text-secondary">
+            You already have a student account with <b>{emailFromLink}</b>. Log in the way you usually do and we&apos;ll add a mentor side to it. Your student account stays as it is, and you can switch between the two.
+          </p>
+          <div className="row"><Link className="btn btn-primary" href={`/login?callbackUrl=${encodeURIComponent(here)}`}>Log In</Link></div>
+        </div>
+      </AuthShell>
+    );
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -122,11 +159,17 @@ function OnboardCoachForm() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
+        if (data.code === "LOGIN_FIRST") setHasAccount(true);
         setError(data.error || "Something went wrong");
         return;
       }
 
       leaving = true;
+      // A student who just got a mentor side: open it.
+      if (data.added) {
+        if (!(await switchTo("SELLER", "/dashboard/profile"))) window.location.assign("/dashboard");
+        return;
+      }
       // The account exists now; if logging in fails, the profile page sends them to log in.
       try {
         await signIn("credentials", { email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false });
@@ -146,7 +189,7 @@ function OnboardCoachForm() {
       title="Welcome to MentorsMD"
       body="Our senior team vetted you before sending this invite. Here's what's ahead."
       steps={[
-        { title: "Create Your Account", text: "Your name, school and password. You're here." },
+        { title: "Create Your Account", text: asStudent ? "Your name and school. You're here." : "Your name, school and password. You're here." },
         { title: "Finish Your Profile", text: "Photo, bio and what you help with. Each step saves on its own." },
         { title: "Set Your Rate and Packages", text: "One hourly rate, hour packs and a bigger package." },
         { title: "Add Your Call Hours and Payouts", text: "When students can book you, and where you're paid." },
@@ -176,13 +219,19 @@ function OnboardCoachForm() {
           <label className="field"><span className="field-label">Short Bio (Optional)</span>
             <textarea className="input" maxLength={3000} placeholder="Where you are on your path, what you help with, and what you went through to get in." value={bio} onChange={(e) => setBio(e.target.value)} /></label>
           <h2 className="join-group">Your Account</h2>
-          <label className="field"><span className="field-label">Set a Password</span>
-            <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            <span className="field-help">At least 8 characters.</span></label>
+          {asStudent ? (
+            <p className="text-secondary" style={{ marginBottom: 14 }}>
+              This adds a mentor side to the login you&apos;re using now. Your student account stays as it is, and you switch between the two from the menu. Mentors confirm logins with a 2-step code, so from now on you&apos;ll need one for both sides.
+            </p>
+          ) : (
+            <label className="field"><span className="field-label">Set a Password</span>
+              <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <span className="field-help">At least 8 characters.</span></label>
+          )}
           <MentorAgreement checked={agreed} onChange={setAgreed} doc={agreementDoc} />
           <Honeypot value={trap} onChange={setTrap} />
           {error && <div role="alert" className="alert alert-danger" style={{ marginBottom: 14 }}>{error}</div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name || !credential || !(undergrad ? undergradSchool : medicalSchool).trim() || password.length < 8 || !agreed}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name || !credential || !(undergrad ? undergradSchool : medicalSchool).trim() || (!asStudent && password.length < 8) || !agreed}>
             {loading ? "Setting Up…" : "Create My Profile"}
           </button>
           <RecaptchaNotice />

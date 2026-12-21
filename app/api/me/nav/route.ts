@@ -6,6 +6,7 @@ import { profileFieldsSelect, profileProgress } from "@/lib/profileCompleteness"
 import { creditBalance } from "@/lib/credit";
 import { isStudentProfileFilled, profileFromRow, studentProfileSelect } from "@/lib/studentProfile";
 import { getSession, sessionUser } from "@/lib/session";
+import { otherSide } from "@/lib/sides";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +16,9 @@ export const dynamic = "force-dynamic";
 // v2): active packages, how many wait on their answer, upcoming calls and
 // their MentorsMD credit.
 export async function GET() {
-  const viewer = sessionUser(await getSession());
-  if (!viewer) return NextResponse.json({ unread: 0, unreadConversations: 0, mentor: null, student: null });
+  const session = await getSession();
+  const viewer = sessionUser(session);
+  if (!viewer) return NextResponse.json({ unread: 0, unreadConversations: 0, mentor: null, student: null, otherSide: null });
   const userId = viewer.id;
   const role = viewer.role;
   const isMentor = role === "SELLER";
@@ -51,7 +53,15 @@ export async function GET() {
     };
   }
   const student = role === "BUYER" ? await studentStatus(userId, viewer.name || "") : null;
-  return NextResponse.json({ unread: unread.messages, unreadConversations: unread.conversations, mentor, student });
+  return NextResponse.json({ unread: unread.messages, unreadConversations: unread.conversations, mentor, student, otherSide: (session?.user as any)?.appWeb ? null : await otherSideStatus(userId, role) });
+}
+
+// The same person's other account (lib/sides.ts), for the Switch button: which
+// kind it is and its unread messages. Null for almost everyone.
+async function otherSideStatus(userId: string, role: string) {
+  if (role !== "BUYER" && role !== "SELLER") return null;
+  const other = await otherSide(userId);
+  return other ? { role: other.role, unread: (await unreadFor(other.id, other.role)).messages } : null;
 }
 
 async function studentStatus(userId: string, name: string) {

@@ -47,11 +47,11 @@ export function People() {
   const { ask, notify, dialog } = useConfirm();
 
   // Sends the change; returns an error message for the pop-up, or nothing.
-  async function send(u: any, action: string, reason?: string): Promise<string | void> {
+  async function send(u: any, action: string, reason?: string, both = false): Promise<string | void> {
     const res = await fetch(`/api/admin/users/${u.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, reason }),
+      body: JSON.stringify({ action, reason, both }),
     });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return d.error || "Couldn't update";
@@ -62,15 +62,24 @@ export function People() {
   }
 
   async function act(u: any, action: string) {
-    if (action === "remove") {
+    // Someone with both a student and a mentor side: "remove" closes this side
+    // only, "block" closes both.
+    const twoSided = !!u.linkedUser && !u.linkedUser.removedByAdmin;
+    const [side, otherSide] = u.role === "SELLER" ? ["Mentor", "student"] : ["Student", "mentor"];
+    if (action === "remove" || action === "block") {
+      const both = action === "block";
       await ask({
-        title: `Remove ${u.name}?`,
-        body: "They'll be hidden from the site and can't log in. You can restore them later.",
+        title: both ? `Block ${u.name} Completely?` : twoSided ? `Remove ${u.name}'s ${side} Side?` : `Remove ${u.name}?`,
+        body: both
+          ? "Both their student and mentor sides are closed and they can't log in. You can restore each side later."
+          : twoSided
+            ? `Only their ${side.toLowerCase()} side is closed. They can still log in and use their ${otherSide} side.`
+            : "They'll be hidden from the site and can't log in. You can restore them later.",
         reason: { label: "Reason (Kept on Record)", required: true },
         typeToConfirm: u.name,
-        confirmLabel: "Remove",
+        confirmLabel: both ? "Block Person" : twoSided ? `Remove ${side} Side` : "Remove",
         danger: true,
-        run: (reason) => send(u, action, reason),
+        run: (reason) => send(u, "remove", reason, both),
       });
     } else if (action === "pause") {
       await ask({
@@ -123,6 +132,7 @@ export function People() {
               {u.flags?.openFlags > 0 && <span className="badge badge-warning">{u.flags.openFlags} Open Flag{u.flags.openFlags === 1 ? "" : "s"}</span>}
               {u.flags?.upheld90 > 0 && <span className="badge badge-danger">{u.flags.upheld90} Upheld (90 Days)</span>}
               {u.minorStatus && <span className="badge badge-warning" title={u.minorStatus === "CONSENTED" ? "Parent consent given" : "Waiting for parent consent"}>Under 18{u.minorStatus === "CONSENTED" ? "" : u.minorStatus === "PENDING" ? " · Consent Pending" : " · No Consent"}</span>}
+              {u.linkedUser && <button type="button" className="badge badge-brand" style={{ border: 0, cursor: "pointer" }} onClick={() => setViewing(u.linkedUser.id)} aria-haspopup="dialog">Also a {u.linkedUser.role === "SELLER" ? "Mentor" : "Student"}{u.linkedUser.removedByAdmin ? " (Removed)" : ""}</button>}
               {role === "SELLER" && u.acceptsMinors === false && <span className="badge">18+ Students Only</span>}
               {u.safetyHoldAt && <span className="badge badge-danger">On Hold</span>}
               {u.profileStatus === "ACTIVE" && !u.safetyHoldAt && <span className="badge badge-success">Active</span>}
@@ -138,9 +148,12 @@ export function People() {
                   <button className="btn btn-sm" onClick={() => act(u, "unpause")}>Unpause</button>
                 )}
                 {u.profileStatus !== "REMOVED" ? (
-                  <button className="btn btn-sm btn-danger" onClick={() => act(u, "remove")}>Remove</button>
+                  <button className="btn btn-sm btn-danger" onClick={() => act(u, "remove")}>{u.linkedUser && !u.linkedUser.removedByAdmin ? `Remove ${role === "SELLER" ? "Mentor" : "Student"} Side` : "Remove"}</button>
                 ) : (
                   <button className="btn btn-sm btn-soft" onClick={() => act(u, "restore")}>Restore</button>
+                )}
+                {u.linkedUser && !u.linkedUser.removedByAdmin && u.profileStatus !== "REMOVED" && (
+                  <button className="btn btn-sm btn-danger" onClick={() => act(u, "block")}>Block Person</button>
                 )}
               </div>
             </div>
@@ -178,6 +191,9 @@ function PersonDetail({ id }: { id: string }) {
         <h2 className="modal-title">{u.name}</h2>
         <span className="text-muted small">{u.email} · {isMentor ? "mentor" : "student"}{u.createdAt ? ` · joined ${fmtDay(u.createdAt)}` : ""}</span>
       </header>
+      {u.linkedUser && (
+        <div className="alert small">Same login as their {u.linkedUser.role === "SELLER" ? "mentor" : "student"} account{u.linkedUser.removedByAdmin ? ", which was removed" : ""}. Each side has its own orders, messages and money.</div>
+      )}
       {u.profileStatus === "REMOVED" && u.removedReason && (
         <div className="alert alert-danger small">Removed {u.removedAt ? fmtDay(u.removedAt) : ""}: {u.removedReason}</div>
       )}

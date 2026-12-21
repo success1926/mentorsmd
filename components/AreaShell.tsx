@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { AreaFrame, AreaMenu } from "@/components/AreaFrame";
 import { useNavStatus } from "@/components/NavStatus";
 import { logOut } from "@/components/TopNav";
+import { SwitchSideButton } from "@/components/SwitchSide";
 import { Icon, ICONS as PIECES, initialsOf } from "@/components/ui";
 
 // The layout of the mentor and student areas (mentor area v2 / student area
@@ -172,6 +173,7 @@ export function AreaShell<T extends AreaNavItem>({
             </Link>
           ))}
           <Link href="/contact" className="mentor-link mentor-link-quiet">Contact Us</Link>
+          <SwitchSideButton className="mentor-link area-switch" />
           {card}
         </div>
       }
@@ -204,6 +206,7 @@ export function AreaShell<T extends AreaNavItem>({
             {siteLinks.map((l) => (
               <Link key={l.href} href={l.href}>{l.label}</Link>
             ))}
+            <SwitchSideButton className="area-me-switch" />
             <button type="button" className="area-me-out" onClick={() => logOut()}>Log Out</button>
           </AreaMenu>
         </>

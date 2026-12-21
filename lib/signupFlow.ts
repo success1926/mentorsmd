@@ -53,6 +53,10 @@ export async function applyDobAndAgreement(
   meta: { ip: string | null; userAgent: string | null }
 ): Promise<AgeResult> {
   const age = ageOn(dob);
+  // Also a mentor (lib/sides.ts), and mentors must be adults: most likely a typo.
+  if (age < ADULT_AGE && (await prisma.user.count({ where: { id: user.id, linkedUserId: { not: null } } }))) {
+    return { ok: false, error: "You also have a mentor account, which is only for people 18 and over. Check the date, or contact us." };
+  }
   if (age < MIN_AGE) {
     await closeUnder13(user.id);
     return { ok: false, under13: true };

@@ -115,12 +115,26 @@ export async function takeRefreshTokenForSignOut(): Promise<string | null> {
   }
 }
 
+// Switching between someone's student and mentor accounts: like signing out,
+// no refresh may run meanwhile (the website replaces both tokens).
+export async function withoutRefresh<T>(run: (token: string) => Promise<T>): Promise<T> {
+  const token = await currentToken();
+  if (!token) throw new ApiError("Please check your connection and try again.", 0);
+  signingOut = true;
+  try {
+    while (refreshing) await refreshing.catch(() => false);
+    return await run(access?.token || token);
+  } finally {
+    signingOut = false;
+  }
+}
+
 async function currentToken(): Promise<string | null> {
   if (access && access.until > Date.now()) return access.token;
   return (await refresh()) && access ? access.token : null;
 }
 
-type Opts = { method?: string; body?: unknown; auth?: boolean };
+type Opts = { method?: string; body?: unknown; auth?: boolean; token?: string };
 
 // Calls a website API route and returns its JSON. Throws ApiError with the
 // website's own message ({ error }) when it says no.
@@ -131,7 +145,7 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     if (token) headers.Authorization = `Bearer ${token}`;
     return fetch(SITE + path, { method: opts.method || (opts.body !== undefined ? "POST" : "GET"), headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
   };
-  let token = opts.auth === false ? null : await currentToken();
+  let token = opts.token || (opts.auth === false ? null : await currentToken());
   let r: Response;
   try {
     r = await send(token);

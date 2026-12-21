@@ -39,7 +39,7 @@ export async function GET() {
       profileStatus: true, pausedUntil: true, awayNote: true, removedAt: true, removedByAdmin: true,
       timeZone: true, weeklyHours: true, bufferMinutes: true, minNoticeHours: true, bookingWindowDays: true, daysOff: true,
       externalCalUrl: true, externalCalError: true, externalBusyFetchedAt: true, googleCalEmail: true, googleCalConnectedAt: true,
-      acceptsMinors: true, dateOfBirth: true, minorStatus: true,
+      acceptsMinors: true, dateOfBirth: true, minorStatus: true, linkedUserId: true,
     },
   });
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
