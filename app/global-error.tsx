@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { reportClientError } from "@/lib/clientError";
+import { handlePageError } from "@/lib/clientError";
 
 // Last resort, when even the site's main layout breaks. It replaces the
 // whole page, so it has its own <html> and plain styles. Reported to
 // Sentry (when it's set up) without any personal details.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    reportClientError(error, "global");
+    handlePageError(error, "global");
   }, [error]);
   return (
     <html lang="en">

@@ -10,6 +10,8 @@ import { mentorPayoutPreview, payoutPeriod, nextPayoutDay } from "@/lib/payoutRu
 import { generateSlots } from "@/lib/schedule";
 import { zonedToUtc } from "@/lib/tz";
 import { checkText } from "@/lib/moderation";
+import { aiReview, readVerdict } from "@/lib/aiModeration";
+import { codePlaces, handlePageError, isStaleCode } from "@/lib/clientError";
 import { EMAILS, renderEmail, sampleValues, validateTemplate, renderBody } from "@/lib/emailTemplates";
 
 test("prices and the 70/30 split", () => {
@@ -108,4 +110,78 @@ test("odd text and odd requests never reach the database", async () => {
   const d = new Date();
   assert.deepEqual(safeValues({ where: { name: "x\u0000", in: ["\ud83d"] }, at: d }), { where: { name: "x", in: [""] }, at: d });
   for (const body of ["null", "5", '"x"', "", "{bad"]) assert.deepEqual(await readBody(new Request("http://x", { method: "POST", body })), {});
+});
+
+test("the AI safety check asks again when a reply can't be read, and only once", async () => {
+  assert.equal(readVerdict(""), null);
+  assert.equal(readVerdict("I can't tell."), null);
+  assert.equal(readVerdict('{"flag": true, "category": "SC'), null);
+  const good = '{"flag": true, "category": "SCAM", "severity": 3, "reason": "Fraud", "quote": "x"}';
+  assert.equal(readVerdict("```json\n" + good + "\n```")?.category, "SCAM");
+
+  const realFetch = globalThis.fetch, realError = console.error, realKey = process.env.ANTHROPIC_API_KEY;
+  process.env.ANTHROPIC_API_KEY = "test";
+  console.error = () => {};
+  try {
+    const run = async (replies: string[]) => {
+      let calls = 0;
+      globalThis.fetch = (async () => new Response(JSON.stringify({ stop_reason: "end_turn", content: [{ type: "text", text: replies[calls++] }] }))) as typeof fetch;
+      return { v: await aiReview("hello", "message"), calls };
+    };
+    const second = await run(["", good]);
+    assert.equal(second.v?.flag, true);
+    assert.equal(second.calls, 2);
+    const first = await run([good]);
+    assert.equal(first.calls, 1);
+    const never = await run(["", "", good]);
+    assert.equal(never.v, null);
+    assert.equal(never.calls, 2);
+  } finally {
+    globalThis.fetch = realFetch;
+    console.error = realError;
+    if (realKey === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = realKey;
+  }
+});
+
+test("crash reports carry places in our code, never the message", () => {
+  const chrome = "TypeError: secret@example.com is bad\n    at a (https://www.mentorsmd.com/_next/static/chunks/app/mentors/%5Bid%5D/page-1a2b.js:1:4207)\n    at https://www.mentorsmd.com/_next/static/chunks/99-ff.js?dpl=dpl_1:2:33\n    at x (chrome-extension://abc/y.js:1:1)";
+  assert.deepEqual(codePlaces(chrome), ["/_next/static/chunks/app/mentors/%5Bid%5D/page-1a2b.js:1:4207", "/_next/static/chunks/99-ff.js:2:33"]);
+  assert.deepEqual(codePlaces("a@https://www.mentorsmd.com/_next/static/chunks/99-ff.js:2:33"), ["/_next/static/chunks/99-ff.js:2:33"]);
+  assert.deepEqual(codePlaces(undefined), []);
+  assert.equal(isStaleCode({ name: "ChunkLoadError" }), true);
+  assert.equal(isStaleCode({ name: "Error", message: "Loading chunk 12 failed." }), true);
+  assert.equal(isStaleCode({ name: "TypeError", message: "x" }), false);
+});
+
+test("a page whose code can't load reloads once, then reports", () => {
+  const g = globalThis as any;
+  const store = new Map<string, string>();
+  const sent: any[] = [];
+  let reloads = 0;
+  const realFetch = g.fetch;
+  g.window = { location: { pathname: "/gift", reload: () => reloads++ } };
+  g.sessionStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) };
+  g.fetch = async (_: string, o: any) => (sent.push(JSON.parse(o.body)), new Response("{}"));
+  try {
+    const plain = Object.assign(new Error("typed words"), { name: "TypeError" });
+    handlePageError(plain, "page");
+    assert.equal(reloads, 0);
+    assert.equal(sent.length, 1);
+    assert.ok(!JSON.stringify(sent[0]).includes("typed words"));
+    // Already reloaded a moment ago (the page came back broken): report it, don't loop.
+    store.set("mmd-reloaded-at", String(Date.now()));
+    const stale = Object.assign(new Error("Loading chunk 1 failed."), { name: "ChunkLoadError" });
+    handlePageError(stale, "global");
+    assert.equal(reloads, 0);
+    assert.equal(sent.length, 2);
+    store.clear();
+    handlePageError(stale, "global");
+    assert.equal(reloads, 1);
+    assert.equal(sent.length, 2);
+  } finally {
+    g.fetch = realFetch;
+    delete g.window;
+    delete g.sessionStorage;
+  }
 });

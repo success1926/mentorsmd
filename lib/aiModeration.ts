@@ -37,47 +37,68 @@ export function aiModerationEnabled() {
   return true;
 }
 
+// Claude's reply as a verdict, or null when it isn't complete, valid JSON
+// (an empty reply, plain words, or one cut off halfway).
+export function readVerdict(out: string): AiVerdict | null {
+  const from = out.indexOf("{");
+  const to = out.lastIndexOf("}");
+  if (from < 0 || to < from) return null;
+  let v: any;
+  try {
+    v = JSON.parse(out.slice(from, to + 1));
+  } catch {
+    return null;
+  }
+  if (!v || typeof v.flag !== "boolean") return null;
+  const sev = Number(v.severity);
+  return {
+    flag: v.flag && v.category !== "NONE",
+    category: String(v.category || "OTHER").slice(0, 30),
+    severity: (sev === 3 ? 3 : sev === 2 ? 2 : 1) as Severity,
+    reason: String(v.reason || "Flagged by the AI check").slice(0, 300),
+    quote: String(v.quote || "").slice(0, 200),
+  };
+}
+
 // Returns a verdict, or null when the check is off, times out or fails.
+// A reply that can't be read is asked for once more.
 export async function aiReview(text: string, context: "message" | "delivery"): Promise<AiVerdict | null> {
   if (!aiModerationEnabled() || !text.trim()) return null;
   try {
-    const res = await fetchWithTimeout("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": process.env.ANTHROPIC_API_KEY!,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 256,
-        system: SYSTEM,
-        messages: [
-          {
-            role: "user",
-            content: `Type: ${context === "delivery" ? "a mentor's delivery note on an order" : "a chat message"}\n<text>\n${text.slice(0, 4000)}\n</text>`,
-          },
-        ],
-      }),
-    }, TIMEOUT_MS);
-    if (!res.ok) {
-      console.error("AI safety check failed:", res.status, (await res.text().catch(() => "")).slice(0, 300));
-      return null;
+    let stop = "";
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const res = await fetchWithTimeout("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": process.env.ANTHROPIC_API_KEY!,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          max_tokens: 512,
+          system: SYSTEM,
+          messages: [
+            {
+              role: "user",
+              content: `Type: ${context === "delivery" ? "a mentor's delivery note on an order" : "a chat message"}\n<text>\n${text.slice(0, 4000)}\n</text>`,
+            },
+          ],
+        }),
+      }, TIMEOUT_MS);
+      if (!res.ok) {
+        console.error("AI safety check failed:", res.status, (await res.text().catch(() => "")).slice(0, 300));
+        return null;
+      }
+      const data: any = await res.json();
+      if (data.stop_reason === "refusal") return null;
+      const v = readVerdict((data.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join(""));
+      if (v) return v;
+      stop = String(data.stop_reason || "unknown");
     }
-    const data: any = await res.json();
-    if (data.stop_reason === "refusal") return null;
-    const out = (data.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
-    const json = out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1);
-    const v = JSON.parse(json);
-    if (!v || typeof v.flag !== "boolean") return null;
-    const sev = Number(v.severity);
-    return {
-      flag: v.flag && v.category !== "NONE",
-      category: String(v.category || "OTHER").slice(0, 30),
-      severity: (sev === 3 ? 3 : sev === 2 ? 2 : 1) as Severity,
-      reason: String(v.reason || "Flagged by the AI check").slice(0, 300),
-      quote: String(v.quote || "").slice(0, 200),
-    };
+    // Never the reply itself: it can quote the message.
+    console.error("AI safety check failed: no readable answer after 2 tries. Stop reason:", stop);
+    return null;
   } catch (err) {
     console.error("AI safety check failed:", err);
     return null;

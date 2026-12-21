@@ -2,13 +2,13 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { reportClientError } from "@/lib/clientError";
+import { handlePageError } from "@/lib/clientError";
 
 // Shown when a page breaks while it's open in the browser. The error is
 // reported to Sentry (when it's set up) without any personal details.
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    reportClientError(error, "page");
+    handlePageError(error, "page");
   }, [error]);
   return (
     <div className="page-narrow">
