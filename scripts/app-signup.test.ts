@@ -23,6 +23,8 @@ async function load() {
   const p = prisma as any;
   made = []; consents = []; accepted = []; links = 0; attempts = 0; existing = null;
   p.$queryRaw = async () => [{ count: ++attempts / 2 }];
+  p.$executeRaw = async () => 0;
+  p.$transaction = async (work: any) => (typeof work === "function" ? work(p) : Promise.all(work));
   p.user = {
     findUnique: async () => existing,
     findFirst: async () => existing,

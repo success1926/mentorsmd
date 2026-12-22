@@ -6,6 +6,7 @@ import { AdminGuard } from "@/components/admin/AdminNav";
 import { RowTitle } from "@/components/admin/RowTitle";
 import { Collapsible, EmptyState, LoadingBlock, PageHeader } from "@/components/ui";
 import { LoadFailed } from "@/components/LoadFailed";
+import { ChangeParent } from "@/components/admin/ChangeParent";
 import { fmtDateTime, fmtDay } from "@/lib/format";
 
 // Birth dates (and the 18th birthday) are date-only, so they're shown in UTC.
@@ -123,8 +124,13 @@ export default function AdminMinorsPage() {
                     {c.withdrawnAt && <span className="text-secondary">{c.status === "DECLINED" ? "Declined" : "Withdrawn"} {fmtDateTime(c.withdrawnAt)}</span>}
                   </div>
                 ))}
-                {u.minorStatus && u.minorStatus !== "CONSENTED" && (
-                  <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} disabled={sending === u.id} onClick={() => resend(u)}>{sending === u.id ? "Sending…" : "Email the Parent a New Link"}</button>
+                {u.minorStatus && (
+                  <div className="row-wrap">
+                    {u.minorStatus !== "CONSENTED" && (
+                      <button type="button" className="btn btn-sm" disabled={sending === u.id} onClick={() => resend(u)}>{sending === u.id ? "Sending…" : "Email the Parent a New Link"}</button>
+                    )}
+                    <ChangeParent student={u} onDone={(n) => { setNotice(n); load(); }} />
+                  </div>
                 )}
               </div>
             </Collapsible>
