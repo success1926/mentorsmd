@@ -6,7 +6,7 @@ import { ResultsEditor } from "./ResultsEditor";
 import { PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Cycle results", robots: { index: false } };
+export const metadata = { title: "Cycle Results", robots: { index: false } };
 
 // Cycle results (lib/cycleResults.ts): a student's application outcomes,
 // school by school. "Page not found" while NEXT_PUBLIC_CYCLE_RESULTS isn't 1,

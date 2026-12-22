@@ -97,7 +97,7 @@ function CreditRefund({ order, onDone }: { order: any; onDone: () => void }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="btn btn-sm btn-danger">Refund as Credit</button>
-      <Modal open={open} onClose={() => setOpen(false)} label="Refund as MentorsMD credit" dismissable={!busy}>
+      <Modal open={open} onClose={() => setOpen(false)} label="Refund as MentorsMD Credit" dismissable={!busy}>
         <form className="stack-sm" onSubmit={submit}>
           <h2 className="modal-title">Refund as MentorsMD Credit?</h2>
           <p className="text-secondary small">{order.title || order.gig.title}: {order.buyer.name} (student) and {order.seller.name} (mentor).</p>
@@ -200,7 +200,7 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
           {messages.length === 0 && <LoadingBlock lines={2} title={false} />}
           {messages.map((m: any) => (
             <div key={m.id} className={`msg-bubble ${m.sender?.role === "ADMIN" ? "msg-mine" : "msg-theirs"}`}>
-              <div style={{ fontSize: 11, opacity: 0.85, marginBottom: 2 }}>{m.sender?.name} {m.sender?.role === "ADMIN" ? <StaffBadge /> : `(${m.sender?.role === "SELLER" ? "mentor" : "student"})`}</div>
+              <div style={{ fontSize: 12, opacity: 0.85, marginBottom: 2 }}>{m.sender?.name} {m.sender?.role === "ADMIN" ? <StaffBadge /> : `(${m.sender?.role === "SELLER" ? "mentor" : "student"})`}</div>
               {m.body}
             </div>
           ))}

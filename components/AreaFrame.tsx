@@ -50,7 +50,7 @@ export function AreaFrame({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/";
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
   usePageFade(mainRef, pathname); // moment 12 (lib/moments.ts)
   const [open, setOpen] = useState(false);
@@ -90,9 +90,9 @@ export function AreaFrame({
           <span className="area-crumbs">{shown.join(" / ")}</span>
           <div className="area-top-right">{top}</div>
         </div>
-        <main ref={mainRef} id="area-main" tabIndex={-1} className={`area-main ${mainClassName}`} data-strip={STRIPS[pathname]}>
+        <div ref={mainRef} id="area-main" tabIndex={-1} className={`area-main ${mainClassName}`} data-strip={STRIPS[pathname]}>
           {children}
-        </main>
+        </div>
         {siteLinks && siteLinks.length > 0 && (
           <nav className="area-site-links" aria-label="Website links">
             {siteLinks.map((l) => (

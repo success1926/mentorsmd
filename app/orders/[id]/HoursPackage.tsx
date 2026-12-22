@@ -263,7 +263,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
                 {disputeMessages.length === 0 && <LoadingBlock title={false} lines={2} />}
                 {disputeMessages.map((m: any) => (
                   <div key={m.id} className={`msg-bubble ${m.sender?.role === "ADMIN" ? "msg-theirs" : "msg-mine"}`}>
-                    <div style={{ fontSize: 11, opacity: 0.85, marginBottom: 2 }}>{m.sender?.name} {m.sender?.role === "ADMIN" && <StaffBadge />}</div>
+                    <div style={{ fontSize: 12, opacity: 0.85, marginBottom: 2 }}>{m.sender?.name} {m.sender?.role === "ADMIN" && <StaffBadge />}</div>
                     {m.body}
                   </div>
                 ))}

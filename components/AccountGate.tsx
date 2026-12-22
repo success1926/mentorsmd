@@ -219,7 +219,7 @@ function MinorBanner({ gate, onChange }: { gate: Gate; onChange: (g: Gate) => vo
       <div className="wrap stack-sm" style={{ gap: 8 }}>
         <span>
           {declined ? (
-            <><b>Your parent or guardian didn&apos;t give consent{m.requestStatus === "WITHDRAWN" ? " (or withdrew it)" : ""}.</b> You can browse mentors, but you can&apos;t message or book until a parent or guardian consents.</>
+            <><b>Your parent or guardian didn&apos;t give consent{m.requestStatus === "WITHDRAWN" ? " (or withdrew it)" : ""}.</b> You can browse mentors, but you can&apos;t message or book until they consent. If something is wrong, write to us at hello@mentorsmd.com.</>
           ) : expired ? (
             <><b>The consent link we sent {m.parentEmail ? `to ${m.parentEmail} ` : ""}expired.</b> Send a new one so you can message and book mentors.</>
           ) : (
@@ -228,7 +228,7 @@ function MinorBanner({ gate, onChange }: { gate: Gate; onChange: (g: Gate) => vo
         </span>
         <div className="row-wrap">
           <button className="btn btn-sm" disabled={busy} onClick={() => post({ action: "resend" })}>{declined ? "Ask again" : expired ? "Send a new link" : "Send the email again"}</button>
-          <button className="btn btn-sm btn-ghost" onClick={() => setEditing((e) => !e)}>Change parent or guardian</button>
+          {!declined && <button className="btn btn-sm btn-ghost" onClick={() => setEditing((e) => !e)}>Change Parent or Guardian</button>}
           <Link href="/parental-consent" className="link small">What they&apos;ll see</Link>
         </div>
         {editing && (

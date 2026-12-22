@@ -162,6 +162,12 @@ export function verifyDailyWebhook(body: string, timestamp: string | null, signa
     return false;
   }
   if (!timestamp || !signature) return false;
+  // Refuse old events, so a captured one can't be sent again later (QC Dec 22).
+  // Daily sends seconds; milliseconds are accepted too.
+  const ts = Number(timestamp);
+  if (!Number.isFinite(ts)) return false;
+  const ms = ts > 1e12 ? ts : ts * 1000;
+  if (Math.abs(Date.now() - ms) > 5 * 60_000) return false;
   const expected = crypto.createHmac("sha256", Buffer.from(secret, "base64")).update(`${timestamp}.${body}`).digest("base64");
   const a = Buffer.from(expected);
   const b = Buffer.from(signature.trim());

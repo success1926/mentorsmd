@@ -263,9 +263,9 @@ export async function blockedPair(a: string, b: string) {
 // Before anyone sends something to the other side (comment, reply, review
 // request): the same account checks as a message (safety hold, updated
 // legal documents, parental consent) and the message rate limits.
-export async function sendCheck(userId: string): Promise<string | null> {
+export async function sendCheck(userId: string, studentId?: string): Promise<string | null> {
   const { senderBlockReason } = await import("@/lib/messageSafety");
-  const { gateBlockReason } = await import("@/lib/gate");
+  const { gateBlockReason, minorPausedFor } = await import("@/lib/gate");
   const { RATE_LIMITS, rateLimit } = await import("@/lib/rateLimit");
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, safetyHoldAt: true } });
   if (!u) return "Not signed in.";
@@ -274,6 +274,11 @@ export async function sendCheck(userId: string): Promise<string | null> {
   if (u.role === "BUYER" || u.role === "SELLER") {
     const gate = await gateBlockReason(userId);
     if (gate) return gate;
+  }
+  // Sending to a student under 18 whose parent hasn't consented (QC Dec 22).
+  if (studentId && studentId !== userId) {
+    const paused = await minorPausedFor(studentId);
+    if (paused) return paused;
   }
   for (const limit of [RATE_LIMITS.messagesPerMinute, RATE_LIMITS.messagesPerDay]) {
     const r = await rateLimit(limit, userId);

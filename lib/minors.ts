@@ -49,6 +49,20 @@ export function cleanParentInfo(body: any, studentEmail?: string): { error: stri
   return { name, email, phone };
 }
 
+// After a parent or guardian has said no (declined or withdrew), the
+// student can only ask that same person again. A different adult would let
+// a student override their parent's "no" with an address they control, so
+// that goes through our team instead. Returns an error message or null.
+export async function parentChangeBlocked(studentId: string, newParentEmail: string) {
+  const refused = await prisma.parentConsent.findMany({
+    where: { userId: studentId, status: { in: ["DECLINED", "WITHDRAWN"] } },
+    select: { parentEmail: true },
+  });
+  if (refused.length === 0) return null;
+  if (refused.every((c) => c.parentEmail.toLowerCase() === newParentEmail.toLowerCase())) return null;
+  return "Your parent or guardian said no, so a different adult can't be added here. You can ask them again, or write to us at hello@mentorsmd.com and our team will help.";
+}
+
 // A new consent request (replacing any earlier pending one) + the email.
 export async function startParentConsent(student: { id: string; name: string; email: string }, parent: ParentInfo) {
   const token = newToken();
@@ -132,6 +146,22 @@ export async function giveConsent(token: string, signatureName: string, meta: { 
   });
   if (claim.count === 0) return { error: "This link was already used." };
   await prisma.user.update({ where: { id: consent.userId }, data: { minorStatus: "CONSENTED" } });
+  // A "yes" after an earlier "no" goes to the team to check (QC Dec 22).
+  const earlierNo = await prisma.parentConsent.findFirst({
+    where: { userId: consent.userId, status: { in: ["DECLINED", "WITHDRAWN"] } },
+    orderBy: { createdAt: "desc" },
+    select: { parentName: true, parentEmail: true, status: true },
+  });
+  if (earlierNo) {
+    await createFlag({
+      kind: "MINOR",
+      source: "SYSTEM",
+      severity: 2,
+      reason: "Consent given after a parent or guardian had said no",
+      details: `${consent.parentName} (${consent.parentEmail}) consented for ${consent.user.name}. Earlier, ${earlierNo.parentName} (${earlierNo.parentEmail}) ${earlierNo.status === "DECLINED" ? "declined" : "withdrew consent"}. Check that this is the same family's decision.`,
+      subjectUserId: consent.userId,
+    });
+  }
   // Also in the acceptance records (Admin -> Legal), signed by the parent.
   await recordAcceptances({ id: consent.userId, email: consent.parentEmail }, ["PARENTAL_CONSENT", "TERMS"], "PARENT_CONSENT", meta, signatureName).catch((err) =>
     console.error("Couldn't record the parent's acceptance:", err)

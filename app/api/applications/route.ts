@@ -77,6 +77,11 @@ export async function POST(req: Request) {
   if (!isOurPath(resumeUrl, "applications") || !resumeExtension(resumeUrl)) {
     return NextResponse.json({ error: "Please upload your resume (PDF or Word)." }, { status: 400 });
   }
+  // Each upload belongs to one application: a file already sent with
+  // another application can't be reused (QC Dec 22).
+  if (await prisma.mentorApplication.findFirst({ where: { resumeUrl }, select: { id: true } })) {
+    return NextResponse.json({ error: "Please upload your resume again." }, { status: 400 });
+  }
 
   const ipHash = ipHashFor(req);
   const limit = await applicationLimitError(ipHash, email);

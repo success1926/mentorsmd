@@ -218,7 +218,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
           {thread?.length === 0 && <span className="text-muted">No messages.</span>}
           {thread?.map((m) => (
             <div key={m.id} className={`msg-bubble ${m.senderId === subject?.id ? "msg-theirs" : "msg-mine"}${m.id === f.messageId ? " adm-msg-flagged" : ""}`}>
-              <div style={{ fontSize: 11, opacity: 0.8, marginBottom: 2 }}>
+              <div style={{ fontSize: 12, opacity: 0.8, marginBottom: 2 }}>
                 {m.sender?.name} ({roleWord(m.sender?.role)}) {m.sender?.role === "ADMIN" && <StaffBadge />} · {fmtDateTime(m.createdAt)}
               </div>
               <Highlighted text={m.body} matches={m.id === f.messageId ? f.matches : []} />

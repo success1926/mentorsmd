@@ -26,7 +26,7 @@ export async function POST(req: Request, { params }: { params: { threadId: strin
     const body = String(b.body || "").trim();
     if (!body) return NextResponse.json({ error: "Write a reply." }, { status: 400 });
     if (body.length > LIMITS.comment) return NextResponse.json({ error: `Replies can be up to ${LIMITS.comment} characters.` }, { status: 400 });
-    const blocked = await sendCheck(me.id);
+    const blocked = await sendCheck(me.id, a.doc.studentId);
     if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
     await prisma.writingReply.create({ data: { threadId: thread.id, authorId: me.id, body } });
     if (thread.resolvedAt) await prisma.writingThread.update({ where: { id: thread.id }, data: { resolvedAt: null, resolvedById: null } });

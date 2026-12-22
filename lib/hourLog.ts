@@ -8,6 +8,7 @@ import { callMinutes, hoursSummary, isBlockMinutes, shouldSendLowHours } from "@
 import { hoursLabel } from "@/lib/pricing";
 import { SITE_URL, sendHoursLowEmail, sendHoursLowMentorEmail, sendWrittenTimeLoggedEmail } from "@/lib/email";
 import { reportError } from "@/lib/sentry";
+import { MINOR_PAUSED, minorPausedFor } from "@/lib/gate";
 
 const hoursInclude = {
   hourEntries: { select: { type: true, minutes: true, voidedAt: true, callBookingId: true } },
@@ -117,6 +118,7 @@ export async function logWrittenWork(
     const order = await tx.order.findUnique({ where: { id: orderId }, include: hoursInclude });
     if (!order || order.sellerId !== mentorId || !order.kind) throw new HoursError("Package not found", 404);
     if (order.status !== "IN_ESCROW") throw new HoursError("This package isn't active.");
+    if (await minorPausedFor(order.buyerId)) throw new HoursError(MINOR_PAUSED, 403);
     if (order.disputed) throw new HoursError("Hours can't be logged while a dispute is open.");
     if (order.markedCompleteAt) throw new HoursError("You've marked this package complete. The student is reviewing it.");
     const left = hoursSummary(order).left;

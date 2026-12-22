@@ -1,4 +1,5 @@
 import { currentAdmin } from "@/lib/adminTeam";
+import { PageHeader } from "@/components/ui";
 import type { PermissionCheck } from "@/lib/adminPermissions";
 
 // Wraps one admin area (used by each section's layout.tsx): shows it only
@@ -9,6 +10,7 @@ export async function AdminSection({ perm, children }: { perm: PermissionCheck; 
   if (!admin) {
     return (
       <div className="page">
+        <PageHeader title="No Access" />
         <div className="alert alert-blue">Your role doesn&apos;t include this part of Admin. Ask the Owner if you need it.</div>
       </div>
     );

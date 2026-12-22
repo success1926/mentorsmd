@@ -62,6 +62,16 @@ export async function gateBlockReason(userId: string): Promise<string | null> {
   }
 }
 
+// When a mentor sends something to a student (message, writing comment,
+// hour suggestion, logged hours): a student under 18 whose parent or
+// guardian hasn't consented, or withdrew, can't be contacted or billed
+// (QC Dec 22). A short reason, or null.
+export const MINOR_PAUSED = "Everything with this student is paused until their parent or guardian gives consent. Our team will be in touch about any open package.";
+export async function minorPausedFor(studentId: string): Promise<string | null> {
+  const s = await prisma.user.findUnique({ where: { id: studentId }, select: { minorStatus: true } });
+  return s?.minorStatus && s.minorStatus !== "CONSENTED" ? MINOR_PAUSED : null;
+}
+
 // For calls on a package or intro call: the student must have passed the
 // gate (a student under 18 needs a parent or guardian's consent), whoever
 // books or joins, and so must the person acting. A short reason, or null.
