@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { callMinutes, hoursSummary, isBlockMinutes } from "@/lib/hours";
 import { finishPhase } from "@/lib/finishing";
 import { blockBetween } from "@/lib/blocks";
-import { callGateReason } from "@/lib/gate";
+import { STUDENT_PAUSED, callGateReason, minorPausedFor } from "@/lib/gate";
 import { maybeSendLowHours } from "@/lib/hourLog";
 import { BusyRange, Interval, generateSlots, MAX_BOOKING_WINDOW_DAYS, bookingWindowFor } from "@/lib/schedule";
 import { addDays, dayInZone, tzOrDefault } from "@/lib/tz";
@@ -350,6 +350,9 @@ export async function bookCall(order: OrderForCalls, start: Date, by: { id: stri
 export async function rescheduleCall(order: OrderForCalls, bookingId: string, start: Date, by: { id: string; isMentor: boolean; name?: string }, lateReason?: string) {
   const current = order.callBookings.find((b) => b.id === bookingId);
   if (!current || current.status !== "BOOKED") throw new CallError("Call not found", 404);
+  if (await minorPausedFor(order.buyerId)) {
+    throw new CallError(by.isMentor ? "Calls with this student are paused until their parent or guardian gives consent." : STUDENT_PAUSED, 403, "ACCOUNT_GATE");
+  }
   // A moved call keeps its length (the 30 or 60 booked).
   const minutes = callMinutes(current);
   const length = minutes * 60_000;

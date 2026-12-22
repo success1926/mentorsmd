@@ -4,6 +4,7 @@ import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { logAdminAction } from "@/lib/adminLog";
 import { afterOutcome, bookingForOutcome } from "@/lib/callOutcomeRunner";
+import { callFits } from "@/lib/hours";
 import { COUNTS_AS_HELD, CallOutcome, outcomeLabel } from "@/lib/callOutcomes";
 
 export const dynamic = "force-dynamic";
@@ -42,16 +43,36 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       );
   }
 
-  const res = await prisma.callBooking.updateMany({
-    where: { id: booking.id, outcome: booking.outcome },
-    data: { outcome, outcomeAt: new Date(), outcomeById: admin.id },
+  const orderId = booking.order.id;
+  const res = await prisma.$transaction(async (tx) => {
+    // Counting a call that was free: its hours must still be there (they may
+    // have been used on something else since). Same lock as booking calls and
+    // logging work (lib/hourLog.ts).
+    if (COUNTS_AS_HELD.includes(outcome) && !COUNTS_AS_HELD.includes(booking.outcome || "")) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"hours:" + orderId}))`;
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: {
+          kind: true,
+          minutesPurchased: true,
+          hourEntries: { select: { type: true, minutes: true, voidedAt: true, callBookingId: true } },
+          callBookings: { select: { id: true, startTime: true, endTime: true, status: true, outcome: true, kind: true } },
+        },
+      });
+      if (order?.kind && !callFits(order, booking.id)) return null;
+    }
+    return tx.callBooking.updateMany({
+      where: { id: booking.id, outcome: booking.outcome },
+      data: { outcome, outcomeAt: new Date(), outcomeById: admin.id },
+    });
   });
+  if (!res) return NextResponse.json({ error: "This call can't be counted: the package doesn't have enough hours left. The student needs to add hours first." }, { status: 400 });
   if (!res.count) return NextResponse.json({ error: "This call just changed. Refresh the page." }, { status: 409 });
 
   await logAdminAction({
     adminId: admin.id,
     action: "CALL_OUTCOME",
-    summary: `Call on ${booking.startTime.toISOString().slice(0, 10)} for "${booking.order.gig.title}" (${booking.order.buyer.name} with ${booking.order.seller.name}): ${outcomeLabel(outcome)}${booking.outcome ? ` (was: ${outcomeLabel(booking.outcome)})` : ""}`,
+    summary: `Call on ${booking.startTime.toISOString().slice(0, 10)} for "${booking.order.packageTitle || booking.order.gig.title}" (${booking.order.buyer.name} with ${booking.order.seller.name}): ${outcomeLabel(outcome)}${booking.outcome ? ` (was: ${outcomeLabel(booking.outcome)})` : ""}`,
     targetType: "ORDER",
     targetId: booking.order.id,
     targetUserId: booking.order.sellerId,

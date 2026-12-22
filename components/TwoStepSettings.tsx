@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { SettingsSection } from "@/components/SettingsSection";
 import { Alert } from "@/components/ui";
@@ -16,15 +17,18 @@ export function TwoStepSettings() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const { confirm, dialog } = useConfirm();
 
+  const [failed, setFailed] = useState(false);
+
   const load = useCallback(() => {
-    fetch("/api/me/two-step").then((r) => r.json()).then((d) => (d.error ? null : setInfo(d))).catch(() => {});
+    setFailed(false);
+    fetch("/api/me/two-step").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => (d.error ? setFailed(true) : setInfo(d))).catch(() => setFailed(true));
   }, []);
   useEffect(load, [load]);
 
   async function post(body: any, done?: string) {
     setBusy(true);
     setMsg(null);
-    const res = await fetch("/api/me/two-step", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch("/api/me/two-step", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
@@ -62,7 +66,7 @@ export function TwoStepSettings() {
     await post({ action: "forget-devices" }, "Done. Every device will need a code at the next login.");
   }
 
-  if (!info) return null;
+  if (!info) return failed ? <SettingsSection id="two-step" title="2-Step Verification"><LoadFailed onRetry={load} /></SettingsSection> : null;
   const on = !!info.method;
 
   return (
@@ -79,10 +83,10 @@ export function TwoStepSettings() {
 
       <div className="between" style={{ gap: 12, flexWrap: "wrap" }}>
         <span>
-          {info.method === "TOTP" ? <b>On: Authenticator App</b> : info.method === "EMAIL" ? <b>On: code emailed to {info.email}</b> : <b>Off</b>}
+          {info.method === "TOTP" ? <b>On: Authenticator App</b> : info.method === "EMAIL" ? <b>On: Code Emailed to {info.email}</b> : <b>Off</b>}
         </span>
         <div className="row-wrap" style={{ gap: 8 }}>
-          {!on && <button type="button" className="btn btn-sm btn-primary" onClick={useEmail} disabled={busy}>Turn on (Email Me a Code)</button>}
+          {!on && <button type="button" className="btn btn-sm btn-primary" onClick={useEmail} disabled={busy}>Turn On (Email Me a Code)</button>}
           {info.method !== "TOTP" && !app && <button type="button" className="btn btn-sm" onClick={startApp} disabled={busy}>Use an Authenticator App</button>}
           {info.method === "TOTP" && <button type="button" className="btn btn-sm" onClick={useEmail} disabled={busy}>Switch to Email Codes</button>}
           {on && !info.required && <button type="button" className="btn btn-sm btn-ghost" onClick={turnOff} disabled={busy}>Turn Off</button>}

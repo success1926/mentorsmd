@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/Modal";
 
-// The "Position your photo" step before a profile photo is uploaded: the
+// The "Position Your Photo" step before a profile photo is uploaded: the
 // photo in a square frame (with the round crop shown), drag it to move it,
 // the slider (or + / -) to zoom, arrow keys to nudge. The chosen square is
 // what gets saved (components/ProfilePhoto.tsx), so every place that shows
@@ -95,7 +95,7 @@ export function PhotoCropper({ file, onCancel, onDone, busy }: { file: File; onC
   }
 
   return (
-    <Modal open onClose={onCancel} label="Position your photo">
+    <Modal open onClose={onCancel} label="Position Your Photo">
       <div className="stack" style={{ gap: 14, alignItems: "center" }}>
         <h2 className="modal-title" style={{ alignSelf: "flex-start" }}>Position Your Photo</h2>
         <span className="text-secondary small" style={{ alignSelf: "flex-start" }}>Drag to move it and use the slider to zoom. The circle is how it shows on your profile and in messages.</span>

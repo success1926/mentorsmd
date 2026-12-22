@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { docForUser, docPayload, logEvent, mentorAccessForStudent } from "@/lib/writing";
 import { hoursLeftByMentor } from "@/lib/writingHours";
+import { STUDENT_PAUSED, minorPausedFor } from "@/lib/gate";
 import { LIMITS, isFolder } from "@/lib/writingRules";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const had = new Set(doc.shares.map((s) => s.mentorId));
     const add = [...want].filter((id) => !had.has(id));
     const remove = [...had].filter((id) => !want.has(id));
+    // Paused (waiting for a parent's consent): they can stop sharing, not start.
+    if (add.length && (await minorPausedFor(me.id))) return NextResponse.json({ error: STUDENT_PAUSED }, { status: 403 });
     for (const id of add) {
       if (access.get(id) !== "comment") return NextResponse.json({ error: "You can only share with mentors you have an active package with." }, { status: 400 });
     }

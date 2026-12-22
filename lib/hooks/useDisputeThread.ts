@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isLive, onLive } from "@/lib/realtimeClient";
+import { postJson } from "@/lib/postJson";
 
 // Same pattern as useConversation, but for the separate dispute thread on
 // an order - different endpoint, different live event ("dispute-message"),
@@ -9,6 +10,8 @@ import { isLive, onLive } from "@/lib/realtimeClient";
 // disputes, rather than just two fixed people).
 export function useDisputeThread(orderId: string) {
   const [messages, setMessages] = useState<any[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const reloadRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!orderId) return;
@@ -16,10 +19,18 @@ export function useDisputeThread(orderId: string) {
 
     const load = () =>
       fetch(`/api/orders/${orderId}/dispute-messages`)
-        .then((res) => res.json())
-        .then((data) => alive && setMessages(data.messages || []))
-        .catch(() => {});
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Not loaded"))))
+        .then((data) => {
+          if (!alive) return;
+          setMessages(data.messages || []);
+          setLoadFailed(false);
+        })
+        .catch(() => alive && setLoadFailed(true));
+    reloadRef.current = load;
     load();
+    const back = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("online", back);
 
     const off = onLive((event, payload) => {
       if (event !== "dispute-message" || payload?.orderId !== orderId || !payload.message) return;
@@ -34,19 +45,19 @@ export function useDisputeThread(orderId: string) {
     return () => {
       alive = false;
       off();
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("online", back);
       clearInterval(timer);
     };
   }, [orderId]);
 
-  async function sendMessage(body: string) {
-    const res = await fetch(`/api/orders/${orderId}/dispute-messages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body }),
-    });
-    const data = await res.json().catch(() => ({}));
+  // Returns what went wrong, or null when it was sent.
+  async function sendMessage(body: string): Promise<string | null> {
+    const { ok, data } = await postJson(`/api/orders/${orderId}/dispute-messages`, { body });
+    if (!ok) return data.error || "Couldn't send your reply. Please try again.";
     if (data.message) setMessages((prev) => (prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]));
+    return null;
   }
 
-  return { messages, sendMessage };
+  return { messages, sendMessage, loadFailed, reload: () => reloadRef.current() };
 }

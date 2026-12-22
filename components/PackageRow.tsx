@@ -28,6 +28,8 @@ export function PackageRow({
   card?: boolean;
 }) {
   const h = hoursSummary(p);
+  // Finished or refunded: nothing is "left" to use any more.
+  const over = !!p.status && !["PENDING_PAYMENT", "IN_ESCROW"].includes(p.status);
   const isMentor = audience === "mentor";
   const other = isMentor ? p.buyer : p.seller;
   const title = p.title || p.packageTitle || p.gig?.title || "Package";
@@ -64,7 +66,7 @@ export function PackageRow({
         </div>
         <HoursBar order={p} thin />
         <span className="small text-secondary">
-          <b>{shortHours(h.left)}</b> left of {shortHours(h.purchased)}
+          {over ? <><b>{shortHours(h.used)}</b> used of {shortHours(h.purchased)}</> : <><b>{shortHours(h.left)}</b> left of {shortHours(h.purchased)}</>}
           {showCalls ? ` · ${h.callsHeld} call${h.callsHeld === 1 ? "" : "s"} held` : ""}
         </span>
         {actions && <div className="row-wrap pkg-entry-actions">{actions}</div>}

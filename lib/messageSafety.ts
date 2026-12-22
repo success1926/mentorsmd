@@ -91,11 +91,15 @@ export async function flagSavedMessage(findings: Finding[], m: { id: string; bod
 
 const AI_KINDS: Record<string, FlagKind> = { GHOSTWRITING: "GHOSTWRITING", CREDENTIALS: "CREDENTIALS", OFF_SITE: "OFF_SITE" };
 
-// The optional AI check (runs in the background after sending).
-export async function aiCheckAndFlag(text: string, context: "message" | "delivery", base: { subjectUserId: string; conversationId?: string | null; messageId?: string | null; orderId?: string | null }) {
+// The optional AI check (runs in the background after sending). refId: the
+// id of what was written when it isn't a message or an order (a Writing Room
+// comment, reply or request), so each one is flagged once, on its own.
+export async function aiCheckAndFlag(text: string, context: "message" | "delivery", base: { subjectUserId: string; conversationId?: string | null; messageId?: string | null; orderId?: string | null; refId?: string }) {
   if (text.trim().length < 12) return;
   const v = await aiReview(text, context);
   if (!v?.flag) return;
+  const { refId, ...about } = base;
+  const once = base.messageId || base.orderId || refId;
   await createFlag({
     kind: AI_KINDS[v.category] || "AI",
     source: "AI",
@@ -103,8 +107,8 @@ export async function aiCheckAndFlag(text: string, context: "message" | "deliver
     reason: `AI check: ${v.reason}`,
     evidence: text,
     matches: v.quote ? [v.quote] : [],
-    ...base,
-    dedupeKey: `ai:${base.messageId || base.orderId}:${context}`,
+    ...about,
+    dedupeKey: once ? `ai:${once}:${context}` : null,
   });
 }
 

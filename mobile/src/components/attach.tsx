@@ -1,5 +1,5 @@
 import * as WebBrowser from "expo-web-browser";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { api, errorText, SITE } from "../lib/api";
@@ -67,13 +67,18 @@ const TYPES = ["pdf", "doc", "docx", "txt", "rtf", "odt", "pages", "ppt", "pptx"
 // the app has no other picker built in. The website (asked by the app, with
 // its sign-in) gives a one-time upload link for this file, and the page
 // sends the file straight to storage with it. The page itself never has
-// the sign-in, and is private (nothing kept).
-export function AttachPicker({ target, onDone }: { target: { conversationId: string } | { orderId: string }; onDone: (f: Attached) => void }) {
+// the sign-in, and is private (nothing kept). `onBusy` says when a file is
+// on its way, so Send can wait for it.
+export function AttachPicker({ target, onDone, onBusy }: { target: { conversationId: string } | { orderId: string }; onDone: (f: Attached) => void; onBusy?: (busy: boolean) => void }) {
   const c = useColors();
   const view = useRef<React.ComponentRef<typeof WebView>>(null);
   const picked = useRef<{ path: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const html = useRef(page(c)).current;
+  const tell = useRef(onBusy);
+  tell.current = onBusy;
+  // Closed part way: nothing is on its way any more.
+  useEffect(() => () => tell.current?.(false), []);
   const run = (js: string) => view.current?.injectJavaScript(`${js};true;`);
 
   const onMessage = async (text: string) => {
@@ -85,20 +90,24 @@ export function AttachPicker({ target, onDone }: { target: { conversationId: str
       const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
       const no = !TYPES.includes(ext) ? "That file type isn’t supported. Try a PDF, Word doc, or photo." : m.size > MAX ? "File is too large (10MB max)." : !m.size ? "That file is empty." : "";
       if (no) { setError(no); run("reset()"); return; }
+      tell.current?.(true);
       try {
         const r = await api<{ path: string; signedUrl: string }>("/api/upload", { body: { name, size: m.size, type: m.type, ...target } });
         picked.current = { path: r.path, name };
         run(`send(${JSON.stringify(r.signedUrl).replace(/</g, "\\u003c")})`);
       } catch (e) {
+        tell.current?.(false);
         setError(errorText(e));
         run("reset()");
       }
     } else if (m.t === "sent" && picked.current) {
       const f = picked.current;
       picked.current = null;
+      tell.current?.(false);
       onDone(f);
     } else if (m.t === "failed") {
       picked.current = null;
+      tell.current?.(false);
       setError(m.status === 413 ? "File is too large (10MB max)." : "The upload didn’t finish. Please try again.");
     }
   };

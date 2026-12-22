@@ -33,21 +33,19 @@ export async function spendCredit(tx: Tx, e: { userId: string; amountCents: numb
 // Gives back the credit spent on a checkout that was never paid. Safe to
 // call more than once: only what's still spent (spent minus already given
 // back) is returned.
-export async function reverseCredit(target: { orderId?: string; topUpId?: string }, note: string) {
+export async function reverseCredit(tx: Tx, target: { orderId?: string; topUpId?: string }, note: string) {
   const where = target.topUpId ? { topUpId: target.topUpId } : target.orderId ? { orderId: target.orderId, topUpId: null } : null;
   if (!where) return 0;
-  return prisma.$transaction(async (tx) => {
-    const first = await tx.creditEntry.findFirst({ where: { ...where, reason: "SPENT" }, select: { userId: true } });
-    if (!first) return 0;
-    await lockCredit(tx, first.userId);
-    const rows = await tx.creditEntry.findMany({ where: { ...where, reason: { in: ["SPENT", "SPENT_REVERSED"] } }, select: { amountCents: true } });
-    const outstanding = -rows.reduce((s, r) => s + r.amountCents, 0);
-    if (outstanding <= 0) return 0;
-    await tx.creditEntry.create({
-      data: { userId: first.userId, amountCents: outstanding, reason: "SPENT_REVERSED", orderId: target.orderId ?? null, topUpId: target.topUpId ?? null, note },
-    });
-    return outstanding;
+  const first = await tx.creditEntry.findFirst({ where: { ...where, reason: "SPENT" }, select: { userId: true } });
+  if (!first) return 0;
+  await lockCredit(tx, first.userId);
+  const rows = await tx.creditEntry.findMany({ where: { ...where, reason: { in: ["SPENT", "SPENT_REVERSED"] } }, select: { amountCents: true } });
+  const outstanding = -rows.reduce((s, r) => s + r.amountCents, 0);
+  if (outstanding <= 0) return 0;
+  await tx.creditEntry.create({
+    data: { userId: first.userId, amountCents: outstanding, reason: "SPENT_REVERSED", orderId: target.orderId ?? null, topUpId: target.topUpId ?? null, note },
   });
+  return outstanding;
 }
 
 // A student's credit history, newest first. For the student themselves

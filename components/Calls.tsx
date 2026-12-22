@@ -6,6 +6,7 @@ import { Icon, ICONS } from "@/components/ui";
 import { Booker } from "@/components/Booker";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { firstName, fmtTime } from "@/lib/format";
+import { postJson } from "@/lib/postJson";
 import {
   BookingLike,
   CANCEL_CUTOFF_HOURS,
@@ -31,13 +32,8 @@ function useNow() {
 }
 
 async function callApi(orderId: string, method: "POST" | "PATCH" | "DELETE", body: any): Promise<string | null> {
-  const res = await fetch(`/api/orders/${orderId}/calls`, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  return res.ok ? null : data.error || "Something went wrong";
+  const { ok, data } = await postJson(`/api/orders/${orderId}/calls`, body, method);
+  return ok ? null : data.error || "Something went wrong";
 }
 
 // Moving a package call. With less than 24 hours to go it needs a reason,
@@ -50,13 +46,8 @@ export function useMoveCall(orderId: string, bookingId: string, late: boolean, o
   const reasonOk = !late || reason.trim().length >= LATE_REASON_MIN;
   async function move(startIso: string): Promise<string | null> {
     if (!reasonOk) return `Please explain why you need to move the call (at least ${LATE_REASON_MIN} characters).`;
-    const res = await fetch(`/api/orders/${orderId}/calls`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bookingId, startTime: startIso, ...(late ? { reason: reason.trim(), acknowledgeWarnings: ack } : {}) }),
-    });
-    const d = await res.json().catch(() => ({}));
-    if (res.ok) {
+    const { ok, data: d } = await postJson(`/api/orders/${orderId}/calls`, { bookingId, startTime: startIso, ...(late ? { reason: reason.trim(), acknowledgeWarnings: ack } : {}) }, "PATCH");
+    if (ok) {
       setReason("");
       setAck(false);
       onMoved();
@@ -123,10 +114,9 @@ export function Recordings({ booking, watchUrl }: { booking: any; watchUrl?: (re
   async function watch(id: string) {
     const tab = window.open("", "_blank");
     setBusy(id);
-    const res = await fetch(watchUrl ? watchUrl(id) : `/api/admin/recordings/${id}`, { method: "POST" });
-    const d = await res.json().catch(() => ({}));
+    const { ok, data: d } = await postJson(watchUrl ? watchUrl(id) : `/api/admin/recordings/${id}`);
     setBusy(null);
-    if (res.ok && d.url) {
+    if (ok && d.url) {
       if (tab) tab.location.href = d.url;
       else window.location.href = d.url;
     } else {

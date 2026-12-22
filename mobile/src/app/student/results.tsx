@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useRefresh } from "../../components/shared";
-import { Btn, Card, Chip, Field, H, Hdr, Link, LoadError, Loading, Note, Row, Screen, Select, Small } from "../../components/ui";
+import { Btn, Card, Chip, Chips, EmptyState, FChip, Field, FieldLabel, H, Hdr, Link, LoadError, Loading, Note, Row, Screen, Small } from "../../components/ui";
 import { api, ApiError, errorText, useApi } from "../../lib/api";
 import { useOverlay } from "../../lib/overlay";
 import { useColors } from "../../lib/theme";
@@ -34,7 +34,7 @@ export default function Results() {
             <View>
               {rows.map((r, i) => <Row key={r.id} tt={r.school} ss={`${r.cycle} cycle${r.note ? ` · ${r.note}` : ""}`} rr={<Chip label={statusLabel(r.status)} tone={tone(r.status)} />} onPress={() => edit(r)} last={i === rows.length - 1} />)}
             </View>
-          ) : <Note>No schools yet.</Note>}
+          ) : <EmptyState title="No Schools Yet">Add each school you applied to, and update it as you hear back.</EmptyState>}
           <Btn kind="line" label="Add a School" onPress={() => edit()} />
         </>
       ) : null}
@@ -46,7 +46,8 @@ function ResultSheet({ r, onSaved }: { r?: Result; onSaved: () => void }) {
   const c = useColors();
   const { closeSheet, toast } = useOverlay();
   const y = new Date().getFullYear();
-  const cycles = [y - 1, y, y + 1, y + 2].map(String);
+  // An older result keeps its own year in the list.
+  const cycles = [...new Set([...(r?.cycle ? [r.cycle] : []), y - 1, y, y + 1, y + 2])].sort((a, b) => a - b).map(String);
   const [cycle, setCycle] = useState(String(r?.cycle || y + 1));
   const [school, setSchool] = useState(r?.school || "");
   const [status, setStatus] = useState(r?.status || "APPLIED");
@@ -71,9 +72,15 @@ function ResultSheet({ r, onSaved }: { r?: Result; onSaved: () => void }) {
   return (
     <>
       <H>{r ? "Edit School" : "Add a School"}</H>
-      <Select label="Cycle (the Year You’d Start Medical School)" options={cycles} value={cycle} onChange={setCycle} />
+      <View style={{ gap: 6 }}>
+        <FieldLabel>Cycle (the Year You’d Start Medical School)</FieldLabel>
+        <Chips>{cycles.map((x) => <FChip key={x} label={x} on={x === cycle} onPress={() => setCycle(x)} />)}</Chips>
+      </View>
       <Field label="Medical School" value={school} onChange={setSchool} />
-      <Select label="Status" options={STATUSES.map((s) => s[1])} value={statusLabel(status)} onChange={(l) => setStatus(STATUSES.find((s) => s[1] === l)?.[0] || "APPLIED")} />
+      <View style={{ gap: 6 }}>
+        <FieldLabel>Status</FieldLabel>
+        <Chips>{STATUSES.map(([v, l]) => <FChip key={v} label={l} on={v === status} onPress={() => setStatus(v)} />)}</Chips>
+      </View>
       <Field label="Note (Optional)" value={note} onChange={setNote} multiline />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
       <Btn kind="dark" label={busy ? "Saving…" : "Save"} disabled={busy || !school.trim()} onPress={save} />

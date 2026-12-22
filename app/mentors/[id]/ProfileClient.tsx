@@ -9,6 +9,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { EmptyState, Icon, ICONS, Rating, tintFor, initialsOf } from "@/components/ui";
 import { fmtDateTime, fmtDay } from "@/lib/format";
+import { clearDraft, useFormDraft } from "@/lib/formDraft";
+import { postJson } from "@/lib/postJson";
 import { profileBasics } from "./profileData";
 import { StarsFill } from "@/components/Moments";
 import { MOMENTS } from "@/lib/moments";
@@ -122,7 +124,8 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
   const isSelf = (session?.user as any)?.id === seller.id;
   const preview = isSelf && previewState !== null;
   const { first, reviewCount, avg, bestFor, school, cardSchool, facts, roles, highlights, knownFor, languages } = profileBasics(seller, offers, reviews);
-  const loginHref = `/login?callbackUrl=${encodeURIComponent(`/mentors/${seller.id}`)}`;
+  // After logging in or signing up they land back here, with what they had open (?intro=1, ?package=...).
+  const loginTo = (query = "") => `/login?callbackUrl=${encodeURIComponent(`/mentors/${seller.id}${query}`)}`;
 
   const [unlock, setUnlock] = useState<Unlock | null>(null);
   const [unlockError, setUnlockError] = useState(false);
@@ -235,7 +238,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
   useEffect(() => {
     if (searchParams?.get("intro") !== "1" || status === "loading") return;
     if (isBuyer && !preview) setDialog({ t: "intro" });
-    else if (!session) router.replace(loginHref);
+    else if (!session) router.replace(loginTo("?intro=1"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
@@ -263,8 +266,8 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
       </div>
     ) : status !== "loading" && !session ? (
       <div className="stack-sm">
-        <Link href={loginHref} className={`btn btn-primary btn-block${MOMENTS.profileStars ? " mm-glow-once" : ""}`}>Book Free {INTRO_CALL_MINUTES}-Min Intro Call</Link>
-        <Link href={loginHref} className="btn btn-block">Message {first}</Link>
+        <Link href={loginTo("?intro=1")} className={`btn btn-primary btn-block${MOMENTS.profileStars ? " mm-glow-once" : ""}`}>Book Free {INTRO_CALL_MINUTES}-Min Intro Call</Link>
+        <Link href={loginTo()} className="btn btn-block">Message {first}</Link>
       </div>
     ) : (
       <span className="text-muted">{isSelf ? "This is how students see your profile." : "Only student accounts can book or message mentors."}</span>
@@ -514,8 +517,10 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
             onBack={() => setDialog({ t: "all" })}
             isBuyer={isBuyer}
             loggedOut={status !== "loading" && !session}
-            loginHref={loginHref}
+            loginHref={loginTo(`?package=${encodeURIComponent(current.id)}`)}
             unlock={unlock}
+            unlockError={unlockError}
+            onRetryUnlock={loadUnlock}
             canBuy={canTakeStudents}
             blockedNote={blockedNote}
             preview={preview}
@@ -652,6 +657,8 @@ function OfferDetails({
   loggedOut,
   loginHref,
   unlock,
+  unlockError,
+  onRetryUnlock,
   canBuy,
   blockedNote,
   preview,
@@ -666,6 +673,8 @@ function OfferDetails({
   loggedOut: boolean;
   loginHref: string;
   unlock: Unlock | null;
+  unlockError: boolean;
+  onRetryUnlock: () => void;
   canBuy: boolean;
   blockedNote?: string;
   preview: boolean;
@@ -729,7 +738,7 @@ function OfferDetails({
         <span className="small">
           How hours work: book 30- or 60-minute calls on {first}&apos;s calendar, or send work for written feedback; each is logged in 30- or 60-minute blocks you can see.
           {offer.kind === "SPECIALIZED" ? " The hours are an estimate: if it takes longer, you add hours at the same rate." : " Add more hours any time."}{" "}
-          If you finish early, unused hours aren&apos;t refunded: packages are priced on an estimate, and mentors aren&apos;t penalised for working efficiently. When {first} marks the work complete you have 48 hours to approve, or ask for one last call or revision.
+          If you finish early, unused hours aren&apos;t refunded: packages are priced on an estimate, and mentors aren&apos;t penalized for working efficiently. When {first} marks the work complete you have 48 hours to approve, or ask for one last call or revision.
         </span>
       </div>
 
@@ -747,6 +756,16 @@ function OfferDetails({
           <span className="text-muted">{blockedNote}</span>
         ) : !canBuy ? (
           <span className="text-muted">{first} isn&apos;t taking new orders right now.</span>
+        ) : !unlock ? (
+          // Not known yet whether they can buy, so don't say it's locked.
+          unlockError ? (
+            <div className="stack-sm">
+              <span className="text-secondary">Couldn&apos;t check whether you can buy yet. Check your connection and try again.</span>
+              <button className="btn" style={{ alignSelf: "flex-start" }} onClick={onRetryUnlock}>Try Again</button>
+            </div>
+          ) : (
+            <span className="text-muted">Loading…</span>
+          )
         ) : unlocked ? (
           <button className="btn btn-primary btn-lg" style={{ alignSelf: "flex-start" }} disabled={buying} onClick={buy}>
             {buying ? "Opening Checkout…" : creditUsed >= offer.price && creditUsed > 0 ? "Buy with Credit" : `Buy for ${money(offer.price - creditUsed)}`}
@@ -786,22 +805,20 @@ function IntroCallPanel({ seller, first, unlock, unlockError, onChanged, onMessa
   const { confirm: confirmBox, dialog } = useConfirm();
 
   async function confirm(startIso: string): Promise<string | null> {
-    const res = await fetch("/api/intro-calls", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mentorId: seller.id, startTime: startIso }) });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok) return d.error || "Couldn't book the call";
+    const { ok, data: d } = await postJson("/api/intro-calls", { mentorId: seller.id, startTime: startIso });
+    if (!ok) return d.error || "Couldn't book the call";
     setBooked({ startTime: d.booking.startTime, id: d.booking.id });
     onChanged();
     return null;
   }
 
   async function cancel() {
-    if (!intro || !(await confirmBox({ title: "Cancel your intro call?", body: "You can book a new time afterwards.", confirmLabel: "Cancel the call", cancelLabel: "Keep it", danger: true }))) return;
+    if (!intro || !(await confirmBox({ title: "Cancel Your Intro Call?", body: "You can book a new time afterwards.", confirmLabel: "Cancel the Call", cancelLabel: "Keep it", danger: true }))) return;
     setCancelling(true);
     setError("");
-    const res = await fetch(`/api/intro-calls/${intro.id}`, { method: "DELETE" });
-    const d = await res.json().catch(() => ({}));
+    const { ok, data: d } = await postJson(`/api/intro-calls/${intro.id}`, undefined, "DELETE");
     setCancelling(false);
-    if (!res.ok) return setError(d.error || "Couldn't cancel the call");
+    if (!ok) return setError(d.error || "Couldn't cancel the call");
     onChanged();
   }
 
@@ -908,6 +925,9 @@ function MessagePanel({
   onOpenThread: (conversationId: string) => void;
 }) {
   const [draft, setDraft] = useState("");
+  // Kept if the pop-up is closed before sending.
+  const draftKey = `mentor-message-${sellerId}`;
+  useFormDraft(draftKey, draft, (v: string) => setDraft(v), (d: string) => !d.trim());
   const [sending, setSending] = useState(false);
   const [warnings, setWarnings] = useState<SendWarning[] | null>(null);
   const [needsEmail, setNeedsEmail] = useState(false);
@@ -923,18 +943,12 @@ function MessagePanel({
     try {
       let conversationId = unlock?.conversationId || null;
       if (!conversationId) {
-        const res = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sellerId }) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Couldn't start the conversation");
+        const { ok, data } = await postJson("/api/conversations", { sellerId });
+        if (!ok) throw new Error(data.error || "Couldn't start the conversation");
         conversationId = data.conversation.id as string;
       }
-      const sent = await fetch(`/api/conversations/${conversationId}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: draft, acknowledgeWarnings }),
-      });
-      const d = await sent.json().catch(() => ({}));
-      if (!sent.ok) {
+      const { ok: sent, data: d } = await postJson(`/api/conversations/${conversationId}/messages`, { body: draft, acknowledgeWarnings });
+      if (!sent) {
         if (d.code === "WARNING") {
           setWarnings(d.warnings || []);
           return;
@@ -946,6 +960,8 @@ function MessagePanel({
         throw new Error(d.error || "Message failed to send");
       }
       setWarnings(null);
+      setNeedsEmail(false);
+      clearDraft(draftKey); // also when the pop-up was closed while it was sending
       setDraft("");
       setSentTo(conversationId);
       onSent();

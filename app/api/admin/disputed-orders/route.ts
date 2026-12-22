@@ -28,17 +28,30 @@ export async function GET() {
     creditEntries: { where: { reason: "DISPUTE_REFUND" }, select: { amountCents: true } },
   };
 
-  const [open, resolved] = await Promise.all([
+  // consent: active packages of students whose parent or guardian said no or
+  // withdrew consent. No dispute, but the team can settle them here too.
+  const [open, resolved, consent] = await Promise.all([
     prisma.order.findMany({
       where: { disputed: true, disputeResolvedAt: null, kind: { not: null }, status: { in: ["IN_ESCROW", "COMPLETED"] } },
       include,
       orderBy: { createdAt: "desc" },
     }),
     prisma.order.findMany({
-      where: { disputed: true, OR: [{ disputeResolvedAt: { not: null } }, { status: { in: ["RELEASED", "REFUNDED"] } }] },
+      where: {
+        OR: [
+          { disputed: true, disputeResolvedAt: { not: null } },
+          { disputed: true, status: { in: ["RELEASED", "REFUNDED"] } },
+          { disputeResolution: "CREDIT", disputeResolvedAt: { not: null } },
+        ],
+      },
       include,
       orderBy: [{ disputeResolvedAt: "desc" }, { createdAt: "desc" }],
       take: 100,
+    }),
+    prisma.order.findMany({
+      where: { disputed: false, kind: { not: null }, status: "IN_ESCROW", buyer: { minorStatus: "WITHDRAWN" } },
+      include,
+      orderBy: { createdAt: "desc" },
     }),
   ]);
 
@@ -58,6 +71,9 @@ export async function GET() {
   };
 
   // `orders` kept for anything still reading the old shape.
-  const openShaped = open.map(shape);
+  const openShaped = [
+    ...open.map(shape),
+    ...consent.map((o) => ({ ...shape(o), consentWithdrawn: true, disputeReason: "A parent or guardian said no or withdrew consent, so this student is paused. No dispute was opened." })),
+  ];
   return NextResponse.json({ orders: openShaped, open: openShaped, resolved: resolved.map(shape) });
 }

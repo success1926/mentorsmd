@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Modal } from "@/components/Modal";
 import { Alert, EmptyState, LoadingBlock, PageHeader, PersonAvatar } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
+import { postJson } from "@/lib/postJson";
 import { onLive } from "@/lib/realtimeClient";
 import { WRITING_FOLDERS, WRITING_KINDS, kindLabel, minutesLabel, statusLabel } from "@/lib/writingRules";
 
@@ -38,11 +39,11 @@ export function WritingHome() {
     if (!r) return setErr("Can't reach MentorsMD. Check your connection and reload.");
     const d = await r.json().catch(() => ({}));
     if (!r.ok) setErr(d.error || "Couldn't load the Writing Room.");
-    else setData(d);
+    else { setData(d); setErr(""); }
   }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => onLive((event) => { if (event === "writing") load(); }), [load]);
-  if (err) return <Alert tone="danger">{err}</Alert>;
+  if (err && !data) return <Alert tone="danger">{err}</Alert>;
   if (!data) return <LoadingBlock cards={3} />;
   return data.role === "student" ? <StudentHome data={data} reload={load} /> : <MentorHome data={data} />;
 }
@@ -136,14 +137,16 @@ function StudentHome({ data, reload }: { data: StudentData; reload: () => void }
 
 function ParentSwitch({ on, reload }: { on: boolean; reload: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   return (
     <div className="card stack-sm" style={{ padding: 16 }}>
       <b>Parent Access</b>
       <span className="small text-muted">Let the parent who gave consent read your writing and your mentors&apos; comments on their parent page. They can&apos;t edit or comment, and documents only you can see stay hidden.</span>
       <label className="row" style={{ gap: 8 }}>
-        <input type="checkbox" checked={on} disabled={busy} onChange={async (e) => { setBusy(true); await fetch("/api/me/writing-parent", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: e.target.checked }) }); setBusy(false); reload(); }} />
+        <input type="checkbox" checked={on} disabled={busy} onChange={async (e) => { const next = e.target.checked; setBusy(true); setError(""); const { ok, data } = await postJson("/api/me/writing-parent", { on: next }, "PATCH"); setBusy(false); if (ok) reload(); else setError(data.error || "Couldn't save. Please try again."); }} />
         <span className="small">Let my parent read my writing</span>
       </label>
+      {error && <Alert tone="danger" className="small">{error}</Alert>}
     </div>
   );
 }
@@ -152,7 +155,7 @@ function NewDocModal({ onClose }: { onClose: () => void; canShare: boolean }) {
   const router = useRouter();
   const [kind, setKind] = useState<string>("PERSONAL_STATEMENT");
   const k = WRITING_KINDS.find((x) => x.key === kind)!;
-  const [title, setTitle] = useState("Personal statement");
+  const [title, setTitle] = useState<string>(k.label);
   const [school, setSchool] = useState("");
   const [limit, setLimit] = useState(k.limit ? String(k.limit) : "");
   const [unit, setUnit] = useState<string>(k.unit || "CHARS");
@@ -168,14 +171,9 @@ function NewDocModal({ onClose }: { onClose: () => void; canShare: boolean }) {
   async function create() {
     setBusy(true);
     setError("");
-    const r = await fetch("/api/writing", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: kind === "SECONDARY" && school && !title ? `${school} Essay` : title, kind, school, limitCount: limit ? Number(limit) : null, limitUnit: unit }),
-    });
-    const d = await r.json().catch(() => ({}));
+    const { ok, data: d } = await postJson("/api/writing", { title: kind === "SECONDARY" && school && !title ? `${school} Essay` : title, kind, school, limitCount: limit ? Number(limit) : null, limitUnit: unit });
     setBusy(false);
-    if (!r.ok) return setError(d.error || "Couldn't create it.");
+    if (!ok) return setError(d.error || "Couldn't create it.");
     router.push(`/dashboard/writing/${d.id}`);
   }
   return (
@@ -223,7 +221,7 @@ function MentorHome({ data }: { data: MentorData }) {
         <div className="wr-list">
           {list.map((d) => (
             <Link key={d.id} href={`/dashboard/writing/${d.id}`} className="wr-row">
-              <span className="t">{d.title} <span className="small text-muted" style={{ fontWeight: 400 }}>· {d.student?.name}</span></span>
+              <span className="t">{d.title} <span className="small text-muted" style={{ fontWeight: 400, whiteSpace: "nowrap" }}>· {d.student?.name}</span></span>
               <span className="m">
                 {kindLabel(d.kind)} · edited {fmtDateTime(d.updatedAt)}
                 {d.request ? ` · asked ${fmtDateTime(d.request.createdAt)} · about ${minutesLabel(d.request.estMinutes)}` : ""}

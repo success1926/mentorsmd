@@ -6,6 +6,7 @@ import { Modal } from "@/components/Modal";
 import { Icon, ICONS } from "@/components/ui";
 import { REPORT_REASONS } from "@/lib/reportReasons";
 import { extractLinks, leavingHref } from "@/lib/linkText";
+import { postJson } from "@/lib/postJson";
 
 // Safety pieces shared by the message thread and profiles.
 
@@ -16,7 +17,7 @@ export function IntegrityBanner() {
       <Icon d={ICONS.shield} size={18} />
       <span>
         <b>Keep it honest and on MentorsMD.</b> Mentors give feedback, never write your essays or applications. Keep payments, calls and files here, so
-        your payment stays protected. Never share passwords. <Link href="/community-guidelines" className="link">community guidelines</Link>
+        your payment stays protected. Never share passwords. See our <Link href="/community-guidelines" className="link">community guidelines</Link>.
       </span>
     </div>
   );
@@ -62,8 +63,8 @@ export function SendWarnings({ warnings, onSendAnyway, onEdit, busy }: { warning
       ))}
       <span className="small">If you send it anyway, our team may review this conversation.</span>
       <div className="row-wrap">
-        <button type="button" className="btn btn-sm btn-primary" onClick={onEdit}>Edit message</button>
-        <button type="button" className="btn btn-sm" disabled={busy} onClick={onSendAnyway}>Send anyway</button>
+        <button type="button" className="btn btn-sm btn-primary" onClick={onEdit}>Edit Message</button>
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={onSendAnyway}>Send Anyway</button>
       </div>
     </div>
   );
@@ -75,9 +76,8 @@ export function ConfirmEmailNotice() {
   const [msg, setMsg] = useState("");
   async function resend() {
     setState("sending");
-    const res = await fetch("/api/email/send-verification", { method: "POST" });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    const { ok, data: d } = await postJson("/api/email/send-verification");
+    if (!ok) {
       setState("error");
       setMsg(d.error || "We couldn't send the email. Try again in a few minutes.");
     } else if (d.alreadyConfirmed) {
@@ -131,14 +131,9 @@ export function ReportDialog({
     if (!reason) return setError("Pick a reason.");
     setBusy(true);
     setError("");
-    const res = await fetch("/api/reports", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subjectUserId: subject.id, reason, details, conversationId, messageId, orderId, block }),
-    });
-    const d = await res.json().catch(() => ({}));
+    const { ok, data: d } = await postJson("/api/reports", { subjectUserId: subject.id, reason, details, conversationId, messageId, orderId, block });
     setBusy(false);
-    if (!res.ok) return setError(d.error || "Couldn't send the report. Please try again.");
+    if (!ok) return setError(d.error || "Couldn't send the report. Please try again.");
     setDone(true);
     onDone?.(block);
   }
@@ -156,7 +151,7 @@ export function ReportDialog({
     <Modal open={open} onClose={close} label={`Report ${subject.name}`}>
       {done ? (
         <div className="stack">
-          <h2 className="modal-title">Thanks for telling us</h2>
+          <h2 className="modal-title">Thanks for Telling Us</h2>
           <p className="text-secondary">Our team reviews every report, usually within a day. {first} isn&apos;t told who reported them.{block ? ` You've also blocked ${first}.` : ""}</p>
           <p className="text-secondary small">If you&apos;re in danger, contact local emergency services first. Read our <Link href="/safety" className="link">safety tips</Link>.</p>
           <button className="btn btn-primary" onClick={close}>Done</button>
@@ -193,8 +188,6 @@ export function ReportDialog({
 }
 
 export async function setBlocked(userId: string, blocked: boolean) {
-  const res = blocked
-    ? await fetch("/api/blocks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId }) })
-    : await fetch(`/api/blocks?userId=${encodeURIComponent(userId)}`, { method: "DELETE" });
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "That didn't work");
+  const { ok, data } = blocked ? await postJson("/api/blocks", { userId }) : await postJson(`/api/blocks?userId=${encodeURIComponent(userId)}`, undefined, "DELETE");
+  if (!ok) throw new Error(data.error || "That didn't work");
 }

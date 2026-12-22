@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -8,6 +8,7 @@ import { ProfilePhoto } from "@/components/ProfilePhoto";
 import { notifyPackagesChanged } from "@/components/NavStatus";
 import { ABOUT_MAX, APPLY_YEARS, HELP_OPTIONS, SCHOOL_MAX, STUDENT_DEGREES, STUDENT_STAGES, type StudentProfile } from "@/lib/studentProfile";
 import type { Option } from "@/lib/options";
+import { postJson } from "@/lib/postJson";
 import { Alert, Field, PageHeader } from "@/components/ui";
 
 // "About you" (Oct 2026): the student's optional profile for mentors
@@ -47,6 +48,7 @@ function AboutYou() {
   const isStudent = (session?.user as any)?.role === "BUYER";
   const [p, setP] = useState<StudentProfile | null>(null);
   const [me, setMe] = useState<{ name: string; photoUrl: string | null; minor: boolean } | null>(null);
+  const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (patch: Partial<StudentProfile>) => {
@@ -54,18 +56,22 @@ function AboutYou() {
     setMsg(null);
   };
 
-  useEffect(() => {
+  // Never shows an empty form when the saved answers couldn't be loaded:
+  // saving that would wipe them.
+  const load = useCallback(() => {
     if (!isStudent) return;
+    setFailed(false);
     fetch("/api/me/student-profile")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Not loaded"))))
       .then((d) => {
         // Already saved or skipped once: the after-signup step isn't shown again.
         if (welcome && d.savedAt) return router.replace(after);
         setP(d.profile || EMPTY);
         setMe({ name: d.name || "", photoUrl: d.photoUrl || null, minor: !!d.minor });
       })
-      .catch(() => setP(EMPTY));
+      .catch(() => setFailed(true));
   }, [isStudent, welcome, router, after]);
+  useEffect(load, [load]);
 
   if (status === "loading") return <div className="page-mid text-muted">Loading…</div>;
   if (!isStudent) {
@@ -75,15 +81,25 @@ function AboutYou() {
       </div>
     );
   }
+  if (failed && (!p || !me)) {
+    return (
+      <div className="page-mid stack">
+        <Alert tone="danger">Couldn&apos;t load your answers. Check your connection and try again.</Alert>
+        <div className="row-wrap">
+          <button type="button" className="btn btn-primary" onClick={load}>Try Again</button>
+          {welcome && <Link href={after} className="btn btn-ghost">Skip for Now</Link>}
+        </div>
+      </div>
+    );
+  }
   if (!p || !me) return <div className="page-mid text-muted">Loading…</div>;
 
   async function save() {
     setSaving(true);
     setMsg(null);
-    const res = await fetch("/api/me/student-profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
-    const d = await res.json().catch(() => ({}));
+    const { ok, data: d } = await postJson("/api/me/student-profile", p, "PATCH");
     setSaving(false);
-    if (!res.ok) return setMsg({ ok: false, text: d.error || "Couldn't save. Please try again." });
+    if (!ok) return setMsg({ ok: false, text: d.error || "Couldn't save. Please try again." });
     notifyPackagesChanged(); // the sidebar's "Add" reminder
     if (welcome) return router.push(after);
     setMsg({ ok: true, text: "Saved. Your mentors see this next to your messages and before calls." });
@@ -126,7 +142,7 @@ function AboutYou() {
         </div>
 
         <div className="stack-sm">
-          <b>Where are you in the process?</b>
+          <b>Where Are You in the Process?</b>
           <Choice options={STUDENT_STAGES} value={p.stage} onChange={(v) => set({ stage: v })} label="Your Stage" />
         </div>
 
@@ -140,7 +156,7 @@ function AboutYou() {
         </Field>
 
         <div className="stack-sm">
-          <b>What do you want help with?</b>
+          <b>What Do You Want Help With?</b>
           <span className="text-muted small">Pick any.</span>
           <div className="row-wrap" role="group" aria-label="What you want help with" style={{ gap: 8 }}>
             {HELP_OPTIONS.map((o) => {

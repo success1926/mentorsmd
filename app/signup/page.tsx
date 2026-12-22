@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthShell, GoogleButton } from "@/components/AuthShell";
 import { Alert, Field } from "@/components/ui";
+import { postJson } from "@/lib/postJson";
 import { browserTimeZone } from "@/lib/tz";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
@@ -61,13 +62,8 @@ export default function StudentSignupPage() {
     if (!basicsOk) return setError(missing());
     setError("");
     setLoading(true);
-    const res = await fetch("/api/signup/prepare", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dateOfBirth: dob, agreed, ...parentFields }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    const { ok, data } = await postJson("/api/signup/prepare", { dateOfBirth: dob, agreed, ...parentFields });
+    if (!ok) {
       setError(data.error || "Something went wrong");
       setLoading(false);
       return;
@@ -81,21 +77,16 @@ export default function StudentSignupPage() {
     if (!basicsOk) return setError(missing());
     setLoading(true);
     setError("");
-    const res = await fetch("/api/signup/buyer", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name, email, password, timeZone: browserTimeZone(), website: trap, recaptchaToken: await recaptcha("signup"),
-        dateOfBirth: dob, agreed, ...parentFields,
-      }),
+    const { ok, data } = await postJson("/api/signup/buyer", {
+      name, email, password, timeZone: browserTimeZone(), website: trap, recaptchaToken: await recaptcha("signup"),
+      dateOfBirth: dob, agreed, ...parentFields,
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    if (!ok) {
       setError(data.error || "Something went wrong");
       setLoading(false);
       return;
     }
-    const login = await signIn("credentials", { email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false });
+    const login = await signIn("credentials", { email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false }).catch(() => null);
     if (!login || login.error) {
       // The account was made; only the automatic login didn't go through.
       router.push(withNext("/login?error=SignupLogin"));

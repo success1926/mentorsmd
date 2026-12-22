@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { Btn, Card, Eyebrow, FChip, Field, H, Hdr, Link, LoadError, Loading, Note, Price, Row, RowV, Screen, Sec, SecH, Small, SS, Toggle, TT } from "../../components/ui";
+import { Btn, Card, Chips, Eyebrow, FChip, Field, FieldLabel, H, Hdr, Link, LoadError, Loading, Note, Price, Row, RowV, Screen, Sec, SecH, Small, SS, Toggle, TT } from "../../components/ui";
 import { BUNDLE_HOURS, ErrText, RATE_RULE, openSite, useConfirm, useReloadOnFocus } from "../../components/mentorSheets";
 import { api, dollars, errorText, useApi } from "../../lib/api";
 import { useOverlay } from "../../lib/overlay";
@@ -148,9 +148,11 @@ function AddBundleSheet({ rate, taken, onSaved }: { rate: number; taken: number[
   return (
     <>
       <H>New Hour Bundle</H>
-      <Small>Hours in the bundle</Small>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {BUNDLE_HOURS.map((h) => <FChip key={h} label={`${h} Hours`} on={h === hours} onPress={() => (taken.includes(h) ? setError("You already have a bundle with that many hours.") : (setHours(h), setError(null)))} />)}
+      <View style={{ gap: 6 }}>
+        <FieldLabel>Hours in the Bundle</FieldLabel>
+        <Chips>
+          {BUNDLE_HOURS.map((h) => <FChip key={h} label={`${h} Hours`} on={h === hours} onPress={() => (taken.includes(h) ? setError("You already have a bundle with that many hours.") : (setHours(h), setError(null)))} />)}
+        </Chips>
       </View>
       <Card tone="tint"><Note ink>Price: {hoursLabel(hours * 60)} × {dollars(rate)}/hr = {dollars(priceFor(hours * 60, rate))}. You receive {dollars(mentorShare(priceFor(hours * 60, rate)))}.</Note></Card>
       <Small>A bundle uses your hourly rate. To give it its own rate, add it on mentorsmd.com.</Small>

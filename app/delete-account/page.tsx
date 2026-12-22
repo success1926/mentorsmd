@@ -34,8 +34,8 @@ export default function DeleteAccountPage({ searchParams }: { searchParams: { de
       <section className="stack-sm">
         <h2 className="block-title">How to Delete It</h2>
         <ol className="text-secondary" style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 6 }}>
-          <li><b>On the website:</b> log in, open Settings (students: <Link href="/account" className="link">Your account</Link>; mentors: <Link href="/dashboard/settings" className="link">Settings</Link>) and choose <b>Delete my account</b>.</li>
-          {APP_LIVE && <li><b>In the MentorsMD app:</b> More → Settings → <b>Delete my account</b>.</li>}
+          <li><b>On the website:</b> log in, open Settings (students: <Link href="/account" className="link">Your account</Link>; mentors: <Link href="/dashboard/settings" className="link">Settings</Link>) and choose <b>Delete My Account</b>.</li>
+          {APP_LIVE && <li><b>In the MentorsMD app:</b> More → Settings → <b>Delete My Account</b>.</li>}
           <li><b>Can&apos;t log in?</b> Send us a request from the <Link href="/contact" className="link">contact page</Link> using the email on your account, and we&apos;ll delete it for you.</li>
         </ol>
         <span className="text-secondary">

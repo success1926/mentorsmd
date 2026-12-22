@@ -26,7 +26,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
 
   const orders = await prisma.order.findMany({
-    where: { buyerId: conversation.buyerId, sellerId: conversation.sellerId, status: { not: "PENDING_PAYMENT" } },
+    where: { buyerId: conversation.buyerId, sellerId: conversation.sellerId, status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } },
     include: {
       gig: true,
       callBookings: { orderBy: { startTime: "asc" } },

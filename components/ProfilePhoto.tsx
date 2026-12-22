@@ -66,7 +66,7 @@ export function ProfilePhoto({
       const square = await toSquareJpeg(file, crop);
       const form = new FormData();
       form.append("file", new File([square], "photo.jpg", { type: "image/jpeg" }));
-      const res = await fetch("/api/profile/photo", { method: "POST", body: form });
+      const res = await fetch("/api/profile/photo", { method: "POST", body: form }).catch(() => Response.error());
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Upload failed");
       onChanged(data.photoUrl);
@@ -81,7 +81,7 @@ export function ProfilePhoto({
 
   async function removePhoto() {
     setBusy(true);
-    const res = await fetch("/api/profile/photo", { method: "DELETE" });
+    const res = await fetch("/api/profile/photo", { method: "DELETE" }).catch(() => Response.error());
     setBusy(false);
     if (!res.ok) return setMsg("Couldn't remove the photo. Try again.");
     onChanged(null);

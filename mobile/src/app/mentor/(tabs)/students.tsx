@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 import { Av, Bar, Card, Chip, EmptyState, FChip, FChipRow, Grow, LoadError, Loading, Note, RowV, Screen, SS, StatusBadge, T, TT } from "../../../components/ui";
 import { useReloadOnFocus } from "../../../components/mentorSheets";
 import { useApi } from "../../../lib/api";
@@ -47,10 +48,10 @@ export default function Students() {
                 <RowV>
                   <Av init={initialsOf(p.buyer?.name)} photo={p.buyer?.photoUrl} size={36} />
                   <Grow>
-                    <RowV gap={6}><TT>{p.buyer?.name}</TT>{p.buyer?.minorStatus ? <Chip label="Under 18" tone="gray" /> : null}</RowV>
+                    <RowV gap={6}><TT numberOfLines={1} style={{ flexShrink: 1 }}>{p.buyer?.name}</TT>{p.buyer?.minorStatus ? <Chip label="Under 18" tone="gray" /> : null}</RowV>
                     <SS numberOfLines={1}>{p.title}</SS>
                   </Grow>
-                  {isLowOnHours(p) ? <Chip label="Running Low" tone="warn" /> : <StatusBadge order={p} audience="mentor" />}
+                  <View style={{ flexShrink: 1, maxWidth: "42%" }}>{isLowOnHours(p) ? <Chip label="Running Low" tone="warn" /> : <StatusBadge order={p} audience="mentor" />}</View>
                 </RowV>
                 <Bar pct={h.purchased ? ((h.used + h.reserved) / h.purchased) * 100 : 0} />
                 <SS>

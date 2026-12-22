@@ -30,6 +30,9 @@ export function ImageFocusEditor({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  // The newest onChange, for when the upload finishes.
+  const change = useRef(onChange);
+  change.current = onChange;
   const src = stripFocus(value);
   const focus = parseFocus(value);
   const typeNames = types.map((t) => (t === "jpeg" ? "JPG" : t === "webp" ? "WebP" : t.toUpperCase()));
@@ -43,9 +46,9 @@ export function ImageFocusEditor({
     try {
       const up = await uploadFile(uploadEndpoint, file);
       if (!up.publicUrl) throw new Error("Upload failed. Please try again.");
-      onChange(up.publicUrl);
+      change.current(up.publicUrl);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed. Please try again.");
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : "Upload failed. Check your connection and try again.");
     }
     setUploading(false);
   }
@@ -99,12 +102,16 @@ export function ImageFocusEditor({
         <span className="text-muted small">No photo.</span>
       )}
       <div className="row-wrap" style={{ gap: 8 }}>
-        <input ref={input} type="file" accept={types.map((t) => `image/${t}`).join(",")} hidden onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
+        <input ref={input} type="file" accept={types.map((t) => `image/${t}`).join(",")} hidden onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // so the same photo can be picked again
+          if (file) pick(file);
+        }} />
         <button type="button" className="btn btn-soft" disabled={uploading} onClick={() => input.current?.click()}>
-          {uploading ? "Uploading…" : src ? "Replace photo" : "Upload photo"}
+          {uploading ? "Uploading…" : src ? "Replace Photo" : "Upload Photo"}
         </button>
-        {src && focus && <button type="button" className="btn" onClick={() => onChange(src)}>Clear focus point</button>}
-        {src && <button type="button" className="btn" style={{ color: "var(--danger)" }} onClick={() => onChange("")}>Remove photo</button>}
+        {src && focus && <button type="button" className="btn" onClick={() => onChange(src)}>Clear Focus Point</button>}
+        {src && <button type="button" className="btn" style={{ color: "var(--danger)" }} onClick={() => onChange("")}>Remove Photo</button>}
       </div>
       <span className="field-help">{typeList}, up to {maxMb}MB.</span>
       {error && <span className="field-help" style={{ color: "var(--danger)" }}>{error}</span>}

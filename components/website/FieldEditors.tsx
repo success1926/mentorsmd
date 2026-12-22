@@ -1,8 +1,10 @@
 "use client";
 
+import { useRef } from "react";
 import type { ListDef, ScalarDef } from "@/lib/siteContent";
 import { ImageFocusEditor } from "@/components/ImageFocusEditor";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { titleCase } from "@/lib/titleCase";
 import { Collapsible } from "@/components/ui";
 
 // The inputs used by Admin -> Website: one per field type (text, longer
@@ -89,11 +91,34 @@ export function ListEditor({ def, value, live, onChange }: { def: ListDef; value
   const fields = Object.entries(def.fields as Record<string, ScalarDef>);
   const { confirm: confirmDialog, dialog } = useConfirm();
   const blank = () => Object.fromEntries(fields.map(([k, f]) => [k, structuredClone(f.default)]));
-  const move = (i: number, d: number) => {
-    const next = [...value];
-    const [it] = next.splice(i, 1);
-    next.splice(i + d, 0, it);
+  // Each item keeps its own id while the editor is open, so moving one takes
+  // its open/closed state (and a photo still uploading) along with it.
+  const nextId = useRef(0);
+  const ids = useRef<number[]>([]);
+  while (ids.current.length < value.length) ids.current.push(nextId.current++);
+  ids.current.length = value.length;
+  // The newest list: a photo can finish uploading after other edits.
+  const latest = useRef(value);
+  latest.current = value;
+  const commit = (next: Values[]) => {
+    latest.current = next;
     onChange(next);
+  };
+  const move = (i: number, d: number) => {
+    const next = [...latest.current];
+    next.splice(i + d, 0, ...next.splice(i, 1));
+    ids.current.splice(i + d, 0, ...ids.current.splice(i, 1));
+    commit(next);
+  };
+  const remove = (id: number) => {
+    const at = ids.current.indexOf(id);
+    if (at < 0) return;
+    ids.current.splice(at, 1);
+    commit(latest.current.filter((_, j) => j !== at));
+  };
+  const setField = (id: number, k: string, v: unknown) => {
+    const at = ids.current.indexOf(id);
+    if (at >= 0) commit(latest.current.map((it, j) => (j === at ? { ...it, [k]: v } : it)));
   };
   const titleOf = (it: Values) => {
     const first = fields.find(([, f]) => f.type === "text");
@@ -111,15 +136,16 @@ export function ListEditor({ def, value, live, onChange }: { def: ListDef; value
       {def.help && <span className="field-help">{def.help}</span>}
       {value.length === 0 && <span className="text-muted small">None yet.</span>}
       {value.map((item, i) => {
+        const id = ids.current[i];
         const liveItem = live?.[i];
         const itemChanged = !!live && !same(item, liveItem);
         return (
           <Collapsible
-            key={i}
+            key={id}
             className={`ws-list-item${itemChanged ? " ws-changed" : ""}`}
             title={
               <>
-                {def.itemLabel} {i + 1}
+                <span className="nowrap">{titleCase(def.itemLabel)} {i + 1}</span>
                 {itemChanged && <ChangedTag />}
               </>
             }
@@ -132,7 +158,7 @@ export function ListEditor({ def, value, live, onChange }: { def: ListDef; value
                   type="button"
                   className="btn btn-sm ws-layout-remove"
                   onClick={() => {
-                    void confirmDialog({ title: `Remove ${def.itemLabel.toLowerCase()} ${i + 1}?`, confirmLabel: "Remove", danger: true }).then((ok) => ok && onChange(value.filter((_, j) => j !== i)));
+                    void confirmDialog({ title: `Remove ${titleCase(def.itemLabel)} ${i + 1}?`, confirmLabel: "Remove", danger: true }).then((ok) => ok && remove(id));
                   }}
                 >
                   Remove
@@ -145,14 +171,14 @@ export function ListEditor({ def, value, live, onChange }: { def: ListDef; value
                   value={item[k]}
                   compact
                   changed={!!liveItem && !same(item[k], liveItem[k])}
-                  onChange={(v) => onChange(value.map((it, j) => (j === i ? { ...it, [k]: v } : it)))}
+                  onChange={(v) => setField(id, k, v)}
                 />
               ))}
           </Collapsible>
         );
       })}
-      <button type="button" className="btn btn-soft" style={{ alignSelf: "flex-start" }} disabled={value.length >= def.maxItems} onClick={() => onChange([...value, blank()])}>
-        + Add {def.itemLabel.toLowerCase()}
+      <button type="button" className="btn btn-soft" style={{ alignSelf: "flex-start" }} disabled={value.length >= def.maxItems} onClick={() => commit([...latest.current, blank()])}>
+        + Add {titleCase(def.itemLabel)}
       </button>
     </div>
       {dialog}

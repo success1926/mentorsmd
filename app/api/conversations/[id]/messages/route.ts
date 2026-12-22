@@ -48,7 +48,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   const orderId = url.searchParams.get("orderId");
 
   // Opening the thread (first page) marks it read for this person.
-  if (!before) await markRead(convo, me.id);
+  if (!before) await markRead(convo, me.id, orderId);
   const beforeMsg = before ? await prisma.message.findUnique({ where: { id: before }, select: { createdAt: true } }) : null;
 
   // Newest PAGE_SIZE, then flipped back to oldest-first for display.

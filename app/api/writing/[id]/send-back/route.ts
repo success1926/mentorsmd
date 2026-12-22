@@ -29,7 +29,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (paused) return NextResponse.json({ error: paused }, { status: 403 });
 
   if (minutes) {
-    const order = await activeOrderBetween(a.doc.studentId, me.id);
+    const order = await activeOrderBetween(a.doc.studentId, me.id, minutes);
     if (!order) return NextResponse.json({ error: "There's no active package with this student to log time on." }, { status: 400 });
     try {
       await logWrittenWork(order.id, me.id, {

@@ -21,7 +21,7 @@ export default async function OfferGuidePage() {
   const me = role === "SELLER" ? await prisma.user.findUnique({ where: { id: (session?.user as any).id }, select: { hourlyRateCents: true } }) : null;
   return (
     <div className="page-mid">
-      <OfferGuideStatic values={values} rateCents={me?.hourlyRateCents ?? null} />
+      <OfferGuideStatic values={values} rateCents={me?.hourlyRateCents ?? null} back={role === "SELLER" ? { href: "/dashboard/packages", label: "Rates & Packages" } : undefined} />
     </div>
   );
 }

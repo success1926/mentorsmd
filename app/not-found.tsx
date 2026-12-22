@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SectionHead } from "@/components/ui";
 
-export const metadata = { title: "Page not found", robots: { index: false } };
+export const metadata = { title: "Page Not Found", robots: { index: false } };
 
 // The 404 page: a short message,
 // the two main ways back, and a few useful pages.

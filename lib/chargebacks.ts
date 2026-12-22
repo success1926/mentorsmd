@@ -16,6 +16,7 @@ import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { createFlag } from "@/lib/flags";
 import { money } from "@/lib/format";
+import { RESPONSE_WINDOW_HOURS } from "@/lib/finishing";
 
 // Marks the dispute reason of a hold placed by a chargeback.
 export const CHARGEBACK_REASON_PREFIX = "Card chargeback";
@@ -61,10 +62,11 @@ export async function chargebackOpened(dispute: Stripe.Dispute) {
   const purchase = pi ? await purchaseFor(pi) : null;
   let held = false;
   if (purchase?.orderId) {
-    // Only a package still waiting to be paid out, and not already under a
-    // student's dispute (that one stays as it is).
+    // Only a package still waiting to be paid out, and not already under an
+    // open dispute (that one stays as it is). An earlier dispute that was
+    // settled doesn't count: disputed stays true after it's resolved.
     const r = await prisma.order.updateMany({
-      where: { id: purchase.orderId, status: { in: ["IN_ESCROW", "COMPLETED"] }, disputed: false },
+      where: { id: purchase.orderId, status: { in: ["IN_ESCROW", "COMPLETED"] }, OR: [{ disputed: false }, { disputeResolvedAt: { not: null } }] },
       data: { disputed: true, disputeReason: `${CHARGEBACK_REASON_PREFIX} (${dispute.reason || "no reason given"}), Stripe dispute ${dispute.id}`, disputeResolvedAt: null, disputeResolution: null },
     });
     held = r.count > 0;
@@ -93,10 +95,23 @@ export async function chargebackClosed(dispute: Stripe.Dispute) {
   const won = dispute.status === "won" || dispute.status === "warning_closed";
   if (won && purchase?.orderId) {
     // Lift only the hold this chargeback placed.
-    await prisma.order.updateMany({
-      where: { id: purchase.orderId, disputed: true, disputeResolvedAt: null, disputeReason: { contains: `Stripe dispute ${dispute.id}` } },
-      data: { disputed: false, disputeReason: null },
-    });
+    const hold = { id: purchase.orderId, disputed: true, disputeResolvedAt: null, disputeReason: { contains: `Stripe dispute ${dispute.id}` } };
+    const now = new Date();
+    // The student couldn't answer during the hold, so a package waiting on
+    // them gets a fresh 48 hours. In one transaction with lifting it, so the
+    // auto-approval cron can't slip in between.
+    await prisma.$transaction([
+      prisma.order.updateMany({
+        where: { ...hold, status: "IN_ESCROW", approvedAt: null, markedCompleteAt: { not: null }, responseDeadline: { not: null } },
+        data: { responseDeadline: new Date(now.getTime() + RESPONSE_WINDOW_HOURS * 3600_000) },
+      }),
+      // It had been settled with credit before the chargeback: back to that.
+      prisma.order.updateMany({
+        where: { ...hold, creditEntries: { some: { reason: "DISPUTE_REFUND" } } },
+        data: { disputeReason: null, disputeResolvedAt: now, disputeResolution: "CREDIT" },
+      }),
+      prisma.order.updateMany({ where: hold, data: { disputed: false, disputeReason: null } }),
+    ]);
     await prisma.flag.updateMany({
       where: { dedupeKey: `chargeback:${dispute.id}`, status: "OPEN" },
       data: { status: "DISMISSED", resolvedAt: new Date() },

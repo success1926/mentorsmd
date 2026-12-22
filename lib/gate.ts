@@ -71,6 +71,10 @@ export async function minorPausedFor(studentId: string): Promise<string | null> 
   const s = await prisma.user.findUnique({ where: { id: studentId }, select: { minorStatus: true } });
   return s?.minorStatus && s.minorStatus !== "CONSENTED" ? MINOR_PAUSED : null;
 }
+// The same rule as a database filter: students who aren't paused.
+export const NOT_PAUSED_STUDENT = { OR: [{ minorStatus: null }, { minorStatus: "CONSENTED" }] };
+// What the paused student is told.
+export const STUDENT_PAUSED = "Your account is paused until your parent or guardian gives consent.";
 
 // For calls on a package or intro call: the student must have passed the
 // gate (a student under 18 needs a parent or guardian's consent), whoever

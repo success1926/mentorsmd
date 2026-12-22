@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { Btn, Card, Loading, Note, Screen, T } from "../../components/ui";
-import { api, errorText } from "../../lib/api";
+import { api, ApiError, errorText } from "../../lib/api";
 import { RECORDING_NOTICE } from "../../lib/orders";
 import { useColors } from "../../lib/theme";
 
@@ -18,22 +18,35 @@ export default function Call() {
   const c = useColors();
   const router = useRouter();
   const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; text: string } | null>(null);
+  const [tries, setTries] = useState(0);
   const [joining, setJoining] = useState(false);
+
+  // Leaves once: the Leave button and Daily's own "left" page can both ask.
+  const left = useRef(false);
+  const leave = () => {
+    if (left.current) return;
+    left.current = true;
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
 
   useEffect(() => {
     if (!joining) return;
+    let on = true;
     api<{ url: string }>(`/api/calls/${encodeURIComponent(id)}/join`, { method: "POST", body: {} })
-      .then((r) => setUrl(r.url))
-      .catch((e) => setError(errorText(e)));
-  }, [id, joining]);
+      .then((r) => { if (on) setUrl(r.url); })
+      .catch((e) => { if (on) setError({ title: e instanceof ApiError && e.status && e.status < 500 ? "Can’t Join Yet" : "Couldn’t Open the Call", text: errorText(e) }); });
+    return () => { on = false; };
+  }, [id, joining, tries]);
 
   if (error)
     return (
       <Screen edges={["top", "bottom"]}>
-        <T>Can’t Join Yet</T>
-        <Note>{error}</Note>
-        <Btn kind="line" label="Back" onPress={() => router.back()} />
+        <T>{error.title}</T>
+        <Note>{error.text}</Note>
+        <Btn kind="dark" label="Try Again" onPress={() => { setError(null); setTries((n) => n + 1); }} />
+        <Btn kind="line" label="Back" onPress={leave} />
       </Screen>
     );
   if (!joining)
@@ -43,10 +56,16 @@ export default function Call() {
         <Note>Use a quiet spot with good internet. Your phone may ask to use your camera and microphone; choose Allow.</Note>
         <Card tone="tint"><Note ink>{RECORDING_NOTICE}</Note></Card>
         <Btn kind="dark" label="Join Call" onPress={() => setJoining(true)} />
-        <Btn kind="line" label="Back" onPress={() => router.back()} />
+        <Btn kind="line" label="Back" onPress={leave} />
       </Screen>
     );
-  if (!url) return <Screen><Loading label="Opening the call…" /></Screen>;
+  if (!url)
+    return (
+      <Screen edges={["top", "bottom"]}>
+        <Loading label="Opening the call…" />
+        <Btn kind="line" label="Back" onPress={leave} />
+      </Screen>
+    );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.video }} edges={["top", "bottom"]}>
       <WebView
@@ -58,10 +77,10 @@ export default function Call() {
         javaScriptEnabled
         domStorageEnabled
         // Daily's "Leave" goes to its left-call page: close the call screen.
-        onNavigationStateChange={(s) => { if (/left-meeting|\/left/i.test(s.url)) router.back(); }}
+        onNavigationStateChange={(s) => { if (/left-meeting|\/left/i.test(s.url)) leave(); }}
       />
       <View style={{ padding: 12 }}>
-        <Btn kind="red" label="Leave Call" onPress={() => router.back()} />
+        <Btn kind="red" label="Leave Call" onPress={leave} />
       </View>
     </SafeAreaView>
   );

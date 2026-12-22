@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Modal } from "@/components/Modal";
 import { logOut } from "@/components/TopNav";
+import { postJson } from "@/lib/postJson";
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
 import { AgreementCheckbox, EMPTY_PARENT, ParentFields, parentComplete } from "@/components/SignupFields";
 
@@ -69,7 +70,7 @@ export function AccountGate() {
 
   if (under13) {
     return (
-      <Modal open onClose={() => {}} label="Account closed" dismissable={false}>
+      <Modal open onClose={() => {}} label="Account Closed" dismissable={false}>
         <div className="stack" style={{ gap: 14 }}>
           <h2 className="modal-title">Sorry</h2>
           <p className="text-secondary">{UNDER_13_MESSAGE} Your account has been closed.</p>
@@ -106,27 +107,22 @@ function DobForm({ onDone }: { onDone: (g: Gate | "under13") => void }) {
   async function submit() {
     setBusy(true);
     setError("");
-    const res = await fetch("/api/me/gate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "profile", dateOfBirth: dob, agreed, ...(minor ? parent : {}) }),
-    });
-    const data = await res.json().catch(() => ({}));
+    const { ok: saved, data } = await postJson("/api/me/gate", { action: "profile", dateOfBirth: dob, agreed, ...(minor ? parent : {}) });
     setBusy(false);
     if (data.under13) return onDone("under13");
-    if (!res.ok) return setError(data.error || "Something went wrong");
+    if (!saved) return setError(data.error || "Something went wrong");
     onDone(data.gate);
   }
 
   return (
-    <Modal open onClose={() => {}} label="One more step" dismissable={false}>
+    <Modal open onClose={() => {}} label="One More Step" dismissable={false}>
       <div className="stack" style={{ gap: 14 }}>
         <div className="stack-sm">
-          <h2 className="modal-title">One more step</h2>
+          <h2 className="modal-title">One More Step</h2>
           <p className="text-secondary">We ask every student for their date of birth. Students under 18 need a parent or guardian&apos;s consent to use MentorsMD.</p>
         </div>
         <label className="field" style={{ marginBottom: 0 }}>
-          <span className="field-label">Date of birth</span>
+          <span className="field-label">Date of Birth</span>
           <input className="input" type="date" autoComplete="bday" value={dob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDob(e.target.value)} />
         </label>
         {tooYoung && <div role="alert" className="alert alert-danger">{UNDER_13_MESSAGE} If you continue, your account will be closed.</div>}
@@ -135,7 +131,7 @@ function DobForm({ onDone }: { onDone: (g: Gate | "under13") => void }) {
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
         <div className="row-wrap">
           <button className="btn btn-primary" disabled={busy || !ok} onClick={submit}>{busy ? "Saving…" : "Continue"}</button>
-          <button className="btn btn-ghost" onClick={() => logOut("/")}>Log out</button>
+          <button className="btn btn-ghost" onClick={() => logOut("/")}>Log Out</button>
         </div>
       </div>
     </Modal>
@@ -152,15 +148,14 @@ function AcceptForm({ gate, onDone }: { gate: Gate; onDone: (g: Gate) => void })
   async function accept() {
     setBusy(true);
     setError("");
-    const res = await fetch("/api/me/gate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "accept", agreed: true }) });
-    const data = await res.json().catch(() => ({}));
+    const { ok, data } = await postJson("/api/me/gate", { action: "accept", agreed: true });
     setBusy(false);
-    if (!res.ok) return setError(data.error || "Something went wrong");
+    if (!ok) return setError(data.error || "Something went wrong");
     onDone(data.gate);
   }
 
   return (
-    <Modal open onClose={() => {}} label="Please review our updated terms" dismissable={false}>
+    <Modal open onClose={() => {}} label="Please Review Our Updated Terms" dismissable={false}>
       <div className="stack" style={{ gap: 14 }}>
         <div className="stack-sm">
           <h2 className="modal-title">{updated ? "We've updated our terms" : "Please review our terms"}</h2>
@@ -185,7 +180,7 @@ function AcceptForm({ gate, onDone }: { gate: Gate; onDone: (g: Gate) => void })
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
         <div className="row-wrap">
           <button className="btn btn-primary" disabled={busy || !agreed} onClick={accept}>{busy ? "Saving…" : "Accept and continue"}</button>
-          <button className="btn btn-ghost" onClick={() => logOut("/")}>Log out</button>
+          <button className="btn btn-ghost" onClick={() => logOut("/")}>Log Out</button>
         </div>
       </div>
     </Modal>
@@ -203,10 +198,9 @@ function MinorBanner({ gate, onChange }: { gate: Gate; onChange: (g: Gate) => vo
   async function post(body: any) {
     setBusy(true);
     setMsg(null);
-    const res = await fetch("/api/me/gate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = await res.json().catch(() => ({}));
+    const { ok, data } = await postJson("/api/me/gate", body);
     setBusy(false);
-    if (!res.ok) return setMsg({ ok: false, text: data.error || "Something went wrong" });
+    if (!ok) return setMsg({ ok: false, text: data.error || "Something went wrong" });
     setMsg(data.emailSent === false ? { ok: false, text: "We saved it, but the email didn't send. Please try again in a few minutes." } : { ok: true, text: "Sent. Ask them to check their inbox (and spam folder)." });
     setEditing(false);
     if (data.gate) onChange(data.gate);
@@ -227,15 +221,15 @@ function MinorBanner({ gate, onChange }: { gate: Gate; onChange: (g: Gate) => vo
           )}
         </span>
         <div className="row-wrap">
-          <button className="btn btn-sm" disabled={busy} onClick={() => post({ action: "resend" })}>{declined ? "Ask again" : expired ? "Send a new link" : "Send the email again"}</button>
-          {!declined && <button className="btn btn-sm btn-ghost" onClick={() => setEditing((e) => !e)}>Change Parent or Guardian</button>}
-          <Link href="/parental-consent" className="link small">What they&apos;ll see</Link>
+          <button className="btn btn-sm" disabled={busy} onClick={() => post({ action: "resend" })}>{declined ? "Ask Again" : expired ? "Send a New Link" : "Send the Email Again"}</button>
+          {!declined && <button className="btn btn-sm" onClick={() => setEditing((e) => !e)}>Change Parent or Guardian</button>}
+          <Link href="/parental-consent" className="link small">What They&apos;ll See</Link>
         </div>
         {editing && (
           <div className="stack-sm" style={{ maxWidth: 480 }}>
             <ParentFields value={parent} onChange={setParent} intro={false} />
             <div className="row">
-              <button className="btn btn-sm btn-primary" disabled={busy || !parentComplete(parent)} onClick={() => post({ action: "parent", ...parent })}>Send to this person</button>
+              <button className="btn btn-sm btn-primary" disabled={busy || !parentComplete(parent)} onClick={() => post({ action: "parent", ...parent })}>Send to This Person</button>
               <button className="btn btn-sm btn-ghost" onClick={() => setEditing(false)}>Cancel</button>
             </div>
           </div>

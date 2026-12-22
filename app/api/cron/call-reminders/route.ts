@@ -3,7 +3,7 @@ import { isAuthorizedCron } from "@/lib/cron";
 import { runCallReminders } from "@/lib/callReminders";
 import { runCallOutcomes } from "@/lib/callOutcomeRunner";
 import { runAutoApprovals } from "@/lib/orderFinish";
-import { expireStaleAppPayments } from "@/lib/hourCheckout";
+import { cancelNeverStarted, expireStaleAppPayments } from "@/lib/hourCheckout";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -33,5 +33,10 @@ export async function GET(req: Request) {
     console.error("Closing old app payments failed", err);
     return { error: true };
   });
-  return NextResponse.json({ reminders, outcomes, approvals, appPayments });
+  // Checkouts that stopped before Stripe was involved (lib/hourCheckout.ts).
+  const unstarted = await cancelNeverStarted().catch((err) => {
+    console.error("Closing unstarted checkouts failed", err);
+    return { error: true };
+  });
+  return NextResponse.json({ reminders, outcomes, approvals, appPayments, unstarted });
 }

@@ -11,13 +11,14 @@ import { money } from "@/lib/options";
 import { shortHours } from "@/lib/hours";
 import { useAdminCan } from "@/components/admin/AdminShell";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { LoadFailed } from "@/components/LoadFailed";
 
 // Admin -> Disputes & flags: open and resolved disputes. Refunding or
 // releasing moves money, so those buttons need the Orders permission.
 // Hours packages (redesign Oct 2026) are refunded as MentorsMD credit (full
 // or partial), never to the card; their hours are held back from the
 // mentor's monthly payout until the dispute is decided.
-export function Disputes({ disputes, onResolved }: { disputes: { open: any[]; resolved: any[] }; onResolved: () => void }) {
+export function Disputes({ disputes, failed, onRetry, onResolved }: { disputes: { open: any[]; resolved: any[] } | null; failed: boolean; onRetry: () => void; onResolved: () => void }) {
   // Same control as Flags above it: tabs with a count on each.
   const [view, setView] = useState<"open" | "resolved">("open");
   return (
@@ -25,13 +26,15 @@ export function Disputes({ disputes, onResolved }: { disputes: { open: any[]; re
       <h2 className="block-title">Disputes</h2>
       <div className="tabs adm-tabs-inline" role="tablist" aria-label="Disputes">
         <button type="button" role="tab" className="tab" aria-selected={view === "open"} onClick={() => setView("open")}>
-          Pending <span className="tab-count">{disputes.open.length}</span>
+          Pending {disputes && <span className="tab-count">{disputes.open.length}</span>}
         </button>
         <button type="button" role="tab" className="tab" aria-selected={view === "resolved"} onClick={() => setView("resolved")}>
-          Resolved <span className="tab-count">{disputes.resolved.length}</span>
+          Resolved {disputes && <span className="tab-count">{disputes.resolved.length}</span>}
         </button>
       </div>
-      {view === "open" && (
+      {failed && <LoadFailed onRetry={onRetry} />}
+      {!disputes && !failed && <LoadingBlock lines={3} title={false} />}
+      {disputes && view === "open" && (
         <>
           {disputes.open.length === 0 && <EmptyState>No open disputes.</EmptyState>}
           {disputes.open.map((o) => (
@@ -39,7 +42,7 @@ export function Disputes({ disputes, onResolved }: { disputes: { open: any[]; re
           ))}
         </>
       )}
-      {view === "resolved" && (
+      {disputes && view === "resolved" && (
         <>
           {disputes.resolved.length === 0 && <EmptyState>Nothing resolved yet.</EmptyState>}
           {disputes.resolved.length > 0 && (
@@ -87,7 +90,7 @@ function CreditRefund({ order, onDone }: { order: any; onDone: () => void }) {
     if (!Number.isFinite(cents) || cents < 1) return setError("Enter an amount.");
     if (cents > order.refundableCents) return setError(`At most ${money(order.refundableCents)}.`);
     setBusy(true);
-    const res = await fetch(`/api/orders/${order.id}/credit-refund`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amountCents: cents, note }) });
+    const res = await fetch(`/api/orders/${order.id}/credit-refund`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amountCents: cents, note }) }).catch(() => Response.error());
     setBusy(false);
     if (!res.ok) return setError((await res.json().catch(() => ({}))).error || "That didn't work");
     setOpen(false);
@@ -105,7 +108,7 @@ function CreditRefund({ order, onDone }: { order: any; onDone: () => void }) {
             <input id={`refund-amount-${order.id}`} className="input" inputMode="decimal" value={dollars} onChange={(e) => setDollars(e.target.value.replace(/[^0-9.]/g, ""))} style={{ marginBottom: 0, maxWidth: 160 }} />
           </Field>
           <Field id={`refund-note-${order.id}`} label="Note to the Student" optional help="In their email.">
-            <input id={`refund-note-${order.id}`} className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Refunded as credit to settle your dispute." style={{ marginBottom: 0 }} />
+            <input id={`refund-note-${order.id}`} className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={order.consentWithdrawn ? "Refunded as credit by the MentorsMD team." : "Refunded as credit to settle your dispute."} style={{ marginBottom: 0 }} />
           </Field>
           <span className="text-muted small">
             {full
@@ -115,7 +118,7 @@ function CreditRefund({ order, onDone }: { order: any; onDone: () => void }) {
           {error && <div role="alert" className="alert alert-danger small">{error}</div>}
           <div className="confirm-dialog-actions">
             <button type="button" className="btn" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
-            <button type="submit" className="btn btn-danger" disabled={busy}>{busy ? "Working…" : `Refund ${Number.isFinite(cents) && cents > 0 ? money(cents) : ""} as credit`}</button>
+            <button type="submit" className="btn btn-danger" disabled={busy}>{busy ? "Working…" : `Refund ${Number.isFinite(cents) && cents > 0 ? money(cents) : ""} as Credit`}</button>
           </div>
         </form>
       </Modal>
@@ -127,10 +130,24 @@ function CreditRefund({ order, onDone }: { order: any; onDone: () => void }) {
 function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { messages, sendMessage } = useDisputeThread(expanded ? order.id : "");
+  const { messages, sendMessage, loadFailed, reload } = useDisputeThread(expanded ? order.id : "");
   const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const canMoveMoney = useAdminCan("orders");
   const { ask, dialog } = useConfirm();
+
+  // The text stays in the box until it was really sent.
+  async function send() {
+    const text = draft;
+    if (!text.trim() || sending) return;
+    setSending(true);
+    setSendError("");
+    const problem = await sendMessage(text);
+    setSending(false);
+    if (problem) setSendError(problem);
+    else setDraft((d) => (d === text ? "" : d));
+  }
 
   async function resolve(kind: "refund" | "release") {
     const text =
@@ -146,7 +163,7 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
       confirmLabel: kind === "refund" ? "Refund" : order.kind ? "Approve" : "Release",
       danger: kind === "refund",
       run: async () => {
-        const res = await fetch(`/api/orders/${order.id}/${kind}`, { method: "POST" });
+        const res = await fetch(`/api/orders/${order.id}/${kind}`, { method: "POST" }).catch(() => Response.error());
         if (!res.ok) return (await res.json().catch(() => ({}))).error || "That didn't work";
       },
     });
@@ -158,13 +175,13 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
     <div className="card stack-sm" style={{ padding: 20 }}>
       {dialog}
       <div className="between">
-        <b>{order.title || order.gig.title}</b>
+        <b>{order.title || order.gig.title}{order.consentWithdrawn && <span className="badge badge-warning" style={{ marginLeft: 8 }}>No Parent Consent</span>}</b>
         <b>{money(order.paidCents ?? order.amount)}</b>
       </div>
       <span className="text-secondary small">
         {order.buyer.name} ({order.buyer.email}) vs. {order.seller.name} ({order.seller.email})
       </span>
-      <p className="small" style={{ fontStyle: "italic" }}>&ldquo;{order.disputeReason}&rdquo;</p>
+      {order.consentWithdrawn ? <p className="small">{order.disputeReason}</p> : <p className="small" style={{ fontStyle: "italic" }}>&ldquo;{order.disputeReason}&rdquo;</p>}
       {order.kind ? (
         <div className="row-wrap small text-secondary">
           <span><b>Hours:</b> {shortHours(order.hours.used)} used of {shortHours(order.hours.purchased)} ({shortHours(order.hours.left)} left)</span>
@@ -172,7 +189,7 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
           {order.topUpCents > 0 && <span>Added hours: {money(order.topUpCents)}</span>}
           {order.creditUsedCents > 0 && <span>Paid with credit: {money(order.creditUsedCents)}</span>}
           <span>Rate: {money(order.rateCents || 0)}/hr</span>
-          <span className="text-muted">The hours are held back from the mentor&apos;s payout until you decide.</span>
+          <span className="text-muted">{order.consentWithdrawn ? "Hours already used are still paid with the monthly payout." : <>The hours are held back from the mentor&apos;s payout until you decide.</>}</span>
         </div>
       ) : (order.deliveries || []).length > 0 ? (
         <Collapsible title="What the Mentor Delivered" count={order.deliveries.length}>
@@ -184,7 +201,7 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
         <span className="text-muted small">Nothing delivered through the site yet.</span>
       )}
       <div className="row-wrap">
-        <button type="button" onClick={() => setExpanded((e) => !e)} className="btn btn-sm toggle-btn" aria-expanded={expanded} aria-controls={`dispute-thread-${order.id}`}>{expanded ? "Hide Conversation" : "Show Conversation"}</button>
+        {!order.consentWithdrawn && <button type="button" onClick={() => setExpanded((e) => !e)} className="btn btn-sm toggle-btn" aria-expanded={expanded} aria-controls={`dispute-thread-${order.id}`}>{expanded ? "Hide Conversation" : "Show Conversation"}</button>}
         <Link href={`/orders/${order.id}`} className="btn btn-sm">Open Order</Link>
         {canMoveMoney && order.kind ? (
           <span style={{ marginLeft: "auto" }} className="row-wrap">
@@ -197,7 +214,8 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
       </div>
       {expanded && (
         <div id={`dispute-thread-${order.id}`} className="msg-thread">
-          {messages.length === 0 && <LoadingBlock lines={2} title={false} />}
+          {loadFailed && <LoadFailed onRetry={reload} />}
+          {messages.length === 0 && !loadFailed && <LoadingBlock lines={2} title={false} />}
           {messages.map((m: any) => (
             <div key={m.id} className={`msg-bubble ${m.sender?.role === "ADMIN" ? "msg-mine" : "msg-theirs"}`}>
               <div style={{ fontSize: 12, opacity: 0.85, marginBottom: 2 }}>{m.sender?.name} {m.sender?.role === "ADMIN" ? <StaffBadge /> : `(${m.sender?.role === "SELLER" ? "mentor" : "student"})`}</div>
@@ -206,12 +224,13 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
           ))}
           <div className="row">
             <input className="input grow" style={{ marginBottom: 0 }} placeholder="Ask a follow-up question…" value={draft} onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && draft.trim()) { sendMessage(draft); setDraft(""); } }} />
-            <button className="btn" onClick={() => { if (draft.trim()) { sendMessage(draft); setDraft(""); } }}>Send</button>
+              aria-label="Message to the student and mentor" onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
+            <button type="button" className="btn" disabled={sending || !draft.trim()} onClick={send}>{sending ? "Sending…" : "Send"}</button>
           </div>
+          {sendError && <div role="alert" className="alert alert-danger small">{sendError}</div>}
         </div>
       )}
-      <span className="text-muted">Nothing happens automatically. {order.kind ? "The mentor isn't paid for this package until you choose." : "Payment stays held until you choose."}</span>
+      <span className="text-muted">Nothing happens automatically. {order.consentWithdrawn ? "The package stays paused until consent is back or you choose." : order.kind ? "The mentor isn't paid for this package until you choose." : "Payment stays held until you choose."}</span>
     </div>
   );
 }

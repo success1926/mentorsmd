@@ -15,6 +15,7 @@ type DMsg = { id: string; body: string; createdAt: string; sender: { id: string;
 
 // Open a dispute on a package (/api/orders/[id]/dispute), then talk to the
 // MentorsMD team about it (/api/orders/[id]/dispute-messages).
+// Once decided, it can still be read here.
 export default function Dispute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useApi<{ order: Pkg }>(`/api/orders/${encodeURIComponent(id)}`);
@@ -23,7 +24,7 @@ export default function Dispute() {
     return (
       <Screen>
         <Hdr title="Dispute" />
-        {q.loading ? <Loading /> : q.error ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t load this package" /> : null}
+        {q.loading ? <Loading /> : q.error ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t Load This Package" /> : null}
       </Screen>
     );
   return o.disputed ? <Thread order={o} /> : <OpenDispute order={o} onOpened={q.reload} />;
@@ -68,31 +69,32 @@ function Thread({ order }: { order: Pkg }) {
   useRefresh(q.reload, 10_000);
   const [error, setError] = useState<string | null>(null);
   // The website takes replies while the dispute is open, whatever the order status.
-  const open = order.disputed;
-  const send = async (body: string) => {
+  const open = order.disputed && !order.disputeResolvedAt;
+  const send = async (body: string): Promise<boolean> => {
     setError(null);
     try {
       const r = await api<{ message: DMsg }>(`/api/orders/${order.id}/dispute-messages`, { body: { body } });
       q.setData((d) => ({ messages: [...(d?.messages || []), r.message] }));
+      return true;
     } catch (e) {
       setError(errorText(e));
+      return false;
     }
   };
   return (
     <Screen footer={open ? <>{error ? <Small style={{ color: c.danger }}>{error}</Small> : null}<Composer placeholder="Reply to the MentorsMD team" onSend={send} /></> : undefined}>
       <Hdr title="Dispute" sub={pkgTitle(order)} />
-      <Bubble who="sys">An admin reviews it and decides. Reply here if they ask for more details. Your mentor isn’t paid while it’s open.</Bubble>
+      <Bubble who="sys">{open ? "An admin reviews it and decides. Reply here if they ask for more details. Your mentor isn’t paid while it’s open." : "This dispute is closed. You can still read what was said."}</Bubble>
       {q.loading && !q.data ? <Loading /> : null}
-      {q.error && !q.data ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t load the conversation" /> : null}
+      {q.error && !q.data ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t Load the Conversation" /> : null}
       <View style={{ gap: 8 }}>
         {(q.data?.messages || []).map((m) => (
           <View key={m.id} style={{ gap: 3 }}>
-            <Bubble who={m.sender?.id === user?.id ? "me" : "them"}>{m.sender?.role === "ADMIN" ? `${m.sender.name}, MentorsMD team: ` : ""}{m.body}</Bubble>
+            <Bubble who={m.sender?.id === user?.id ? "me" : "them"}>{m.sender?.role === "ADMIN" ? "MentorsMD team: " : ""}{m.body}</Bubble>
             <Small style={{ alignSelf: m.sender?.id === user?.id ? "flex-end" : "flex-start", fontSize: 11 }}>{fmtDateTime(m.createdAt)}</Small>
           </View>
         ))}
       </View>
-      {!open ? <Note>This dispute is closed.</Note> : null}
     </Screen>
   );
 }

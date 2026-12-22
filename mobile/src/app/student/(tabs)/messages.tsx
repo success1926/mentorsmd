@@ -1,12 +1,12 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
+import { ConvoRow } from "../../../components/messages";
 import { useRefresh } from "../../../components/shared";
-import { Av, EmptyState, LoadError, Loading, Row, Screen, Small, SS, T, TT } from "../../../components/ui";
+import { EmptyState, LoadError, Loading, Screen, Small, T } from "../../../components/ui";
 import { useApi } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { shortHours } from "../../../lib/orders";
-import { useColors } from "../../../lib/theme";
-import { ago, fmtDateTime, initialsOf } from "../../../lib/format";
+import { fmtDateTime } from "../../../lib/format";
 
 type Convo = {
   id: string;
@@ -21,7 +21,6 @@ type Convo = {
 // Checked again every 15 seconds while this tab is open.
 export default function Messages() {
   const router = useRouter();
-  const c = useColors();
   const { user } = useAuth();
   const list = useApi<{ conversations: Convo[] }>("/api/conversations");
   useRefresh(list.reload, 15_000);
@@ -30,7 +29,7 @@ export default function Messages() {
     <Screen>
       <T>Messages</T>
       {list.loading && !list.data ? <Loading /> : null}
-      {list.error && !list.data ? <LoadError error={list.error} onRetry={list.reload} title="Couldn’t load your messages" /> : null}
+      {list.error && !list.data ? <LoadError error={list.error} onRetry={list.reload} title="Couldn’t Load Your Messages" /> : null}
       {list.data && !rows.length ? (
         <EmptyState title="No Messages Yet" action={{ label: "Find a Mentor", onPress: () => router.push("/student/find") }}>
           Messaging is free. Ask a mentor anything before you buy.
@@ -40,15 +39,10 @@ export default function Messages() {
         <View>
           {rows.map((cv, i) => {
             const last = cv.messages[0];
-            const unread = cv.buyerUnread > 0;
-            const preview = last ? `${last.senderId === user?.id ? "You: " : ""}${last.body || (last.attachmentName ? `File: ${last.attachmentName}` : "")}` : "No messages yet";
             const ctx = cv.context.package ? `${cv.context.package.title} · ${shortHours(cv.context.package.minutesLeft)} left` : cv.context.introCallAt ? `Intro call ${fmtDateTime(cv.context.introCallAt)}` : "";
             return (
-              <Row key={cv.id} left={<Av init={initialsOf(cv.seller.name)} photo={cv.seller.photoUrl} size={40} />}
-                tt={<TT numberOfLines={1}>{cv.seller.name}</TT>}
-                ss={<View style={{ gap: 1 }}><SS numberOfLines={1} style={unread ? { color: c.ink } : undefined}>{preview}</SS>{ctx ? <Small>{ctx}</Small> : null}</View>}
-                rr={<View style={{ alignItems: "flex-end", gap: 4 }}><SS>{ago(last?.createdAt || cv.createdAt)}</SS>{unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary }} /> : null}</View>}
-                chevron={false} last={i === rows.length - 1} onPress={() => router.push(`/student/chat/${cv.id}`)} />
+              <ConvoRow key={cv.id} name={cv.seller.name} photo={cv.seller.photoUrl} context={ctx} last={last} myId={user?.id} unread={cv.buyerUnread > 0} at={last?.createdAt || cv.createdAt}
+                onPress={() => router.push(`/student/chat/${cv.id}`)} end={i === rows.length - 1} />
             );
           })}
         </View>

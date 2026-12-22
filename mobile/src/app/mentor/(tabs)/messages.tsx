@@ -1,11 +1,11 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
-import { Av, EmptyState, LoadError, Loading, Row, Screen, SS, T } from "../../../components/ui";
-import { useReloadOnFocus } from "../../../components/mentorSheets";
+import { ConvoRow } from "../../../components/messages";
+import { useRefresh } from "../../../components/shared";
+import { EmptyState, LoadError, Loading, Screen, T } from "../../../components/ui";
 import { useApi } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
-import { useColors } from "../../../lib/theme";
-import { ago, fmtDayShort, initialsOf } from "../../../lib/format";
+import { fmtDayShort } from "../../../lib/format";
 import { shortHours } from "../../../lib/orders";
 
 // The mentor's conversations (/api/conversations), most recent first, with
@@ -22,29 +22,23 @@ function contextLine(cv: any, userId: string) {
 
 export default function MentorMessages() {
   const router = useRouter();
-  const c = useColors();
   const { user } = useAuth();
   const q = useApi<{ conversations: any[] }>("/api/conversations");
-  useReloadOnFocus(q.reload);
+  // Checked again every 15 seconds while this tab is open.
+  useRefresh(q.reload, 15_000);
   const list = q.data?.conversations || [];
   return (
     <Screen>
       <T>Messages</T>
-      {q.loading && !q.data ? <Loading /> : q.error && !q.data ? <LoadError error={q.error} onRetry={q.reload} /> : !list.length ? (
+      {q.loading && !q.data ? <Loading /> : q.error && !q.data ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t Load Your Messages" /> : !list.length ? (
         <EmptyState title="No Messages Yet">When a student writes to you, the conversation shows up here.</EmptyState>
       ) : (
         <View>
           {list.map((cv, i) => {
             const last = cv.messages?.[0];
-            const unread = cv.sellerUnread > 0;
-            const ctx = contextLine(cv, user?.id || "");
-            const preview = last ? `${last.senderId === user?.id ? "You: " : ""}${last.body || (last.attachmentName ? `Sent a file: ${last.attachmentName}` : "")}` : "No messages yet";
             return (
-              <Row key={cv.id} left={<Av init={initialsOf(cv.buyer?.name)} photo={cv.buyer?.photoUrl} size={40} />}
-                tt={cv.buyer?.name || "Student"}
-                ss={<View style={{ gap: 1 }}>{ctx ? <SS numberOfLines={1} style={{ color: c.deep }}>{ctx}</SS> : null}<SS numberOfLines={1}>{preview}</SS></View>}
-                rr={<View style={{ alignItems: "flex-end", gap: 4 }}><SS>{ago(last?.createdAt || cv.createdAt)}</SS>{unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary }} /> : null}</View>}
-                chevron={false} last={i === list.length - 1} onPress={() => router.push(`/mentor/chat/${cv.id}`)} />
+              <ConvoRow key={cv.id} name={cv.buyer?.name || "Student"} photo={cv.buyer?.photoUrl} context={contextLine(cv, user?.id || "")} last={last} myId={user?.id} unread={cv.sellerUnread > 0} at={last?.createdAt || cv.createdAt}
+                onPress={() => router.push(`/mentor/chat/${cv.id}`)} end={i === list.length - 1} />
             );
           })}
         </View>

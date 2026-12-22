@@ -60,6 +60,19 @@ export function outcomeLabel(outcome: string | null | undefined, viewer: "studen
 
 export type AttendanceLike = { userId: string | null; joinedAt: string | Date; leftAt?: string | Date | null };
 
+// A call can be joined from 10 minutes before it starts. Anyone who joined
+// well before that, and wasn't still there at the start, was there for the
+// call's old time (it was moved after they joined), so that visit doesn't
+// count toward this one.
+const EARLY_JOIN_MINUTES = 15;
+export function attendanceForCall<T extends { joinedAt: string | Date; leftAt?: string | Date | null }>(rows: T[], start: string | Date): T[] {
+  const startMs = new Date(start).getTime();
+  return rows.filter((r) => {
+    if (new Date(r.joinedAt).getTime() >= startMs - EARLY_JOIN_MINUTES * 60_000) return true;
+    return !!r.leftAt && new Date(r.leftAt).getTime() > startMs;
+  });
+}
+
 type Interval = { s: number; e: number };
 
 function intervalsFor(rows: AttendanceLike[], userId: string, end: number): Interval[] {
@@ -107,7 +120,7 @@ export function classifyCall(input: {
 }): CallOutcome {
   const start = new Date(input.start).getTime();
   const end = new Date(input.end).getTime();
-  const rows = input.attendance || [];
+  const rows = attendanceForCall(input.attendance || [], input.start);
   if (rows.length === 0) return input.webhookOn ? "NOBODY_JOINED" : "HELD";
 
   const student = intervalsFor(rows, input.studentId, end);

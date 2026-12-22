@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Alert, Icon, ICONS, LoadingBlock, PageHeader } from "@/components/ui";
 import { fmtTime } from "@/lib/format";
+import { postJson } from "@/lib/postJson";
 import { StudentCard } from "@/components/StudentCard";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { JOIN_CLOSES_MINUTES_AFTER, JOIN_OPENS_MINUTES_BEFORE, RECORDING_NOTICE, canChangeOnline, joinState } from "@/lib/calls";
@@ -48,9 +49,8 @@ export default function CallPage() {
   async function join() {
     setJoining(true);
     setJoinError("");
-    const res = await fetch(`/api/calls/${id}/join`, { method: "POST" });
-    const d = await res.json().catch(() => ({}));
-    if (res.ok && d.url) {
+    const { ok, data: d } = await postJson(`/api/calls/${id}/join`);
+    if (ok && d.url) {
       window.location.href = d.url;
       return;
     }
@@ -63,10 +63,9 @@ export default function CallPage() {
     if (!(await confirm({ title: `Cancel this intro call with ${call.otherName}?`, body: "You'll both get an email.", confirmLabel: "Cancel the Call", cancelLabel: "Keep It", danger: true }))) return;
     setCancelling(true);
     setJoinError("");
-    const res = await fetch(`/api/intro-calls/${id}`, { method: "DELETE" });
-    const d = await res.json().catch(() => ({}));
+    const { ok, data: d } = await postJson(`/api/intro-calls/${id}`, undefined, "DELETE");
     setCancelling(false);
-    if (res.ok) setCall({ ...call, status: "CANCELLED" });
+    if (ok) setCall({ ...call, status: "CANCELLED" });
     else setJoinError(d.error || "Couldn't cancel the call");
   }
 

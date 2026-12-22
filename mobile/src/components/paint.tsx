@@ -95,6 +95,12 @@ export function Countdown({ to }: { to: string }) {
     return () => clearInterval(t);
   }, []);
   const left = Math.max(0, new Date(to).getTime() - now);
+  if (!left)
+    return (
+      <View style={{ backgroundColor: c.tint, borderRadius: 8, paddingVertical: 14, alignItems: "center" }}>
+        <TT>This Call Has Started</TT>
+      </View>
+    );
   const parts: [number, string][] = [[Math.floor(left / 86_400_000), "days"], [Math.floor((left % 86_400_000) / 3_600_000), "hours"], [Math.floor((left % 3_600_000) / 60_000), "min"]];
   return (
     <View accessible accessibilityLabel={`Starts in ${parts.map(([n, l]) => `${n} ${l}`).join(", ")}`} style={{ flexDirection: "row", gap: 8 }}>
@@ -112,7 +118,7 @@ export function Countdown({ to }: { to: string }) {
 export function NextCall({ name, when, start, children }: { name: string; when: string; start: string; children?: ReactNode }) {
   const c = useColors();
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: 12, padding: 20, gap: 12, shadowColor: "#140846", shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 12 }, elevation: 6 }}>
+    <View style={{ backgroundColor: c.surface, borderRadius: 10, padding: 16, gap: 12, shadowColor: "#140846", shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 12 }, elevation: 6 }}>
       <View style={{ gap: 3 }}>
         <SS>Next Call</SS>
         <Text style={{ fontFamily: fonts.display, fontSize: 31, lineHeight: 35, letterSpacing: -0.4, color: c.ink }}>{name}</Text>
@@ -193,7 +199,7 @@ export function PackTile({ i, title, sub, used, total, left, leftOf, note, badge
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${sub}, ${left} ${leftOf}${note ? `, ${note}` : ""}`} onPress={onPress} style={({ pressed }) => ({ width: PACK_W, opacity: pressed ? 0.85 : 1 })}>
       <Painted kind={KINDS[i % 4]!} style={{ paddingTop: 16, paddingLeft: 16, flexGrow: 1 }}>
-        <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 10, padding: 18, gap: 12, flexGrow: 1 }}>
+        <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 10, padding: 16, gap: 12, flexGrow: 1 }}>
           <View style={{ gap: 2 }}>
             <TT numberOfLines={2}>{title}</TT>
             <SS numberOfLines={1}>{sub}</SS>
@@ -211,7 +217,7 @@ export function PackTile({ i, title, sub, used, total, left, leftOf, note, badge
 export function Nums({ title, rows }: { title: string; rows: { label: string; value: string; onPress?: () => void }[] }) {
   const c = useColors();
   return (
-    <View style={{ backgroundColor: c.night, borderRadius: 12, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 10 }}>
+    <View style={{ backgroundColor: c.night, borderRadius: 10, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 10 }}>
       <H style={{ color: "#FFFFFF", fontSize: 31, lineHeight: 35, marginBottom: 18 }}>{title}</H>
       {rows.map((r) => (
         <Pressable key={r.label} accessibilityRole={r.onPress ? "button" : undefined} disabled={!r.onPress} onPress={r.onPress}

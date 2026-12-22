@@ -75,7 +75,7 @@ async function runQuietAfterContactCheck(now = new Date()) {
     if (!convo) continue;
     const [after, orders] = await Promise.all([
       prisma.message.count({ where: { conversationId, createdAt: { gt: f.createdAt } } }),
-      prisma.order.count({ where: { buyerId: convo.buyerId, sellerId: convo.sellerId, status: { not: "PENDING_PAYMENT" }, createdAt: { gt: f.createdAt } } }),
+      prisma.order.count({ where: { buyerId: convo.buyerId, sellerId: convo.sellerId, status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] }, createdAt: { gt: f.createdAt } } }),
     ]);
     if (after > 1 || orders > 0) continue;
     const created = await createFlag({

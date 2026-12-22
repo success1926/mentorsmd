@@ -1,15 +1,15 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { AppState, Pressable, ScrollView, Text, View } from "react-native";
 import { initPaymentSheet, initStripe, presentPaymentSheet } from "@stripe/stripe-react-native";
 import { useOverlay } from "../lib/overlay";
 import { fonts, useColors } from "../lib/theme";
-import { Av, Bar, Btn, Card, Chip, Chips, DateBox, Eyebrow, Field, Grow, H, Hdr, Link, Loading, Note, Price, Row, RowV, SchoolLogo, Sec, Small, SS, Stars, StatusBadge, TT } from "./ui";
+import { Av, Bar, Btn, Card, Chip, Chips, DateBox, Eyebrow, Field, Grow, H, Hdr, Link, LoadError, Loading, Note, Price, Row, RowV, SchoolLogo, Sec, Small, SS, Stars, StatusBadge, TT } from "./ui";
 import { useCallback, useRef, useState } from "react";
 import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
 import { api, dollars, errorText, SITE, useApi } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { WarningsCard, warningsOf, type Warning } from "./mentorSheets";
+import { useConfirm, WarningsCard, warningsOf, type Warning } from "./mentorSheets";
 import { callMinutes, canChangeOnline, dayNum, dow, hoursSummary, JOIN_OPENS_MINUTES_BEFORE, joinState, pkgTitle, shortHours, splitCredit, type Pkg } from "../lib/orders";
 import { fmtDateTime, fmtDay, fmtTime, initialsOf, money } from "../lib/format";
 
@@ -22,7 +22,7 @@ export function PkgCard({ p }: { p: Pkg }) {
       <RowV>
         <Av init={initialsOf(p.seller?.name || "")} photo={p.seller?.photoUrl} size={36} />
         <Grow><TT numberOfLines={2}>{pkgTitle(p)}</TT><SS>{p.seller?.name}</SS></Grow>
-        <StatusBadge order={p} audience="student" />
+        <View style={{ flexShrink: 1, maxWidth: "42%" }}><StatusBadge order={p} audience="student" /></View>
       </RowV>
       <Bar pct={h.purchased ? ((h.purchased - h.left) / h.purchased) * 100 : 0} />
       <SS>
@@ -108,6 +108,8 @@ export type PayItem = {
   onPaid?: (r: CheckoutResult) => void;
   // When we can't tell yet whether it was paid. Defaults to your packages.
   onChecking?: () => void;
+  // When it didn't go through (the pay sheet opens again with the reason).
+  onFailed?: () => void;
 };
 
 // Paying for an offer, a single call or more hours: what it costs, the
@@ -116,18 +118,19 @@ export function usePaySheet() {
   const { openSheet } = useOverlay();
   return (item: PayItem) => openSheet(() => <PaySheet item={item} />);
 }
-function PaySheet({ item }: { item: PayItem }) {
+// `failed`: why the last try didn't go through, when the sheet opens again.
+function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
   const c = useColors();
-  const { closeSheet, toast } = useOverlay();
+  const { openSheet, closeSheet, toast } = useOverlay();
   const router = useRouter();
   const credit = useApi<{ balanceCents: number }>("/api/me/credit");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Not the same as "no credit": the website still uses any credit first.
+  const creditUnknown = !!credit.error && !credit.data;
   const balance = credit.data?.balanceCents || 0;
   const split = splitCredit(item.priceCents, balance);
   const pay = async () => {
     setBusy(true);
-    setError(null);
     try {
       // Stripe's sheet can't open over this one.
       closeSheet();
@@ -144,7 +147,11 @@ function PaySheet({ item }: { item: PayItem }) {
       if (item.onPaid) item.onPaid(r);
       else router.push(`/student/package/${r.orderId}`);
     } catch (e) {
-      toast(errorText(e));
+      // Back to this sheet with the reason, once Stripe's sheet has closed.
+      item.onFailed?.();
+      const why = errorText(e);
+      await wait(450);
+      openSheet(() => <PaySheet item={item} failed={why} />);
     } finally {
       setBusy(false);
     }
@@ -164,8 +171,14 @@ function PaySheet({ item }: { item: PayItem }) {
           <Price style={{ fontSize: 16 }}>{dollars(split.chargeCents)}</Price>
         </RowV>
       </Card>
-      {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="dark" label={busy ? "Opening…" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with Credit"} disabled={busy || (credit.loading && !credit.data)} onPress={pay} />
+      {creditUnknown ? (
+        <Card tone="warn">
+          <Note ink>We couldn’t check your MentorsMD credit. If you have any, it’s still used first, so your card may be charged less than this.</Note>
+          <Btn kind="line" sm label="Check Again" disabled={credit.loading} onPress={credit.reload} />
+        </Card>
+      ) : null}
+      {failed ? <Small style={{ color: c.danger }}>{failed}</Small> : null}
+      <Btn kind="dark" label={busy ? "Opening…" : creditUnknown ? "Continue to Pay" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with Credit"} disabled={busy || (credit.loading && !credit.data)} onPress={pay} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
       <Small>You pay MentorsMD, not the mentor. MentorsMD credit is used first. Unused hours aren’t refunded if you finish early; every hour used is logged on your package page.</Small>
     </>
@@ -290,7 +303,7 @@ export function MoveSheet({ call, onChanged }: { call?: MoveCall; onChanged?: ()
         <>
           <Note>{early ? "It’s more than 24 hours away, so no reason is needed." : "It’s less than 24 hours away: say why you need to move it. Your reason is sent as a message."}</Note>
           {slots.loading && !slots.data ? <Loading label="Loading open times" /> : slots.error ? (
-            <Card tone="warn"><Note>{slots.error}</Note><Btn kind="line" sm label="Try Again" onPress={slots.reload} /></Card>
+            <LoadError error={slots.error} onRetry={slots.reload} title="Couldn’t Load Open Times" />
           ) : slots.data && !slots.data.slots.length ? <Note>No open times right now. Message the other person to find one.</Note> : slots.data ? (
             <SlotPicker slots={slots.data.slots} value={pick} onChange={setPick} />
           ) : null}
@@ -336,7 +349,12 @@ function DeleteSheet() {
   return (
     <>
       <H style={{ color: c.danger }}>Delete My Account</H>
-      {check.loading && !d ? <Loading /> : check.error ? <Note>{check.error}</Note> : d && !d.allowed ? (
+      {check.loading && !d ? <Loading /> : check.error && !d ? (
+        <>
+          <LoadError error={check.error} onRetry={check.reload} />
+          <Btn kind="line" label="Close" onPress={closeSheet} />
+        </>
+      ) : d && !d.allowed ? (
         <>
           <Card tone="warn">{d.blockers.map((b) => <Note key={b} style={{ color: c.warnFg }}>{b}</Note>)}</Card>
           <Btn kind="line" label="OK" onPress={closeSheet} />
@@ -393,18 +411,25 @@ export function SettingsBody({ role }: { role: "student" | "mentor" }) {
   const { user, signOut } = useAuth();
   const { toast, openSheet } = useOverlay();
   const router = useRouter();
+  const confirm = useConfirm();
+  const [leaving, setLeaving] = useState(false);
   const phones = useApi<{ sessions: AppSessionRow[] }>("/api/app/sessions");
-  const endPhone = async (id: string) => {
-    try {
-      await api("/api/app/sessions", { body: { action: "sign-out", id } });
-      phones.reload();
-      toast("That phone is signed out");
-    } catch (e) {
-      toast(errorText(e));
-    }
-  };
+  const phoneName = (d: AppSessionRow) => d.deviceName || (d.platform === "ANDROID" ? "Android Phone" : "iPhone");
+  const endPhone = (d: AppSessionRow) =>
+    confirm({
+      title: "Sign Out This Phone?",
+      body: `${phoneName(d)}. You’ll need your password to sign in on it again.`,
+      confirmLabel: "Sign Out",
+      danger: true,
+      onConfirm: async () => {
+        await api("/api/app/sessions", { body: { action: "sign-out", id: d.id } });
+        phones.reload();
+        toast("That phone is signed out");
+      },
+    });
   const settingsUrl = SITE + (role === "mentor" ? "/dashboard/settings" : "/account");
   const out = async () => {
+    setLeaving(true);
     await signOut();
     router.replace("/");
     toast("Signed out");
@@ -423,16 +448,16 @@ export function SettingsBody({ role }: { role: "student" | "mentor" }) {
       </Sec>
       <Sec>
         <Eyebrow>Phones Signed In</Eyebrow>
-        {phones.loading && !phones.data ? <Loading /> : (
+        {phones.loading && !phones.data ? <Loading /> : phones.error && !phones.data ? <LoadError error={phones.error} onRetry={phones.reload} /> : (
           <View>
             {rows.map((d, i) => (
-              <Row key={d.id} tt={d.deviceName || (d.platform === "ANDROID" ? "Android Phone" : "iPhone")} ss={d.current ? "This phone" : `Last used ${fmtDay(d.lastUsedAt)}`} chevron={false} last={i === rows.length - 1}
-                rr={!d.current ? <Link red label="Sign Out" onPress={() => endPhone(d.id)} /> : undefined} />
+              <Row key={d.id} tt={phoneName(d)} ss={d.current ? "This phone" : `Last used ${fmtDay(d.lastUsedAt)}`} chevron={false} last={i === rows.length - 1}
+                rr={!d.current ? <Link red label="Sign Out" onPress={() => endPhone(d)} /> : undefined} />
             ))}
           </View>
         )}
       </Sec>
-      <Btn kind="line" label="Sign Out" onPress={out} />
+      <Btn kind="line" label={leaving ? "Signing Out…" : "Sign Out"} disabled={leaving} onPress={out} />
       <Link red style={{ alignSelf: "center" }} label="Delete My Account" onPress={() => openSheet(() => <DeleteSheet />)} />
       <RowV style={{ justifyContent: "center", gap: 16 }}>
         <Link label="Terms" onPress={() => WebBrowser.openBrowserAsync(SITE + "/terms")} />
@@ -453,17 +478,17 @@ export function SettingsScreenBody({ role }: { role: "student" | "mentor" }) {
   );
 }
 
-// Reloads a screen's data each time it comes back into view, and every
-// `everyMs` while it's on screen (e.g. the unread count, an open chat).
+// Reloads a screen's data each time it comes back into view (or the app
+// comes back to the front on it), and every `everyMs` while it's on screen (e.g. the unread count, an open chat).
 export function useRefresh(reload: () => void, everyMs?: number) {
   const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
       if (focused.current) reload();
       focused.current = true;
-      if (!everyMs) return;
-      const t = setInterval(reload, everyMs);
-      return () => clearInterval(t);
+      const sub = AppState.addEventListener("change", (s) => { if (s === "active") reload(); });
+      const t = everyMs ? setInterval(reload, everyMs) : null;
+      return () => { sub.remove(); if (t) clearInterval(t); };
     }, [reload, everyMs])
   );
 }
@@ -473,18 +498,25 @@ export type CalCall = MoveCall & { title: string; withName: string; withId: stri
 
 // An upcoming call: the date, who and what, and Join once the room is open
 // (10 minutes before the start until 30 minutes after the end).
-export function CallCard({ call, onMove }: { call: CalCall; onMove?: () => void }) {
+// `onPress` opens the call's options from the call's name and time (Join and
+// Move stay their own buttons, so a screen reader reaches them too).
+export function CallCard({ call, onMove, onPress }: { call: CalCall; onMove?: () => void; onPress?: () => void }) {
   const router = useRouter();
   const open = joinState(call) === "open";
   const mins = callMinutes(call);
   const intro = call.kind === "INTRO";
-  return (
-    <Card row>
+  const what = (
+    <>
       <DateBox dow={dow(call.startTime)} day={dayNum(call.startTime)} />
       <Grow>
         <TT numberOfLines={2}>{call.withName} · {intro ? "Free intro call" : call.title}</TT>
         <SS>{fmtTime(call.startTime)} · {mins} min{open ? "" : ` · Join opens ${JOIN_OPENS_MINUTES_BEFORE} min before`}</SS>
       </Grow>
+    </>
+  );
+  return (
+    <Card row>
+      {onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12 }}>{what}</Pressable> : what}
       {open ? <Btn kind="dark" sm label="Join" onPress={() => router.push(`/call/${call.id}`)} /> : onMove ? <Link label={intro ? "Change" : "Move"} onPress={onMove} /> : null}
     </Card>
   );

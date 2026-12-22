@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RESULT_STATUSES, RESULT_STATUS_LABEL } from "@/lib/cycleResults";
 import { csvBody } from "@/lib/csv";
 import { resultBadgeClass } from "@/components/admin/resultTones";
 import { EmptyState, LoadingBlock, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 import { fmtDay } from "@/lib/format";
 
 // Admin -> Cycle results (read-only, lib/cycleResults.ts): what students
@@ -17,9 +18,12 @@ export default function AdminCycleResultsPage() {
   const [rows, setRows] = useState<any[] | null>(null);
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
-  useEffect(() => {
-    fetch("/api/admin/cycle-results").then((r) => r.json()).then((d) => setRows(d.results || [])).catch(() => setRows([]));
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
+    fetch("/api/admin/cycle-results").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setRows(d.results || [])).catch(() => setFailed(true));
   }, []);
+  useEffect(load, [load]);
 
   const term = q.trim().toLowerCase();
   const list = (rows || []).filter(
@@ -53,8 +57,15 @@ export default function AdminCycleResultsPage() {
         </select>
         {list.length > 0 && <button type="button" className="btn btn-sm" onClick={exportCsv}>Download CSV</button>}
       </div>
-      {!rows && <LoadingBlock lines={4} title={false} />}
-      {rows && list.length === 0 && <EmptyState>Nothing here yet.</EmptyState>}
+      {failed && <LoadFailed onRetry={load} />}
+      {!rows && !failed && <LoadingBlock lines={4} title={false} />}
+      {rows && list.length === 0 &&
+        (rows.length > 0 ? (
+          <EmptyState action={<button type="button" className="btn btn-sm" onClick={() => { setQ(""); setStatus(""); }}>Clear Filters</button>}>No results match these filters.</EmptyState>
+        ) : (
+          <EmptyState>Nothing here yet.</EmptyState>
+        ))}
+      {rows && rows.length >= 2000 && <p className="text-muted small">Showing the newest 2,000 results.</p>}
       {list.length > 0 && (
       <div className="card" style={{ padding: "4px 20px" }}>
         {list.map((r) => (

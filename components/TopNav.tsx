@@ -188,7 +188,8 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
     };
   }, [pathname]);
 
-  // Close menus on navigation.
+  // Close menus on navigation. (A link to the page you're already on doesn't
+  // change the address, so the menus also close on any link click below.)
   useEffect(() => {
     setMenuOpen(false);
     setDrawerOpen(false);
@@ -270,7 +271,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
                 <Chevron />
               </button>
               {menuOpen && (
-                <div className="acct-menu">
+                <div className="acct-menu" onClick={(e) => (e.target as HTMLElement).closest("a") && setMenuOpen(false)}>
                   <div className="acct-menu-head">
                     <b style={{ fontSize: 16 }}>{name}</b>
                     <span className="text-secondary" style={{ fontSize: 14 }}>{ROLE_LABEL[role || ""] || ""}</span>
@@ -307,7 +308,7 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
       )}
 
       {drawerOpen && (
-        <div ref={drawerRef} className="nav-drawer" role="dialog" aria-modal="true" aria-label="Menu">
+        <div ref={drawerRef} className="nav-drawer" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => (e.target as HTMLElement).closest("a") && setDrawerOpen(false)}>
           <div className="between" style={{ marginBottom: 12 }}>
             <Logo />
             <button className="nav-burger" aria-label="Close menu" onClick={() => setDrawerOpen(false)} style={{ display: "inline-flex" }}>

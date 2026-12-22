@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+// The open pop-ups, newest last. Only the newest answers Esc and Tab, so a
+// "Are you sure?" on top of another pop-up closes by itself.
+const openModals: object[] = [];
+
 // A simple accessible pop-up: dims the page, closes on Esc or a click
 // outside, and keeps keyboard focus inside while open.
 // `wide`: a larger pop-up (package details).
@@ -28,7 +32,10 @@ export function Modal({ open, onClose, label, children, dismissable = true, wide
     const first = box?.querySelector<HTMLElement>("input, select, textarea") || focusables()[0];
     first?.focus();
 
+    const me = {};
+    openModals.push(me);
     function onKey(e: KeyboardEvent) {
+      if (openModals[openModals.length - 1] !== me) return;
       if (e.key === "Escape" && dismissable) {
         e.stopPropagation();
         closeRef.current();
@@ -51,6 +58,7 @@ export function Modal({ open, onClose, label, children, dismissable = true, wide
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      openModals.splice(openModals.indexOf(me), 1);
       document.removeEventListener("keydown", onKey, true);
       document.body.style.overflow = prevOverflow;
       previous?.focus?.();

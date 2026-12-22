@@ -117,7 +117,7 @@ export async function mentorMetrics(sellerId: string, now = new Date()): Promise
   const buyerIds = Array.from(new Set(convos.map((c) => c.buyerId)));
   const buyersWhoOrdered = buyerIds.length
     ? await prisma.order.findMany({
-        where: { sellerId, buyerId: { in: buyerIds }, status: { not: "PENDING_PAYMENT" } },
+        where: { sellerId, buyerId: { in: buyerIds }, status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } },
         select: { buyerId: true },
         distinct: ["buyerId"],
       })
@@ -183,7 +183,7 @@ export function perfIssues(m: MentorMetrics): PerfIssue[] {
 }
 
 export type Health = {
-  label: "Good" | "Watch" | "At risk";
+  label: "Good" | "Watch" | "At Risk";
   openFlags: number;
   upheld90: number;
   highOpen: number;
@@ -193,7 +193,7 @@ export type Health = {
 };
 
 export function healthLabel(h: { openFlags: number; upheld90: number; highOpen: number; onHold: boolean; issueCount: number }): Health["label"] {
-  if (h.onHold || h.highOpen > 0 || h.upheld90 >= 2 || h.issueCount >= 3) return "At risk";
+  if (h.onHold || h.highOpen > 0 || h.upheld90 >= 2 || h.issueCount >= 3) return "At Risk";
   if (h.openFlags > 0 || h.upheld90 > 0 || h.issueCount > 0) return "Watch";
   return "Good";
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ListDef, ScalarDef } from "@/lib/siteContent";
 import { ADDON_TYPES, MAX_ADDONS, SPACE_OPTIONS, isAddonType, newAddonId, sectionLabel, sectionsFor, type AddonType, type LayoutItem } from "@/lib/pageLayout";
 import { ChangedTag, ListEditor, ScalarEditor, same } from "@/components/website/FieldEditors";
@@ -26,6 +26,15 @@ export function LayoutEditor({
   const [adding, setAdding] = useState<AddonType>("text");
   const { confirm: confirmDialog, dialog } = useConfirm();
   const addons = value.filter((i) => !builtins.some((b) => b.id === i.id)).length;
+
+  // The newest layout: a photo can finish uploading after other edits.
+  const latest = useRef(value);
+  latest.current = value;
+  const setData = (id: string, k: string, v: unknown) => {
+    const next = latest.current.map((x) => (x.id === id ? { ...x, data: { ...x.data, [k]: v } } : x));
+    latest.current = next;
+    onChange(next);
+  };
 
   const update = (i: number, patch: Partial<LayoutItem>) =>
     onChange(
@@ -97,7 +106,7 @@ export function LayoutEditor({
                   ))}
                 </select>
                 {builtin?.keepVisible ? (
-                  <span className="text-muted small" title="Other pages link to this section, so it always shows.">Always shown</span>
+                  <span className="text-muted small" title="Other pages link to this section, so it always shows.">Always Shown</span>
                 ) : (
                   <button type="button" onClick={() => update(i, { hidden: !it.hidden })}>{it.hidden ? "Show" : "Hide"}</button>
                 )}
@@ -107,7 +116,7 @@ export function LayoutEditor({
                     className="ws-layout-remove"
                     aria-label={`Remove ${label}`}
                     onClick={() => {
-                      void confirmDialog({ title: `Remove the “${label}” Section?`, body: "Its text goes too.", confirmLabel: "Remove", danger: true }).then((ok) => ok && onChange(value.filter((_, n) => n !== i)));
+                      void confirmDialog({ title: `Remove the “${label}” Section?`, body: "Its text goes too.", confirmLabel: "Remove", danger: true }).then((ok) => ok && onChange(latest.current.filter((x) => x.id !== it.id)));
                     }}
                   >
                     Remove
@@ -126,7 +135,7 @@ export function LayoutEditor({
           const def = ADDON_TYPES[it.type];
           const data = it.data ?? {};
           const liveData = liveItem?.data;
-          const setField = (k: string, v: unknown) => update(i, { data: { ...data, [k]: v } });
+          const setField = (k: string, v: unknown) => setData(it.id, k, v);
           return (
             <li key={it.id} className={`ws-layout-item${changed ? " ws-changed" : ""}`}>
               {row}

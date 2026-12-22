@@ -9,6 +9,7 @@ import { bookableGigWhere } from "@/lib/mentor";
 import { sourceLabel } from "@/lib/attribution";
 import { csvCell } from "@/lib/csv";
 import { unpaidValueCents } from "@/lib/payoutRules";
+import { attendanceForCall } from "@/lib/callOutcomes";
 
 // Admin -> Insights (#77-#86). Everything is worked out from the
 // database on request (orders, accounts, messages, calls, reviews and the
@@ -217,13 +218,13 @@ async function overview(r: Range): Promise<InsightsResult> {
   return {
     cards,
     charts: [
-      series(r, "chart-sales", "Money collected", "money", [
+      series(r, "chart-sales", "Money Collected", "money", [
         ...paid.map((o) => ({ at: paidDate(o), value: o.amount - o.creditAppliedCents })),
         ...topUps.map((t) => ({ at: t.paidAt as Date, value: t.amountCents - t.creditAppliedCents })),
       ]),
-      series(r, "chart-orders", "Paid packages", "count", paid.map((o) => ({ at: paidDate(o), value: 1 }))),
-      series(r, "chart-students", "New students", "count", students.map((u) => ({ at: u.createdAt, value: 1 }))),
-      series(r, "chart-credit", "Credit issued", "money", credit.map((c) => ({ at: c.createdAt, value: c.amountCents }))),
+      series(r, "chart-orders", "Paid Packages", "count", paid.map((o) => ({ at: paidDate(o), value: 1 }))),
+      series(r, "chart-students", "New Students", "count", students.map((u) => ({ at: u.createdAt, value: 1 }))),
+      series(r, "chart-credit", "Credit Issued", "money", credit.map((c) => ({ at: c.createdAt, value: c.amountCents }))),
     ],
     tables: [
       {
@@ -349,18 +350,22 @@ async function mentorsTab(r: Range, sp: URLSearchParams): Promise<InsightsResult
     prisma.conversation.groupBy({ by: ["sellerId"], where: { ...sellerIn, createdAt: inRange(r), messages: { some: {} } }, _count: { _all: true } }),
     profileViewsByMentor(r, ids),
   ]);
-  type Acc = { sales: number; orders: number; disputes: number; refunds: number; refundCount: number; earned: number };
+  // "Add hours" bought in the period count as sales too, like Overview.
+  const topUps = await prisma.hourTopUp.findMany({ where: { status: "PAID", paidAt: inRange(r), order: { sellerId: { in: ids } } }, select: { amountCents: true, order: { select: { sellerId: true } } }, take: BIG });
+  type Acc = { sales: number; packageSales: number; orders: number; disputes: number; refunds: number; refundCount: number; earned: number };
   const acc = new Map<string, Acc>();
   const get = (id: string) => {
-    if (!acc.has(id)) acc.set(id, { sales: 0, orders: 0, disputes: 0, refunds: 0, refundCount: 0, earned: 0 });
+    if (!acc.has(id)) acc.set(id, { sales: 0, packageSales: 0, orders: 0, disputes: 0, refunds: 0, refundCount: 0, earned: 0 });
     return acc.get(id)!;
   };
   for (const o of paid) {
     const a = get(o.sellerId);
     a.sales += o.amount;
+    a.packageSales += o.amount;
     a.orders++;
     if (o.disputed) a.disputes++;
   }
+  for (const t of topUps) get(t.order.sellerId).sales += t.amountCents;
   for (const o of refunded) {
     const a = get(o.sellerId);
     a.refunds += o.amount;
@@ -386,7 +391,7 @@ async function mentorsTab(r: Range, sp: URLSearchParams): Promise<InsightsResult
       stage: labelFor(STAGES, m.mentorStage),
       sales: a.sales,
       orders: a.orders,
-      aov: a.orders ? Math.round(a.sales / a.orders) : null,
+      aov: a.orders ? Math.round(a.packageSales / a.orders) : null,
       earned: a.earned,
       refunds: a.refundCount,
       disputes: a.disputes,
@@ -440,7 +445,7 @@ async function mentorsTab(r: Range, sp: URLSearchParams): Promise<InsightsResult
 // ---------------- 79. Breakdowns ----------------
 
 async function breakdowns(r: Range): Promise<InsightsResult> {
-  const [paid, refunded, mentors, gigs] = await Promise.all([
+  const [paid, refunded, mentors, gigs, topUps] = await Promise.all([
     prisma.order.findMany({
       where: paidInRange(r),
       select: {
@@ -462,6 +467,12 @@ async function breakdowns(r: Range): Promise<InsightsResult> {
       select: { price: true, service: true, format: true, kind: true, seller: { select: { id: true, medicalSchool: true, schoolType: true, mentorStage: true } } },
       take: BIG,
     }),
+    // "Add hours" bought in the period, counted under their package.
+    prisma.hourTopUp.findMany({
+      where: { status: "PAID", paidAt: inRange(r) },
+      select: { amountCents: true, order: { select: { amount: true, kind: true, gig: { select: { service: true, format: true, kind: true } }, seller: { select: { medicalSchool: true, schoolType: true, mentorStage: true } } } } },
+      take: BIG,
+    }),
   ]);
 
   type O = { amount: number; kind: string | null; gig: { service: string | null; format: string | null; kind: string | null }; seller: { medicalSchool: string | null; schoolType: string | null; mentorStage: string | null } };
@@ -476,24 +487,26 @@ async function breakdowns(r: Range): Promise<InsightsResult> {
     { key: "price", title: "By Price Band", order: (o) => priceBandOf(o.amount), gig: (g) => priceBandOf(g.price) },
     { key: "kind", title: "By Offer Kind", order: (o) => offerKindLabel(o.kind), gig: (g) => offerKindLabel(g.kind) },
   ];
-  const totalSales = paid.reduce((s, o) => s + o.amount, 0);
+  const totalSales = paid.reduce((s, o) => s + o.amount, 0) + topUps.reduce((s, t) => s + t.amountCents, 0);
 
   const tables: Table[] = dims.map((d) => {
-    type Acc = { orders: number; sales: number; refunds: number; ratingSum: number; ratingN: number; packages: number; mentors: Set<string> };
+    type Acc = { orders: number; sales: number; packageSales: number; refunds: number; ratingSum: number; ratingN: number; packages: number; mentors: Set<string> };
     const map = new Map<string, Acc>();
     const get = (k: string) => {
-      if (!map.has(k)) map.set(k, { orders: 0, sales: 0, refunds: 0, ratingSum: 0, ratingN: 0, packages: 0, mentors: new Set() });
+      if (!map.has(k)) map.set(k, { orders: 0, sales: 0, packageSales: 0, refunds: 0, ratingSum: 0, ratingN: 0, packages: 0, mentors: new Set() });
       return map.get(k)!;
     };
     for (const o of paid) {
       const a = get(d.order(o));
       a.orders++;
       a.sales += o.amount;
+      a.packageSales += o.amount;
       if (o.review) {
         a.ratingSum += o.review.rating;
         a.ratingN++;
       }
     }
+    for (const t of topUps) get(d.order(t.order)).sales += t.amountCents;
     for (const o of refunded) get(d.order(o)).refunds++;
     for (const g of gigs) {
       const a = get(d.gig(g));
@@ -508,7 +521,7 @@ async function breakdowns(r: Range): Promise<InsightsResult> {
       orders: a.orders,
       sales: a.sales,
       share: pct(a.sales, totalSales),
-      aov: a.orders ? Math.round(a.sales / a.orders) : null,
+      aov: a.orders ? Math.round(a.packageSales / a.orders) : null,
       refunds: a.refunds,
       rating: a.ratingN ? a.ratingSum / a.ratingN : null,
     }));
@@ -552,12 +565,12 @@ async function activity(r: Range, now = new Date()): Promise<InsightsResult> {
       where: { startTime: inRange(r), endTime: { lt: now }, status: { not: "CANCELLED" }, orderId: { not: null } },
       select: {
         id: true, startTime: true, roomName: true,
-        attendance: { select: { userId: true } },
-        order: { select: { id: true, buyerId: true, sellerId: true, buyer: { select: { name: true } }, seller: { select: { name: true } }, gig: { select: { title: true } } } },
+        attendance: { select: { userId: true, joinedAt: true, leftAt: true } },
+        order: { select: { packageTitle: true, id: true, buyerId: true, sellerId: true, buyer: { select: { name: true } }, seller: { select: { name: true } }, gig: { select: { title: true } } } },
       },
       take: BIG,
     }),
-    prisma.callBooking.count({ where: { startTime: inRange(r), status: "CANCELLED" } }),
+    prisma.callBooking.count({ where: { startTime: inRange(r), status: "CANCELLED", orderId: { not: null } } }),
   ]);
 
   let fromStudents = 0;
@@ -577,7 +590,7 @@ async function activity(r: Range, now = new Date()): Promise<InsightsResult> {
   let studentNoShows = 0;
   let mentorNoShows = 0;
   for (const b of bookings) {
-    const joined = new Set(b.attendance.map((a) => a.userId).filter(Boolean) as string[]);
+    const joined = new Set(attendanceForCall(b.attendance, b.startTime).map((a) => a.userId).filter(Boolean) as string[]);
     const studentIn = joined.has(b.order.buyerId);
     const mentorIn = joined.has(b.order.sellerId);
     if (!b.roomName || joined.size === 0 || (studentIn && mentorIn)) {
@@ -590,7 +603,7 @@ async function activity(r: Range, now = new Date()): Promise<InsightsResult> {
       id: b.id,
       href: `/orders/${b.order.id}`,
       when: b.startTime.toISOString(),
-      package: b.order.gig.title,
+      package: b.order.packageTitle || b.order.gig.title,
       student: b.order.buyer.name,
       mentor: b.order.seller.name,
       missing: !studentIn && !mentorIn ? "Both" : !studentIn ? "Student" : "Mentor",
@@ -650,8 +663,8 @@ async function activity(r: Range, now = new Date()): Promise<InsightsResult> {
       { key: "quiet", label: "Quiet Mentors", value: quiet.length, kind: "count", hint: "Right now" },
     ],
     charts: [
-      series(r, "chart-messages", "Messages sent", "count", messages.map((m) => ({ at: m.createdAt, value: 1 }))),
-      series(r, "chart-calls", "Calls (not cancelled)", "count", bookings.map((b) => ({ at: b.startTime, value: 1 }))),
+      series(r, "chart-messages", "Messages Sent", "count", messages.map((m) => ({ at: m.createdAt, value: 1 }))),
+      series(r, "chart-calls", "Calls (Not Cancelled)", "count", bookings.map((b) => ({ at: b.startTime, value: 1 }))),
     ],
     tables: [
       {
@@ -934,18 +947,25 @@ async function demand(r: Range): Promise<InsightsResult> {
 // ---------------- 83. Students ----------------
 
 async function students(r: Range): Promise<InsightsResult> {
-  const [paid, refunded, newStudents] = await Promise.all([
+  // topUps: "Add hours" bought in the period, counted as spending.
+  const [paid, refunded, newStudents, topUps] = await Promise.all([
     prisma.order.findMany({ where: paidInRange(r), select: { buyerId: true, amount: true }, take: BIG }),
     prisma.order.findMany({ where: refundedInRange(r), select: { buyerId: true, amount: true }, take: BIG }),
     prisma.user.findMany({ where: { role: "BUYER", createdAt: inRange(r) }, select: { id: true, signupSource: true }, take: BIG }),
+    prisma.hourTopUp.findMany({ where: { status: "PAID", paidAt: inRange(r) }, select: { buyerId: true, amountCents: true }, take: BIG }),
   ]);
-  const payers = Array.from(new Set(paid.map((o) => o.buyerId)));
+  const payers = Array.from(new Set([...paid, ...topUps].map((o) => o.buyerId)));
   const newIds = newStudents.map((u) => u.id);
-  const [lifetime, people, newPaid] = await Promise.all([
+  const topUpSums = (ids: string[]) => prisma.hourTopUp.groupBy({ by: ["buyerId"], where: { buyerId: { in: ids }, status: "PAID" }, _sum: { amountCents: true } });
+  const [lifetime, people, newPaid, lifeTopUps, newTopUps] = await Promise.all([
     prisma.order.groupBy({ by: ["buyerId"], where: { buyerId: { in: payers }, status: PAID }, _sum: { amount: true }, _count: { _all: true }, _min: { createdAt: true }, _max: { createdAt: true } }),
     prisma.user.findMany({ where: { id: { in: payers } }, select: { id: true, name: true, email: true, createdAt: true, signupSource: true } }),
     prisma.order.groupBy({ by: ["buyerId"], where: { buyerId: { in: newIds }, status: PAID }, _sum: { amount: true }, _count: { _all: true } }),
+    topUpSums(payers),
+    topUpSums(newIds),
   ]);
+  const lifeAdded = new Map(lifeTopUps.map((x) => [x.buyerId, x._sum.amountCents || 0]));
+  const newAdded = new Map(newTopUps.map((x) => [x.buyerId, x._sum.amountCents || 0]));
   const life = new Map(lifetime.map((x) => [x.buyerId, x]));
   const who = new Map(people.map((p) => [p.id, p]));
   const spend = new Map<string, { n: number; sum: number; refunds: number }>();
@@ -955,12 +975,17 @@ async function students(r: Range): Promise<InsightsResult> {
     s.sum += o.amount;
     spend.set(o.buyerId, s);
   }
+  for (const t of topUps) {
+    const s = spend.get(t.buyerId) || { n: 0, sum: 0, refunds: 0 };
+    s.sum += t.amountCents;
+    spend.set(t.buyerId, s);
+  }
   for (const o of refunded) {
     const s = spend.get(o.buyerId);
     if (s) s.refunds += o.amount;
   }
   const repeaters = payers.filter((id) => (life.get(id)?._count._all || 0) >= 2).length;
-  const totalSpend = paid.reduce((s, o) => s + o.amount, 0);
+  const totalSpend = paid.reduce((s, o) => s + o.amount, 0) + topUps.reduce((s, t) => s + t.amountCents, 0);
 
   const dist = [0, 0, 0, 0];
   for (const id of payers) {
@@ -977,7 +1002,7 @@ async function students(r: Range): Promise<InsightsResult> {
     const p = newPaidMap.get(u.id);
     if (p) {
       s.paying++;
-      s.revenue += p._sum.amount || 0;
+      s.revenue += (p._sum.amount || 0) + (newAdded.get(u.id) || 0);
     }
     sources.set(k, s);
   }
@@ -1020,7 +1045,7 @@ async function students(r: Range): Promise<InsightsResult> {
             spent: s.sum,
             refunds: s.refunds,
             lifeOrders: l?._count._all || 0,
-            lifeSpent: l?._sum.amount || 0,
+            lifeSpent: (l?._sum.amount || 0) + (lifeAdded.get(id) || 0),
             first: l?._min.createdAt ? l._min.createdAt.toISOString() : null,
             last: l?._max.createdAt ? l._max.createdAt.toISOString() : null,
             source: sourceLabel(p?.signupSource),

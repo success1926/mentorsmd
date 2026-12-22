@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { CopyLink } from "@/components/admin/CopyLink";
 import { RowTitle } from "@/components/admin/RowTitle";
 import { Collapsible, EmptyState, LoadingBlock, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 import { fmtDateTime, fmtDay } from "@/lib/format";
 import {
   APPLICATION_STATUS_LABEL,
@@ -48,6 +49,7 @@ type Row = {
   resumeUrl?: string;
   resumeName?: string;
   decidedAt?: string | null;
+  inviteAgain?: boolean; // invited, but the invite was cancelled or ran out
   // contact / waitlist
   topic?: string | null;
   message?: string | null;
@@ -80,13 +82,26 @@ export function LeadsInbox() {
   const [who, setWho] = useState("");
   const [q, setQ] = useState("");
 
+  // Only the newest request counts, so switching tabs quickly can't show
+  // one tab's leads under another.
+  const latest = useRef(0);
   const load = useCallback(() => {
+    const n = ++latest.current;
     setError("");
     fetch(`/api/admin/leads?kind=${tab}`)
       .then((r) => r.json())
-      .then((d) => (d.rows ? setData(d) : setError(d.error || "Couldn't load the leads.")))
-      .catch(() => setError("Couldn't load the leads."));
+      .then((d) => {
+        if (n !== latest.current) return;
+        if (d.rows) setData(d);
+        else setError(d.error || "Couldn't load the leads.");
+      })
+      .catch(() => n === latest.current && setError("Couldn't load the leads. Check your connection and try again."));
   }, [tab]);
+  // After a change: the lists, and the count in the menu.
+  const changed = () => {
+    load();
+    router.refresh();
+  };
   useEffect(() => {
     setData(null);
     load();
@@ -130,9 +145,21 @@ export function LeadsInbox() {
     setQ("");
   };
 
-  // Update one row in place after a change, without reloading the list.
-  const patchRow = (id: string, change: Partial<Row>) =>
-    setData((d) => (d ? { ...d, rows: d.rows.map((r) => (r.id === id ? { ...r, ...change } : r)) } : d));
+  // Update one row in place after a change, without reloading the list. A
+  // new status also moves the "New" count on the tab and in the menu.
+  const patchRow = (row: Row, change: Partial<Row>) => {
+    setData((d) => {
+      if (!d) return d;
+      const was = d.rows.find((r) => r.id === row.id)?.stage;
+      const diff = change.stage ? Number(change.stage === "NEW") - Number(was === "NEW") : 0;
+      return {
+        ...d,
+        rows: d.rows.map((r) => (r.id === row.id ? { ...r, ...change } : r)),
+        counts: diff ? { ...d.counts, [row.kind]: Math.max(0, d.counts[row.kind] + diff) } : d.counts,
+      };
+    });
+    if (change.stage) router.refresh();
+  };
 
   return (
     <div className="page stack-lg" style={{ gap: 28 }}>
@@ -153,9 +180,9 @@ export function LeadsInbox() {
           {notice.link && <CopyLink link={notice.link} />}
         </div>
       )}
-      {error && <div role="alert" className="alert alert-danger">{error}</div>}
+      {error && <LoadFailed text={error} onRetry={load} />}
 
-      {tab === "WAITLIST" && data && <NotifyWaitlist toNotify={data.toNotify} onDone={load} setNotice={setNotice} />}
+      {tab === "WAITLIST" && data && <NotifyWaitlist toNotify={data.toNotify} onDone={changed} setNotice={setNotice} />}
 
       <div className="ins-filters">
         <div className="field">
@@ -182,7 +209,7 @@ export function LeadsInbox() {
       </div>
 
       {tab === "APPLICATION" && (
-        <p className="text-muted small">Pending applications are New until someone is assigned (then In progress). Invite or Decline marks them Done; Decline sends no email.</p>
+        <p className="text-muted small">Pending applications are New until someone is assigned (then In Progress). Invite or Decline marks them Done; Decline sends no email.</p>
       )}
 
       {!data && !error && <LoadingBlock lines={5} title={false} />}
@@ -197,7 +224,7 @@ export function LeadsInbox() {
       {data && rows.length > 0 && (
         <div className="card" style={{ padding: "4px 20px" }}>
           {rows.map((r) => (
-            <LeadRow key={r.id} row={r} admins={data.admins} defaultOpen={r.id === openId} onChange={(c) => patchRow(r.id, c)} reload={load} setNotice={setNotice} />
+            <LeadRow key={r.id} row={r} admins={data.admins} defaultOpen={r.id === openId} onChange={(c) => patchRow(r, c)} reload={changed} setNotice={setNotice} />
           ))}
         </div>
       )}
@@ -224,10 +251,11 @@ function LeadRow({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const { confirm, dialog } = useConfirm();
+  const canInvite = useAdminCan("mentors");
   const title = r.kind === "WAITLIST" ? r.email : r.name || r.email;
   const sub =
     r.kind === "APPLICATION"
-      ? `${applicationSchool(r)}${r.residency ? ` · ${r.residency}` : ""} · applied ${fmtDay(r.createdAt)}`
+      ? [applicationSchool(r), r.residency, `applied ${fmtDay(r.createdAt)}`].filter(Boolean).join(" · ")
       : r.kind === "CONTACT"
         ? `${contactTopicLabel(r.topic)} · ${fmtDay(r.createdAt)}`
         : [r.service ? labelFor(SERVICES, r.service) : null, r.applyYear ? `applying ${r.applyYear}` : null, `signed up ${fmtDay(r.createdAt)}`].filter(Boolean).join(" · ");
@@ -238,7 +266,7 @@ function LeadRow({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: r.kind, ...change }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setNotice({ ok: false, text: d.error || "That didn't work." });
@@ -256,7 +284,7 @@ function LeadRow({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: r.kind, body: note }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setNotice({ ok: false, text: d.error || "Couldn't save the note." });
@@ -266,14 +294,14 @@ function LeadRow({
 
   // The existing mentor application actions (same API as before).
   async function appAction(action: "invite" | "decline" | "reopen") {
-    if (action === "invite" && !(await confirm({ title: `Send a mentor invite to ${r.email}?`, body: "They get a one-time link to join (valid 7 days).", confirmLabel: "Send Invite" }))) return;
+    if (action === "invite" && !(await confirm({ title: `Send a Mentor Invite to ${r.email}?`, body: "They get a one-time link to join (valid 7 days).", confirmLabel: "Send Invite" }))) return;
     if (action === "decline" && !(await confirm({ title: `Decline ${r.name}'s Application?`, body: "No email is sent. You can move it back to pending later.", confirmLabel: "Decline", danger: true }))) return;
     setBusy(true);
     const res = await fetch(`/api/admin/applications/${r.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) setNotice({ ok: false, text: d.error || "That didn't work." });
@@ -322,9 +350,11 @@ function LeadRow({
         {r.kind === "APPLICATION" && (
           <div className="row-wrap">
             <a href={`/api/admin/applications/${r.id}/resume`} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Download Resume</a>
-            {r.status !== "INVITED" && <button className="btn btn-sm btn-primary" disabled={busy} onClick={() => appAction("invite")}>Invite</button>}
+            {canInvite && (r.status !== "INVITED" || r.inviteAgain) && <button className="btn btn-sm btn-primary" disabled={busy} onClick={() => appAction("invite")}>{r.inviteAgain ? "Invite Again" : "Invite"}</button>}
             {r.status === "PENDING" && <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => appAction("decline")}>Decline</button>}
-            {r.status === "DECLINED" && <button className="btn btn-sm" disabled={busy} onClick={() => appAction("reopen")}>Move Back to Pending</button>}
+            {(r.status === "DECLINED" || r.inviteAgain) && <button className="btn btn-sm" disabled={busy} onClick={() => appAction("reopen")}>Move Back to Pending</button>}
+            {r.inviteAgain && <span className="text-muted">Their invite was cancelled or ran out.</span>}
+            {!canInvite && r.status !== "INVITED" && <span className="text-muted">Sending invites needs the Mentor Invites part of Admin.</span>}
           </div>
         )}
 
@@ -389,7 +419,7 @@ function NotifyWaitlist({ toNotify, onDone, setNotice }: { toNotify: number; onD
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ after }),
-        });
+        }).catch(() => Response.error());
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || "Sending stopped.");
         sent += d.sent;
@@ -400,7 +430,7 @@ function NotifyWaitlist({ toNotify, onDone, setNotice }: { toNotify: number; onD
       }
       setNotice({
         ok: failed === 0,
-        text: `Emailed ${sent} ${sent === 1 ? "person" : "people"} on the waitlist.${failed ? ` ${failed} couldn't be sent (see Admin → Email log); press the button again later to retry them.` : ""}`,
+        text: `Emailed ${sent} ${sent === 1 ? "person" : "people"} on the waitlist.${failed ? ` ${failed} couldn't be sent (see Admin → Email Log); press the button again later to retry them.` : ""}`,
       });
     } catch (err) {
       setNotice({ ok: false, text: `${err instanceof Error ? err.message : "Sending stopped."} ${sent} sent so far; press the button again to email the rest.` });

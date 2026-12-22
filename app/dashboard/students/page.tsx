@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { LoadFailed } from "@/components/LoadFailed";
 import { PackageRow } from "@/components/PackageRow";
 import { EmptyState, LoadingBlock, PageHeader } from "@/components/ui";
 import { finishPhase } from "@/lib/finishing";
@@ -35,13 +36,17 @@ export default function StudentsAndPackagesPage() {
   const [packages, setPackages] = useState<any[] | null>(null);
   const [filter, setFilter] = useState<Filter>("active");
 
-  useEffect(() => {
-    if (role !== "SELLER") return;
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
     fetch("/api/packages")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => setPackages(d.packages || []))
-      .catch(() => setPackages([]));
-  }, [role]);
+      .catch(() => setFailed(true));
+  }, []);
+  useEffect(() => {
+    if (role === "SELLER") load();
+  }, [role, load]);
 
   const counts = useMemo(() => {
     const list = packages || [];
@@ -64,7 +69,9 @@ export default function StudentsAndPackagesPage() {
         ))}
       </div>
 
-      {packages === null ? (
+      {packages === null && failed ? (
+        <LoadFailed onRetry={load} />
+      ) : packages === null ? (
         <LoadingBlock title={false} lines={2} cards={3} />
       ) : shown.length === 0 ? (
         <EmptyState>

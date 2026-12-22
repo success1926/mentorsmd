@@ -165,6 +165,15 @@ export function nextPayoutDay(now: Date = new Date()) {
   return m === 12 ? `${periodOf(y + 1, 1)}-${PAYOUT_DAY}` : `${periodOf(y, m + 1)}-${PAYOUT_DAY}`;
 }
 
+// The same for one mentor: once this month's payout has been made (it can go
+// out on the morning of the 24th), the next one is next month's.
+export function nextPayoutDayFor(past: { period: string; status: string }[], now: Date = new Date()) {
+  const day = nextPayoutDay(now);
+  if (!past.some((p) => p.period === day.slice(0, 7) && (p.status === "PAID" || p.status === "PROCESSING"))) return day;
+  const [y, m] = day.split("-").map(Number);
+  return `${m === 12 ? periodOf(y + 1, 1) : periodOf(y, m + 1)}-${PAYOUT_DAY}`;
+}
+
 // "October 24, 2026" for "2026-10": a payout is named by its payout day,
 // not just the month, so a late "Run payouts now" (say on Nov 18, which
 // catches up the Oct 24 payout and includes work up to that moment) isn't

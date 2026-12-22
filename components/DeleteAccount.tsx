@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
 import { logOut } from "@/components/TopNav";
 import { Modal } from "@/components/Modal";
 import { SettingsSection } from "@/components/SettingsSection";
@@ -20,11 +21,14 @@ export function DeleteAccount() {
   const [check, setCheck] = useState<Check | null>(null);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/me/delete-account").then((r) => r.json()).then((d) => (d.error ? null : setCheck(d))).catch(() => {});
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
+    fetch("/api/me/delete-account").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => (d.error ? setFailed(true) : setCheck(d))).catch(() => setFailed(true));
   }, []);
+  useEffect(load, [load]);
 
-  if (!check) return null;
+  if (!check) return failed ? <SettingsSection id="delete-account" title="Delete My Account"><LoadFailed onRetry={load} /></SettingsSection> : null;
 
   return (
     <SettingsSection
@@ -49,7 +53,7 @@ export function DeleteAccount() {
           </ul>
         </Alert>
       ) : (
-        <button type="button" className="btn btn-danger" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)}>
+        <button type="button" className="btn btn-danger btn-flush" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)}>
           Delete My Account
         </button>
       )}
@@ -74,7 +78,7 @@ function DeleteDialog({ check, onClose }: { check: Check; onClose: () => void })
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ confirm: typed, password }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
       setBusy(false);
@@ -85,7 +89,7 @@ function DeleteDialog({ check, onClose }: { check: Check; onClose: () => void })
   }
 
   return (
-    <Modal open onClose={() => !busy && onClose()} label="Delete your account" dismissable={!busy}>
+    <Modal open onClose={() => !busy && onClose()} label="Delete Your Account" dismissable={!busy}>
       <form className="stack-sm confirm-dialog" onSubmit={submit}>
         <h2 className="modal-title">Delete Your {check.keeps === "student" ? "Mentor " : check.keeps === "mentor" ? "Student " : ""}Account for Good?</h2>
         <div className="text-secondary confirm-dialog-body">

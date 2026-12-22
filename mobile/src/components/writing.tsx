@@ -5,10 +5,10 @@
 // and send it back. Same routes as the website (/api/writing...).
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useColorScheme, View } from "react-native";
 import { useRefresh } from "./shared";
 import { openSite } from "./mentorSheets";
-import { Btn, Card, Chip, EmptyState, Field, H, Hdr, Link, LoadError, Loading, Note, Row, Screen, Select, Small, TT, type ChipTone } from "./ui";
+import { Btn, Card, Chip, Collapsible, EmptyState, Eyebrow, FChip, FChipRow, Field, FieldLabel, H, Hdr, Link, LoadError, Loading, Note, Row, Screen, Sec, Seg, Small, TT, type ChipTone } from "./ui";
 import { api, errorText, useApi } from "../lib/api";
 import { useOverlay } from "../lib/overlay";
 import { fonts, useColors } from "../lib/theme";
@@ -37,9 +37,9 @@ const KINDS: Record<string, string> = { PERSONAL_STATEMENT: "Personal Statement"
 export const minutesLabel = (m: number) => { const h = Math.floor(m / 60), r = m % 60; return !h ? `${r} min` : `${h} hr${r ? ` ${r} min` : ""}`; };
 function status(s: string, shared: boolean, role: Role): [string, ChipTone] {
   if (s === "FINAL") return ["Final", "ok"];
-  if (role === "mentor") return s === "ASKED" ? ["Asked you to review", "warn"] : s === "BACK" ? ["Sent back", "blue"] : ["Drafting", "plain"];
-  if (!shared) return ["Only me", "gray"];
-  return s === "ASKED" ? ["Waiting on mentor", "warn"] : s === "BACK" ? ["Mentor replied", "blue"] : ["Drafting", "plain"];
+  if (role === "mentor") return s === "ASKED" ? ["Asked You to Review", "warn"] : s === "BACK" ? ["Sent Back", "blue"] : ["Drafting", "plain"];
+  if (!shared) return ["Only Me", "gray"];
+  return s === "ASKED" ? ["Waiting on Mentor", "warn"] : s === "BACK" ? ["Mentor Replied", "blue"] : ["Drafting", "plain"];
 }
 const first = (n: string) => n.split(" ")[0] || n;
 const day = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -60,10 +60,10 @@ export function WritingList({ role }: { role: Role }) {
       <Note>{role === "mentor" ? "Essays your students shared with you. Tap a paragraph to comment. When you’re done, log your time and send it back." : "Read your essays and your mentors’ comments, and reply. To write or edit, use the website."}</Note>
       {q.loading && !q.data ? <Loading /> : q.error && !q.data ? <LoadError error={q.error} onRetry={q.reload} /> : null}
       {q.data && role === "mentor" && asked.length > 0 && (
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Btn sm kind={tab === "asked" ? "dark" : "line"} label={`Asked (${asked.length})`} onPress={() => setTab("asked")} />
-          <Btn sm kind={tab === "all" ? "dark" : "line"} label={`All (${docs.length})`} onPress={() => setTab("all")} />
-        </View>
+        <FChipRow>
+          <FChip label={`Asked ${asked.length}`} on={tab === "asked"} onPress={() => setTab("asked")} />
+          <FChip label={`All ${docs.length}`} on={tab === "all"} onPress={() => setTab("all")} />
+        </FChipRow>
       )}
       {q.data && !docs.length ? (
         <EmptyState title={role === "mentor" ? "Nothing Shared with You Yet" : "No Documents Yet"}>
@@ -88,7 +88,7 @@ export function WritingList({ role }: { role: Role }) {
 
 export function WritingDocScreen({ id, role }: { id: string; role: Role }) {
   const c = useColors();
-  const dark = c.bg !== "#FFFFFF";
+  const dark = useColorScheme() === "dark";
   const { openSheet, toast } = useOverlay();
   const q = useApi<Doc>(`/api/writing/${id}`);
   useRefresh(q.reload);
@@ -143,7 +143,7 @@ export function WritingDocScreen({ id, role }: { id: string; role: Role }) {
             </Card>
           )}
 
-          <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 10, padding: 18, gap: 14 }}>
+          <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 10, padding: 16, gap: 14 }}>
             {main.paragraphs.length === 0 && <Note>Nothing written yet.</Note>}
             {main.paragraphs.map((p, i) => (
               <Pressable key={i} onPress={() => comment(p)} disabled={!d.canComment} accessibilityRole={d.canComment ? "button" : undefined} accessibilityHint={d.canComment ? "Comment on this paragraph" : undefined}>
@@ -154,11 +154,16 @@ export function WritingDocScreen({ id, role }: { id: string; role: Role }) {
 
           {role === "mentor" && d.canComment && <Btn kind="dark" label="Log Time and Send Back" onPress={() => openSheet(() => <SendBackSheet docId={id} left={Object.values(d.hoursLeft)[0] || 0} name={first(d.doc.student.name)} onDone={() => { q.reload(); toast(`Sent back to ${first(d.doc.student.name)}`); }} />)} />}
 
-          <H>Open Comments ({threads.length})</H>
-          {threads.length === 0 && <Note>{role === "mentor" && d.canComment ? "Tap a paragraph to add one." : "No open comments."}</Note>}
-          {threads.map((t) => <ThreadCard key={t.id} t={t} open={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)} canAct={d.canReply} onDone={q.reload} />)}
-          {resolved.length > 0 && <H>Resolved ({resolved.length})</H>}
-          {resolved.map((t) => <ThreadCard key={t.id} t={t} open={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)} canAct={d.canReply} onDone={q.reload} />)}
+          <Sec>
+            <Eyebrow>Open Comments ({threads.length})</Eyebrow>
+            {threads.length === 0 && <Note>{role === "mentor" && d.canComment ? "Tap a paragraph to add one." : "No open comments."}</Note>}
+            {threads.map((t) => <ThreadCard key={t.id} t={t} open={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)} canAct={d.canReply} onDone={q.reload} />)}
+          </Sec>
+          {resolved.length > 0 && (
+            <Collapsible title="Resolved" count={resolved.length}>
+              {resolved.map((t) => <ThreadCard key={t.id} t={t} open={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)} canAct={d.canReply} onDone={q.reload} />)}
+            </Collapsible>
+          )}
         </>
       )}
     </Screen>
@@ -188,7 +193,12 @@ function ThreadCard({ t, open, onToggle, canAct, onDone }: { t: Thread; open: bo
       {!open && t.replies.length > 1 ? <Small>{t.replies.length} messages · tap to open</Small> : null}
       {t.resolvedAt ? <Small style={{ color: c.okFg }}>✓ Resolved{t.resolvedBy ? ` by ${first(t.resolvedBy.name)}` : ""}</Small> : null}
       {open && canAct ? (
-        t.resolvedAt ? <Btn sm kind="line" label="Reopen" disabled={busy} onPress={() => act({ action: "reopen" })} /> : (
+        t.resolvedAt ? (
+          <View style={{ gap: 8 }}>
+            {err ? <Small style={{ color: c.danger }}>{err}</Small> : null}
+            <Btn sm kind="line" label="Reopen" disabled={busy} onPress={() => act({ action: "reopen" })} />
+          </View>
+        ) : (
           <View style={{ gap: 8 }}>
             <Field label="Reply" value={reply} onChange={setReply} multiline />
             {err ? <Small style={{ color: c.danger }}>{err}</Small> : null}
@@ -203,11 +213,29 @@ function ThreadCard({ t, open, onToggle, canAct, onDone }: { t: Thread; open: bo
   );
 }
 
+// Where each sentence starts and ends. A sentence ends at . ! or ? with a
+// space after it, so "3.8" and "U.S." stay whole.
+function sentenceSpans(text: string) {
+  const spans: { s: number; e: number }[] = [];
+  let s = 0;
+  for (const m of text.matchAll(/[.!?]+["'”’)\]]*\s+/g)) {
+    const next = m.index + m[0].length;
+    spans.push({ s, e: m.index + m[0].trimEnd().length });
+    s = next;
+  }
+  if (s < text.length) spans.push({ s, e: text.length });
+  return spans;
+}
+
 // Pick the words: the whole paragraph, or one or more sentences in a row.
 function CommentSheet({ paragraph, docId, onDone }: { paragraph: string; docId: string; onDone: () => void }) {
   const c = useColors();
   const { closeSheet } = useOverlay();
-  const sentences = paragraph.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) || [paragraph];
+  // The quote is cut straight from the paragraph: the website only takes
+  // words it can find in the essay exactly as they are.
+  const text = paragraph.replace(/\s+/g, " ").trim();
+  const spans = sentenceSpans(text);
+  const sentences = spans.map((x) => text.slice(x.s, x.e));
   const [sel, setSel] = useState<number[]>(sentences.length === 1 ? [0] : []);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -219,7 +247,7 @@ function CommentSheet({ paragraph, docId, onDone }: { paragraph: string; docId: 
     if (i === lo - 1 || i === hi + 1) return setSel([...sel, i]);
     setSel([i]);
   };
-  const quote = sel.length ? sentences.slice(Math.min(...sel), Math.max(...sel) + 1).join(" ") : "";
+  const quote = sel.length ? text.slice(spans[Math.min(...sel)]!.s, spans[Math.max(...sel)]!.e) : "";
   const send = async () => {
     setBusy(true);
     setErr(null);
@@ -230,10 +258,10 @@ function CommentSheet({ paragraph, docId, onDone }: { paragraph: string; docId: 
       <H>Comment</H>
       <Note>{sentences.length > 1 ? "Tap the sentence (or sentences next to each other) you’re commenting on." : "You’re commenting on this paragraph."}</Note>
       {sentences.length > 1 && <Btn sm kind={sel.length === sentences.length ? "dark" : "line"} label="Whole Paragraph" onPress={() => setSel(sentences.map((_, i) => i))} />}
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 8 }}>
         {sentences.map((s, i) => (
           <Pressable key={i} onPress={() => toggle(i)} accessibilityRole="button" accessibilityState={{ selected: sel.includes(i) }}
-            style={{ borderRadius: 10, padding: 10, borderWidth: 1, borderColor: sel.includes(i) ? c.primary : c.line, backgroundColor: sel.includes(i) ? HL[0] : c.surface }}>
+            style={{ borderRadius: 10, padding: 12, borderWidth: 1, borderColor: sel.includes(i) ? c.primary : c.line, backgroundColor: sel.includes(i) ? HL[0] : c.surface }}>
             <Text style={{ fontFamily: fonts.displayRegular, fontSize: 15, color: sel.includes(i) ? "#1B1834" : c.ink }}>{s}</Text>
           </Pressable>
         ))}
@@ -249,7 +277,7 @@ function SendBackSheet({ docId, left, name, onDone }: { docId: string; left: num
   const c = useColors();
   const { closeSheet } = useOverlay();
   const opts = ["30 min", "1 hr", "Don’t log time"].filter((o) => o !== "30 min" || left >= 30).filter((o) => o !== "1 hr" || left >= 60);
-  const [pick, setPick] = useState(opts[0]);
+  const [pick, setPick] = useState(opts[0]!);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -258,7 +286,10 @@ function SendBackSheet({ docId, left, name, onDone }: { docId: string; left: num
     <>
       <H>Log Time and Send Back</H>
       <Note>The time comes out of {name}’s hours with you ({minutesLabel(left)} left) and shows in the package’s hours log. {name} gets an email that you’re done.</Note>
-      <Select label="Time Spent" options={opts} value={pick} onChange={setPick} />
+      <View style={{ gap: 6 }}>
+        <FieldLabel>Time Spent</FieldLabel>
+        <Seg options={opts.map((o): [string, string] => [o, o])} value={pick} onChange={setPick} />
+      </View>
       <Field label={`Note to ${name} (Optional)`} value={note} onChange={setNote} multiline />
       {err ? <Small style={{ color: c.danger }}>{err}</Small> : null}
       <Btn kind="dark" label={busy ? "Sending…" : "Send Back"} disabled={busy} onPress={async () => {
