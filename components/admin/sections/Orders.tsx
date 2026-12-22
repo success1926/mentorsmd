@@ -65,11 +65,12 @@ export function Orders() {
   const [filter, setFilter] = useState<OrderFilter>("ALL");
   const [shown, setShown] = useState(PAGE);
   useEffect(() => setShown(PAGE), [filter]);
+  const [share, setShare] = useState<any>(null);
   const [gifts, setGifts] = useState<any[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [run, setRun] = useState<any>(null);
-  const [failed, setFailed] = useState<{ earnings?: boolean; payouts?: boolean; gifts?: boolean }>({});
+  const [failed, setFailed] = useState<{ earnings?: boolean; payouts?: boolean; share?: boolean; gifts?: boolean }>({});
   const { confirm, dialog } = useConfirm();
   const router = useRouter();
 
@@ -78,6 +79,7 @@ export function Orders() {
     const get = (url: string) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject()));
     get("/api/admin/earnings").then(setEarnings).catch(() => setFailed((f) => ({ ...f, earnings: true })));
     get("/api/admin/payouts").then(setPayouts).catch(() => setFailed((f) => ({ ...f, payouts: true })));
+    get("/api/admin/payouts/share").then(setShare).catch(() => setFailed((f) => ({ ...f, share: true })));
     get("/api/admin/gifts").then((d) => setGifts(d.gifts || [])).catch(() => setFailed((f) => ({ ...f, gifts: true })));
   }, []);
   useEffect(load, [load]);
@@ -155,6 +157,36 @@ export function Orders() {
           ))}
         </div>
       )}
+
+      <section className="stack-sm">
+        <h2 className="block-title">Money in Stripe</h2>
+        <span className="text-muted small">
+          The mentors&apos; {100 - PLATFORM_FEE_PERCENT}% stays in Stripe until their hours are paid out. On the 25th, the rest goes to MentorsMD&apos;s bank: your {PLATFORM_FEE_PERCENT}%, after Stripe&apos;s fees.
+        </span>
+        {failed.share && <LoadFailed onRetry={load} />}
+        {!share && !failed.share && <LoadingBlock lines={2} title={false} />}
+        {share && (
+          <>
+            {!share.manualSchedule && <div className="alert alert-danger">Stripe&apos;s payout schedule is automatic, so Stripe can send the mentors&apos; money to your bank too. In Stripe, open Settings → Payouts and set the schedule to Manual. Until then, your share isn&apos;t sent from here.</div>}
+            {share.shortCents > 0 && <div className="alert alert-danger">Stripe holds {money(share.shortCents)} less than mentors may be owed. Add money to the Stripe balance before the 24th, or some payouts could fail.</div>}
+            <div className="stat-cards">
+              {[
+                ["In Stripe Now", share.availableCents + share.pendingCents, "var(--blue)"],
+                ["Held for Mentors", share.held.totalCents, "var(--tint-soft)"],
+                ["Ready for Your Bank", share.sendableCents, "var(--pink-soft)"],
+              ].map(([label, cents, bg]: any) => (
+                <div key={label} className="stat-card" style={{ background: bg }}>
+                  <span className="text-secondary">{label}</span>
+                  <span className="stat-num">{money(cents)}</span>
+                </div>
+              ))}
+            </div>
+            {share.sent.map((p: any) => (
+              <span key={p.id} className="text-muted small">{periodLabel(p.period)} payouts: {money(p.amountCents)} to your bank · {p.status === "paid" ? "Paid" : p.status === "failed" ? `Failed: ${p.error || "see Stripe"}` : p.status === "canceled" ? "Cancelled" : `Arrives ${fmtDay(p.arrivesAt)}`}</span>
+            ))}
+          </>
+        )}
+      </section>
 
       <section className="stack-sm">
         <div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
