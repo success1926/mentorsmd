@@ -187,7 +187,7 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .path-card.is-wide .path-text { width: 38%; flex: none; }
 .path-card.is-wide .path-pic { margin: 48px 0 0; }
 .path-note { position: absolute; left: 24px; right: 24px; bottom: 24px; max-width: 360px; background: #fff; color: var(--ink); border-radius: 12px; padding: 16px 18px; margin: 0; font-size: 15px; box-shadow: 0 20px 40px -14px rgba(10, 5, 40, 0.5); }
-.path-note .eyebrow { display: block; font-size: 11px; margin-bottom: 6px; }
+.path-note .eyebrow { display: block; font-size: 12px; margin-bottom: 6px; }
 .path-ticks { list-style: none; }
 .path-ticks li { display: flex; align-items: center; gap: 11px; padding: 7px 0; font-weight: 500; }
 .path-ticks i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--tint-3); flex: none; display: grid; place-items: center; transition: background 0.4s, border-color 0.4s; }
@@ -323,7 +323,8 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .contact-form { isolation: isolate; }
 /* The band itself: drawn edge to edge behind the form without widening the page. */
 .contact-form::before { content: ""; position: absolute; z-index: -2; inset: 0; background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); }
-.contact-other { z-index: 1; }
+/* Its own dark background too, so the white text never depends on the band behind it (and contrast checkers see it). */
+.contact-other { z-index: 1; background-color: var(--night); }
 .contact-grid:not(:has(.contact-form)) .contact-other { background: var(--night); padding-inline: 32px; border-radius: 12px; }
 .contact-grid.is-solo > :has(.contact-form), .contact-grid.is-solo > .contact-form { grid-column: 1 / -1; }
 .contact-grid.is-solo .contact-form .card { max-width: 820px; margin: 0 auto; }

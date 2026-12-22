@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { bearerFrom, sessionFromAccessToken } from "@/lib/appAuth";
+import { isPending2faRole } from "@/lib/sessionRules";
 
 // Who is making this request: the website's login cookie, or the phone
 // app's access token ("Authorization: Bearer ...", lib/appAuth.ts). API
@@ -39,9 +40,12 @@ const notSignedIn = () => NextResponse.json({ error: "Not authenticated" }, { st
 // For API routes:
 //   const me = await requireUser();
 //   if (me instanceof NextResponse) return me;
-// Answers 401 "Not authenticated" when nobody is signed in.
+// Answers 401 "Not authenticated" when nobody is signed in, or when the
+// password was right but the 2-step code hasn't been entered yet (the
+// middleware also blocks those, but not on every path; QC Dec 22).
 export async function requireUser(): Promise<SessionUser | NextResponse> {
-  return sessionUser(await getSession()) ?? notSignedIn();
+  const me = sessionUser(await getSession());
+  return me && !isPending2faRole(me.role) ? me : notSignedIn();
 }
 
 // Same, but someone signed in with another role also gets 401 "Not

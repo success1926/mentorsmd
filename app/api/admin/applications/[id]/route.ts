@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
-import { currentAdmin } from "@/lib/adminTeam";
+import { adminCan, currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { checkInviteEmail, createAndSendInvite } from "@/lib/invites";
 import { normalizeEmail } from "@/lib/validate";
@@ -38,6 +38,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 
   if (action === "invite") {
+    // Sending an invite is the "Mentor Invites" permission, as on Admin -> Mentors (QC Dec 22).
+    if (!(await adminCan("mentors"))) return NextResponse.json({ error: "Sending invites needs the Mentor Invites part of Admin. Ask the Owner." }, { status: 403 });
     const email = normalizeEmail(app.email);
     if (!email) return NextResponse.json({ error: "This application's email isn't valid" }, { status: 400 });
     const check = await checkInviteEmail(email);

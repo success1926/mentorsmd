@@ -14,6 +14,7 @@ export async function GET(req: Request, { params }: { params: { id: string; inde
   if (me instanceof NextResponse) return me;
   const userId = me.id;
 
+  if (!/^\d{1,3}$/.test(params.index)) return NextResponse.json({ error: "File not found" }, { status: 404 });
   const delivery = await prisma.delivery.findUnique({
     where: { id: params.id },
     select: { files: true, order: { select: { buyerId: true, sellerId: true } } },

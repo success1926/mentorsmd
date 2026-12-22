@@ -104,7 +104,8 @@ export async function POST() {
 
     return NextResponse.json({ url: accountLink.url });
   } catch (err: any) {
+    // Stripe's own wording stays in the logs; the mentor gets a plain message (QC Dec 22).
     console.error("Stripe Connect onboarding failed:", err);
-    return NextResponse.json({ error: err.message || "Couldn't start payout setup" }, { status: 500 });
+    return NextResponse.json({ error: "We couldn't reach Stripe to set up payouts. Please try again in a few minutes, or write to hello@mentorsmd.com if it keeps happening." }, { status: 502 });
   }
 }

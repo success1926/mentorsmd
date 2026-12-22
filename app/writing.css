@@ -3,7 +3,7 @@
    parent page. Colours come from the site's tokens (globals.css). */
 .wr-home { display: grid; grid-template-columns: 210px minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
 .wr-folders { display: flex; flex-direction: column; gap: 2px; }
-.wr-folders h4, .wr-rail h4 { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); margin: 14px 10px 6px; font-weight: 600; }
+.wr-folders h4, .wr-rail h4 { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); margin: 14px 10px 6px; font-weight: 600; }
 .wr-folders h4:first-child { margin-top: 0; }
 .wr-fold { border: 0; background: none; text-align: left; padding: 6px 10px; border-radius: 8px; font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .wr-fold:hover { background: var(--tint-soft); }

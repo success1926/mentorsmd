@@ -11,7 +11,7 @@ import { isEmailConfirmed } from "@/lib/emailVerification";
 import { blockBetween } from "@/lib/blocks";
 import { aiCheckAndFlag, checkOutgoingMessage, flagSavedMessage, senderBlockReason } from "@/lib/messageSafety";
 import { runAfterResponse } from "@/lib/request";
-import { gateBlockReason } from "@/lib/gate";
+import { gateBlockReason, minorPausedFor } from "@/lib/gate";
 import { requireUser } from "@/lib/session";
 
 // Most recent N messages returned when a thread opens. Keeps long-running
@@ -113,6 +113,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   }
 
   const otherId = convo.buyerId === senderId ? convo.sellerId : convo.buyerId;
+  // A student under 18 without a parent's consent can't be messaged.
+  if (otherId === convo.buyerId) {
+    const paused = await minorPausedFor(convo.buyerId);
+    if (paused) return NextResponse.json({ error: paused, code: "ACCOUNT_GATE" }, { status: 403 });
+  }
   const blocks = await blockBetween(senderId, otherId);
   if (blocks.iBlocked) return NextResponse.json({ error: "You blocked this person. Unblock them to send a message.", code: "BLOCKED_USER" }, { status: 403 });
   if (blocks.theyBlocked) return NextResponse.json({ error: "You can't message this person.", code: "BLOCKED_USER" }, { status: 403 });

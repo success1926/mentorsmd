@@ -73,9 +73,9 @@ function DocCard({ k, onChanged, setNotice }: { k: any; onChanged: () => void; s
           <span className="text-muted">For: {k.who} · <Link href={k.path} target="_blank" className="link">View the Public Page</Link></span>
         </div>
         {latest ? (
-          <span className="badge badge-success">Version {latest.version} Live Since {fmtDay(latest.publishedAt)}</span>
+          <span className="badge badge-success" style={{ whiteSpace: "normal" }}>Version {latest.version} Live Since {fmtDay(latest.publishedAt)}</span>
         ) : (
-          <span className="badge badge-warning">Built-in Placeholder Text (No Version Published)</span>
+          <span className="badge badge-warning" style={{ whiteSpace: "normal" }}>Built-in Placeholder Text (No Version Published)</span>
         )}
       </div>
       {latest && (

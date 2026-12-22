@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const main = await prisma.writingDraft.findFirst({ where: { docId: a.doc.id, isMain: true }, select: { html: true } });
   const anchor = anchorOf(main?.html || "", quote, Number.isInteger(b.anchor) ? b.anchor : undefined);
   if (anchor < 0) return NextResponse.json({ error: "Those words aren't in the main draft any more. Reload and try again." }, { status: 400 });
-  const blocked = await sendCheck(me.id);
+  const blocked = await sendCheck(me.id, a.doc.studentId);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
 
   const thread = await prisma.writingThread.create({

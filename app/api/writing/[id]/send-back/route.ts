@@ -1,3 +1,4 @@
+import { minorPausedFor } from "@/lib/gate";
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
@@ -24,6 +25,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const minutes = Number(b.minutes);
   if (minutes !== 0 && !(LOG_OPTIONS as readonly number[]).includes(minutes)) return NextResponse.json({ error: "Log 30 or 60 minutes (or none)." }, { status: 400 });
   const note = String(b.note || "").trim().slice(0, LIMITS.note);
+  const paused = await minorPausedFor(a.doc.studentId);
+  if (paused) return NextResponse.json({ error: paused }, { status: 403 });
 
   if (minutes) {
     const order = await activeOrderBetween(a.doc.studentId, me.id);

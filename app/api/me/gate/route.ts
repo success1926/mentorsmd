@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { accountGate } from "@/lib/gate";
 import { pendingLegal, recordAcceptances, requestMeta } from "@/lib/legal";
 import { parseDob } from "@/lib/legalKinds";
-import { cleanParentInfo, resendParentConsent, startParentConsent } from "@/lib/minors";
+import { cleanParentInfo, parentChangeBlocked, resendParentConsent, startParentConsent } from "@/lib/minors";
 import { SIGNUP_COOKIE, applyDobAndAgreement, decodeSignupIntent } from "@/lib/signupFlow";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { getSession, sessionUser } from "@/lib/session";
@@ -86,6 +86,8 @@ export async function POST(req: Request) {
     if (body.action === "parent") {
       const p = cleanParentInfo(body, user.email);
       if ("error" in p) return NextResponse.json({ error: p.error }, { status: 400 });
+      const blocked = await parentChangeBlocked(user.id, p.email);
+      if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
       const r = await startParentConsent(user, p);
       return NextResponse.json({ ok: true, emailSent: r.emailSent, gate: await accountGate(user.id) });
     }

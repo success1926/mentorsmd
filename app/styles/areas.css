@@ -108,7 +108,7 @@ body:has(.area-shell) { background: #FAF9FD; }
 .area-top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .area-icon-btn, .area-burger { position: relative; width: 42px; height: 42px; align-items: center; justify-content: center; border: 1px solid #CFC9DF; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; }
 .area-icon-btn { display: inline-flex; }
-.area-dot { position: absolute; right: -6px; top: -6px; min-width: 18px; padding: 0 5px; border-radius: 6px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.area-dot { position: absolute; right: -6px; top: -6px; min-width: 18px; padding: 0 5px; border-radius: 6px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
 .area-me { position: relative; }
 .area-me > summary { list-style: none; cursor: pointer; border-radius: 8px; display: block; }
 .area-me > summary::-webkit-details-marker { display: none; }

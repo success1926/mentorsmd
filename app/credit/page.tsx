@@ -9,7 +9,7 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { tzOrDefault } from "@/lib/tz";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "MentorsMD credit" };
+export const metadata = { title: "MentorsMD Credit" };
 
 // MentorsMD credit (student area v2, Oct 2026): the balance and every
 // change to it (lib/credit.ts). Credit never expires and is used
