@@ -19,9 +19,7 @@ export default function SafetyPage() {
     <div className="wrap public-page">
       <PageTop eyebrow="Trust & Safety" title="Safety Tips">
         <p>A few habits that keep your application, your money and your accounts safe.</p>
-        <p>
-          The full rules every student and mentor follows are in our <Link href="/community-guidelines" className="link">community guidelines</Link>.
-        </p>
+        <p>The full rules every student and mentor follows are in our community guidelines.</p>
         <Link href="/community-guidelines" className="btn btn-primary">Community Guidelines</Link>
       </PageTop>
       <Steps steps={SHORT_VERSION} />

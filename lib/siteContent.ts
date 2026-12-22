@@ -321,7 +321,7 @@ export const SITE_PAGES = {
         steps: lines(
           "Steps",
           [
-            "Fill in the short application below: your medical school (or college, for BS/MD undergrads), residency if you have one, your resume and a few lines about yourself.",
+            "Fill in the short application: your medical school (or college, for BS/MD undergrads), residency if you have one, your resume and a few lines about yourself.",
             "If your application looks like a fit, you interview with each of our senior team members.",
             "After the interviews, if you're a fit, we email you a one-time invite link to set up your profile.",
           ],

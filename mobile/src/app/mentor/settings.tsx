@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { SettingsBody } from "../../components/shared";
-import { Btn, Card, Chip, Eyebrow, Field, Grow, H, Hdr, Link, LoadError, Loading, Note, Screen, Sec, Small, SS, Toggle, TT } from "../../components/ui";
+import { Btn, Card, Chip, Eyebrow, Field, FieldLabel, Grow, H, Hdr, Link, LoadError, Loading, Note, Screen, Sec, Small, SS, Toggle, TT } from "../../components/ui";
 import { DayGrid, ErrText, useReloadOnFocus } from "../../components/mentorSheets";
 import { api, errorText, useApi } from "../../lib/api";
 import { useOverlay } from "../../lib/overlay";
@@ -125,7 +125,7 @@ function PauseSheet({ p, onSaved }: { p: Profile; onSaved: () => void }) {
   return (
     <>
       <H>Taking a Break</H>
-      <Small>Back on (optional)</Small>
+      <FieldLabel>Back On (Optional)</FieldLabel>
       <DayGrid start={day} minDay={dayString(new Date(Date.now() + 86400000))} onChange={(s) => setDay(s === day ? null : s)} />
       <SS>{day ? `Back on ${fmtDayString(day)}. Tap it again to clear.` : "No return date: you come back when you switch Pause off."}</SS>
       <Field label="Note on Your Profile (Optional)" value={note} onChange={setNote} placeholder="On rotations until November, back soon!" />

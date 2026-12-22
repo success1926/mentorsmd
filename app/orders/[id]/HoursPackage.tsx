@@ -9,6 +9,7 @@
 // "Mark work complete".
 import { useEffect, useState } from "react";
 import { useDisputeThread } from "@/lib/hooks/useDisputeThread";
+import { stillToSend } from "@/lib/hooks/useConversation";
 import { Attendance, CallRow, PastCallOutcome, Recordings } from "@/components/Calls";
 import { AddHoursModal, BookCallModal, DecisionBanner, HoursLog, HoursMeter, LogWrittenWork, showLowHours, PackageThread, SuggestHoursModal, ReportProblem, SharedFiles, postJson } from "@/components/Packages";
 import { Collapsible, LoadingBlock, MinorBadge, PageHeader, PersonAvatar, StaffBadge, StatusBadge } from "@/components/ui";
@@ -44,7 +45,8 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
   const phase = finishPhase(order);
   const h = hoursSummary(order);
   const now = new Date();
-  const upcoming = (order.callBookings || []).filter((b: any) => b.status === "BOOKED" && new Date(b.endTime) > now);
+  // A call stays here until its room closes, so someone who dropped out can get back in.
+  const upcoming = (order.callBookings || []).filter((b: any) => b.status === "BOOKED" && joinState(b) !== "ended");
   const past = (order.callBookings || []).filter((b: any) => b.status !== "CANCELLED" && joinState(b) === "ended");
   const title = order.packageTitle || order.gig?.title;
 
@@ -71,7 +73,17 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [disputeDraft, setDisputeDraft] = useState("");
-  const { messages: disputeMessages, sendMessage: sendDisputeMessage } = useDisputeThread(order.disputed ? order.id : "");
+  const [disputeSending, setDisputeSending] = useState(false);
+  const [disputeError, setDisputeError] = useState("");
+  const { messages: disputeMessages, sendMessage: sendDisputeMessage, loadFailed: disputeFailed, reload: reloadDispute } = useDisputeThread(order.disputed ? order.id : "");
+  async function replyToDispute() {
+    if (!disputeDraft.trim() || disputeSending) return;
+    setDisputeSending(true);
+    const err = await sendDisputeMessage(disputeDraft);
+    setDisputeSending(false);
+    setDisputeError(err || "");
+    if (!err) setDisputeDraft((now) => stillToSend(now, disputeDraft));
+  }
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -111,12 +123,23 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
   }, [order.status, order.id, flash, reload]);
 
   const canBook = isBuyer && phase === "WORKING" && h.left >= 30;
-  const blocker = markCompleteBlocker({ ...order, upcomingCalls: upcoming.length });
+  const blocker = markCompleteBlocker({ ...order, upcomingCalls: upcoming.filter((b: any) => new Date(b.endTime) > now).length });
   // The mentor's share, worked out exactly as payouts do (lib/fee.ts).
   const earnedCents = mentorShare(priceFor(h.used, order.rateCents || 0));
   const unusedCents = mentorShare(priceFor(h.left, order.rateCents || 0));
   const audience = isSeller ? "mentor" : isAdmin && !isBuyer ? "admin" : "student";
-  const takenSlot = order.kind === "PAY_PER_CALL" && order.requestedCallStart && !(order.callBookings || []).some((b: any) => b.status === "BOOKED");
+  // Pay-per-call: the call is booked a moment after the payment, so just
+  // after paying, look again for 30 seconds before saying the time was taken.
+  const noCallYet = order.kind === "PAY_PER_CALL" && !!order.requestedCallStart && !(order.callBookings || []).some((b: any) => b.status === "BOOKED");
+  const [doneWaiting, setDoneWaiting] = useState(false);
+  const bookingNow = noCallYet && order.status === "IN_ESCROW" && !doneWaiting && !!order.paidAt && now.getTime() - new Date(order.paidAt).getTime() < 60_000;
+  const takenSlot = noCallYet && !bookingNow;
+  useEffect(() => {
+    if (!bookingNow) return;
+    const poll = setInterval(reload, 3000);
+    const stop = setTimeout(() => setDoneWaiting(true), 30_000);
+    return () => { clearInterval(poll); clearTimeout(stop); };
+  }, [bookingNow, reload]);
 
   async function markComplete() {
     const ok = await confirm({ title: `Mark ${title} Complete?`, body: `${first(order.buyer?.name) || "The student"} then has 48 hours to approve it or ask for one last call or revision.`, confirmLabel: "Mark Complete" });
@@ -158,7 +181,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
           {flash === "paid" && order.status === "IN_ESCROW" && (
             <JustPaidMoment>
               <div className="alert alert-success">
-                {order.creditAppliedCents > 0 && order.creditAppliedCents >= order.amount ? "Paid with your MentorsMD credit." : "Payment received."} {order.kind === "PAY_PER_CALL" ? "Your call is booked: see it below and on your calendar." : "Your hours are ready: book a call or send your mentor something to review."}
+                {order.creditAppliedCents > 0 && order.creditAppliedCents >= order.amount ? "Paid with your MentorsMD credit." : "Payment received."} {order.kind === "PAY_PER_CALL" ? (takenSlot ? "" : bookingNow ? "Booking your call now…" : "Your call is booked: see it below and on your calendar.") : "Your hours are ready: book a call or send your mentor something to review."}
               </div>
             </JustPaidMoment>
           )}
@@ -260,9 +283,11 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
               <b className="card-title">Dispute: Conversation with the MentorsMD Team</b>
               <span className="text-secondary">An admin reviews it and decides. Reply here if they ask for more details.</span>
               <div className="msg-thread ph-no-capture">
-                {disputeMessages.length === 0 && <LoadingBlock title={false} lines={2} />}
+                {disputeMessages.length === 0 && (disputeFailed
+                  ? <p className="text-muted">Couldn&apos;t load the conversation. <button type="button" className="link-btn link" onClick={reloadDispute}>Try Again</button></p>
+                  : <LoadingBlock title={false} lines={2} />)}
                 {disputeMessages.map((m: any) => (
-                  <div key={m.id} className={`msg-bubble ${m.sender?.role === "ADMIN" ? "msg-theirs" : "msg-mine"}`}>
+                  <div key={m.id} className={`msg-bubble ${m.senderId === viewer.id ? "msg-mine" : "msg-theirs"}`}>
                     <div style={{ fontSize: 12, opacity: 0.85, marginBottom: 2 }}>{m.sender?.name} {m.sender?.role === "ADMIN" && <StaffBadge />}</div>
                     {m.body}
                   </div>
@@ -271,10 +296,11 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
               {order.status === "IN_ESCROW" && (
                 <div className="row">
                   <input className="input grow" style={{ marginBottom: 0 }} placeholder="Reply…" value={disputeDraft} onChange={(e) => setDisputeDraft(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter" && disputeDraft.trim()) { sendDisputeMessage(disputeDraft); setDisputeDraft(""); } }} />
-                  <button className="btn" onClick={() => { if (disputeDraft.trim()) { sendDisputeMessage(disputeDraft); setDisputeDraft(""); } }}>Send</button>
+                    onKeyDown={(e) => { if (e.key === "Enter") replyToDispute(); }} />
+                  <button className="btn" disabled={disputeSending} onClick={replyToDispute}>Send</button>
                 </div>
               )}
+              {disputeError && <div role="alert" className="alert alert-danger">{disputeError}</div>}
             </div>
           )}
 
@@ -318,7 +344,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
             <div className="stack-sm small">
               <div className="between"><span className="text-secondary">Bought</span><span>{hoursLabel(order.minutesPurchased - (order.topUps || []).reduce((s: number, t: any) => s + t.minutes, 0))} · {money(order.amount)}</span></div>
               {(order.topUps || []).map((t: any) => (
-                <div key={t.id} className="between"><span className="text-secondary">Hours added {t.paidAt ? fmtDay(t.paidAt) : ""}</span><span>{hoursLabel(t.minutes)} · {money(t.amountCents)}</span></div>
+                <div key={t.id} className="between"><span className="text-secondary">Hours Added {t.paidAt ? fmtDay(t.paidAt) : ""}</span><span>{hoursLabel(t.minutes)} · {money(t.amountCents)}</span></div>
               ))}
               {order.creditAppliedCents > 0 && <div className="between"><span className="text-secondary">Credit Applied</span><span>{money(order.creditAppliedCents)}</span></div>}
               {order.format && <div className="between"><span className="text-secondary">Format</span><span>{labelFor(FORMATS, order.format)}</span></div>}
@@ -338,7 +364,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
                 <div className="between"><span className="text-secondary">Kind</span><span>{KIND_LABEL[order.kind] || order.kind}</span></div>
                 <div className="between"><span className="text-secondary">Status</span><span>{ADMIN_PHASE[phase] || phase}{phase === "AWAITING_STUDENT" && order.responseDeadline ? ` (until ${fmtWhen(order.responseDeadline)})` : ""}</span></div>
                 <div className="between"><span className="text-secondary">Hours Bought</span><span>{shortHours(h.purchased)} at {money(order.rateCents || 0)}/hr</span></div>
-                <div className="between"><span className="text-secondary">Used / reserved / left</span><span>{shortHours(h.used)} / {shortHours(h.reserved)} / {shortHours(h.left)}</span></div>
+                <div className="between"><span className="text-secondary">Used / Reserved / Left</span><span>{shortHours(h.used)} / {shortHours(h.reserved)} / {shortHours(h.left)}</span></div>
                 <div className="between"><span className="text-secondary">Added Hours</span><span>{money((order.topUps || []).reduce((s: number, t: any) => s + t.amountCents, 0))}</span></div>
                 <div className="between"><span className="text-secondary">Credit Applied</span><span>{money((order.creditAppliedCents || 0) + (order.topUps || []).reduce((s: number, t: any) => s + (t.creditAppliedCents || 0), 0))}</span></div>
                 {order.refundedCreditCents > 0 && <div className="between"><span className="text-secondary">Refunded as Credit</span><span>{money(order.refundedCreditCents)}</span></div>}
@@ -361,7 +387,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
                 <div className="between"><span className="text-secondary">Hours Left</span><b>{shortHours(h.left)}</b></div>
                 <div className="between"><span className="text-secondary">Calls Held</span><b>{h.callsHeld}</b></div>
                 <div className="between"><span className="text-secondary">Earned So Far</span><b>{money(earnedCents)}</b></div>
-                {h.left > 0 && phase !== "CLOSED" && <div className="between"><span className="text-secondary">Unused hours, paid on approval</span><span>{money(unusedCents)}</span></div>}
+                {h.left > 0 && phase !== "CLOSED" && <div className="between"><span className="text-secondary">Unused Hours (Paid on Approval)</span><span>{money(unusedCents)}</span></div>}
               </div>
               <span className="text-muted small">
                 {order.payout
@@ -374,7 +400,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
 
           {isSeller && (
             <div className="stack-sm">
-              <button className="btn btn-ghost btn-sm" style={{ color: "var(--muted)", alignSelf: "flex-start" }} onClick={() => setReporting(true)}>
+              <button className="btn btn-ghost btn-sm btn-flush" style={{ color: "var(--muted)", alignSelf: "flex-start" }} onClick={() => setReporting(true)}>
                 Report a Problem with {first(order.buyer?.name) || "This Student"}
               </button>
               <span className="text-muted small">Asked to do something you&apos;re not comfortable with? Tell us privately. You can also block them, which stops messages and calls (you can cancel booked calls any time) until we&apos;ve looked into it.</span>

@@ -14,6 +14,8 @@
 //     taken off the mentor's final payout for it (lib/payoutRules.ts:
 //     unpaid + unused hours at the package rate, minus the refund, never
 //     below zero). Calls still booked on it are cancelled.
+//   - Also allowed without a dispute on an active package of a student
+//     under 18 whose parent or guardian said no or withdrew consent.
 import { prisma } from "@/lib/prisma";
 import { creditBalance, lockCredit } from "@/lib/credit";
 import { logAdminAction } from "@/lib/adminLog";
@@ -42,14 +44,18 @@ export async function refundAsCredit(orderId: string, admin: { id: string; name:
     where: { id: orderId },
     include: {
       gig: { select: { title: true } },
-      buyer: { select: { id: true, name: true, email: true } },
+      buyer: { select: { id: true, name: true, email: true, minorStatus: true } },
       seller: { select: { name: true } },
       topUps: { where: { status: "PAID" }, select: { amountCents: true } },
       creditEntries: { where: { reason: "DISPUTE_REFUND" }, select: { amountCents: true } },
     },
   });
   if (!order || !order.kind) throw new CreditError("Package not found", 404);
-  if (!order.disputed || order.disputeResolvedAt || order.status !== "IN_ESCROW") throw new CreditError("Refund as credit is for packages with an open dispute.");
+  const disputeOpen = order.disputed && !order.disputeResolvedAt;
+  const consentGone = !order.disputed && order.buyer.minorStatus === "WITHDRAWN";
+  if (order.status !== "IN_ESCROW" || (!disputeOpen && !consentGone)) {
+    throw new CreditError("Refund as credit is for active packages with an open dispute, or where a parent or guardian withdrew consent.");
+  }
   const max = refundableCents(order);
   if (typeof amountCents !== "number" || !Number.isInteger(amountCents) || amountCents < 1) throw new CreditError("Enter the amount to refund as credit.");
   if (amountCents > max) throw new CreditError(`At most ${money(max)} can be refunded on this package (what the student paid).`);
@@ -60,14 +66,16 @@ export async function refundAsCredit(orderId: string, admin: { id: string; name:
   await prisma.$transaction(async (tx) => {
     await lockCredit(tx, order.buyerId);
     const claim = await tx.order.updateMany({
-      where: { id: order.id, status: "IN_ESCROW", disputed: true, disputeResolvedAt: null },
+      where: disputeOpen
+        ? { id: order.id, status: "IN_ESCROW", disputed: true, disputeResolvedAt: null }
+        : { id: order.id, status: "IN_ESCROW", disputed: false, buyer: { minorStatus: "WITHDRAWN" } },
       data: full
         ? { status: "REFUNDED", refundedAt: now, disputeResolvedAt: now, disputeResolution: "CREDIT", markedCompleteAt: null, responseDeadline: null }
         : { status: "COMPLETED", approvedAt: now, completedAt: now, autoApproved: false, responseDeadline: null, disputeResolvedAt: now, disputeResolution: "CREDIT" },
     });
     if (!claim.count) throw new CreditError("This package just changed. Refresh the page.", 409);
     await tx.creditEntry.create({
-      data: { userId: order.buyerId, amountCents, reason: "DISPUTE_REFUND", note: note.trim().slice(0, 500) || "Refunded as credit to settle a dispute", orderId: order.id, adminId: admin.id },
+      data: { userId: order.buyerId, amountCents, reason: "DISPUTE_REFUND", note: note.trim().slice(0, 500) || (disputeOpen ? "Refunded as credit to settle a dispute" : "Refunded as credit after consent was withdrawn"), orderId: order.id, adminId: admin.id },
     });
   });
 
@@ -78,19 +86,21 @@ export async function refundAsCredit(orderId: string, admin: { id: string; name:
   await logAdminAction({
     adminId: admin.id,
     action: "ORDER_CREDIT_REFUND",
-    summary: `Refunded ${money(amountCents)} as MentorsMD credit on ${title} (${full ? "full refund" : `partial; the rest is paid to ${order.seller.name}`}) to settle a dispute`,
+    summary: `Refunded ${money(amountCents)} as MentorsMD credit on ${title} (${full ? "full refund" : `partial; the rest is paid to ${order.seller.name}`}) ${disputeOpen ? "to settle a dispute" : "because a parent or guardian withdrew consent"}`,
     targetType: "ORDER",
     targetId: order.id,
     targetUserId: order.sellerId,
     details: { amountCents, full, note: note || undefined },
   });
-  await closeDisputeFlag(order.id, "REFUND", admin.id);
+  // Not the mentor's fault when consent was withdrawn: only a dispute's flag
+  // is closed as upheld (that counts toward pausing a mentor).
+  if (disputeOpen) await closeDisputeFlag(order.id, "REFUND", admin.id);
   const balance = await creditBalance(order.buyerId);
   await sendCreditIssuedEmail(order.buyer.email, {
     name: order.buyer.name,
     amount: money(amountCents),
     packageTitle: title,
-    note: note.trim() || "Refunded as credit to settle your dispute.",
+    note: note.trim() || (disputeOpen ? "Refunded as credit to settle your dispute." : "Refunded as credit by the MentorsMD team."),
     balance: money(balance),
   }).catch((err) => console.error("Credit email failed", err));
   return { full, amountCents, balanceCents: balance };

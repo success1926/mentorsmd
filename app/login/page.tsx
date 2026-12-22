@@ -7,6 +7,7 @@ import Link from "next/link";
 import { AuthShell, GoogleButton } from "@/components/AuthShell";
 import { Alert, Field } from "@/components/ui";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
+import { CANT_CONNECT } from "@/lib/postJson";
 import { homeForRole, isPending2faRole, verifyPathFor } from "@/lib/sessionRules";
 import { markWelcome, startWelcome } from "@/components/SignInWelcome";
 
@@ -58,8 +59,12 @@ function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await signIn("credentials", { email, password, website: trap, recaptchaToken: (await recaptcha("login")) || "", redirect: false });
-    if (res?.error) {
+    const res = await signIn("credentials", { email, password, website: trap, recaptchaToken: (await recaptcha("login")) || "", redirect: false }).catch(() => null);
+    if (!res) {
+      setLoading(false);
+      return setError(CANT_CONNECT);
+    }
+    if (res.error) {
       setLoading(false);
       setError("That email or password isn't right. After several failed attempts, logging in is paused for 15 minutes. Resetting your password unlocks your account right away.");
       return;

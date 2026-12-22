@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { LoadFailed } from "@/components/LoadFailed";
 import { Alert, Collapsible, Icon, ICONS, PageHeader } from "@/components/ui";
 import { fmtDay, money } from "@/lib/format";
 import { PaidTotal } from "@/components/Moments";
@@ -21,35 +24,44 @@ function readable(item: string) {
 }
 
 export default function PayoutsPage() {
+  const { data: session } = useSession();
+  const role = (session?.user as any)?.role;
   const [status, setStatus] = useState<Status | null>(null);
   const [checking, setChecking] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState("");
   const [earnings, setEarnings] = useState<any>(null);
+  const [failed, setFailed] = useState(false);
 
   function loadStatus() {
     setChecking(true);
     fetch("/api/stripe/status")
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => setStatus(data))
       .catch(() => setStatus({ connected: false, started: false, error: "Couldn't check status" }))
       .finally(() => setChecking(false));
   }
 
-  useEffect(() => {
-    loadStatus();
+  const loadEarnings = useCallback(() => {
+    setFailed(false);
     fetch("/api/me/payouts")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(setEarnings)
-      .catch(() => {});
+      .catch(() => setFailed(true));
   }, []);
+
+  useEffect(() => {
+    if (role !== "SELLER") return;
+    loadStatus();
+    loadEarnings();
+  }, [role, loadEarnings]);
 
   async function handleConnect() {
     setConnecting(true);
     setError("");
     try {
-      const res = await fetch("/api/stripe/connect", { method: "POST" });
-      const data = await res.json();
+      const res = await fetch("/api/stripe/connect", { method: "POST" }).catch(() => Response.error());
+      const data = await res.json().catch(() => ({}));
       if (data.url) {
         window.location.href = data.url;
         return;
@@ -60,6 +72,8 @@ export default function PayoutsPage() {
     }
     setConnecting(false);
   }
+
+  if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your Account</Link></div></div>;
 
   const past: any[] = earnings?.past || [];
   const paidTotal = past.filter((p) => p.status === "PAID").reduce((s, p) => s + p.amountCents, 0);
@@ -72,7 +86,7 @@ export default function PayoutsPage() {
         <div className="between">
           <b className="card-title">Bank Account</b>
           {!checking && status?.connected && <span className="badge badge-success">✓ Connected</span>}
-          {!checking && status && !status.connected && <span className="badge badge-warning">{status.started ? "Setup Not Finished" : "Not Connected"}</span>}
+          {!checking && status && !status.connected && !status.error && <span className="badge badge-warning">{status.started ? "Setup Not Finished" : "Not Connected"}</span>}
         </div>
         {checking ? (
           <span className="text-muted">Checking status…</span>
@@ -81,7 +95,9 @@ export default function PayoutsPage() {
         ) : (
           <>
             <span className="text-secondary">
-              {status?.started
+              {status?.error
+                ? "Couldn't check your bank account with Stripe just now. Try Refresh Status in a minute."
+                : status?.started
                 ? "You started setup, but Stripe still needs a bit more before you can be paid."
                 : "Connect a bank account to get paid. Stripe collects your bank details, tax info and ID directly. None of it is stored on MentorsMD."}
             </span>
@@ -100,15 +116,16 @@ export default function PayoutsPage() {
           </>
         )}
         {!checking && (
-          <button onClick={loadStatus} className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start", color: "var(--muted)" }}>
+          <button onClick={loadStatus} className="btn btn-ghost btn-sm btn-flush" style={{ alignSelf: "flex-start", color: "var(--muted)" }}>
             Refresh Status
           </button>
         )}
       </div>
 
-      <div className="stat-cards" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+      {failed && <LoadFailed text="Couldn't load your earnings." onRetry={loadEarnings} />}
+      {!failed && <div className="stat-cards" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
         <div className="stat-card" style={{ background: "var(--blue)" }}>
-          <span className="text-secondary">Earned, not yet paid</span>
+          <span className="text-secondary">Earned, Not Yet Paid</span>
           <span className="stat-num">{earnings ? money(earnings.unpaidCents) : "…"}</span>
           <span className="text-muted">{earnings ? `Next payout: ${payoutDayLabel(earnings.nextPayoutDay)}` : ""}{earnings?.heldCents > 0 ? ` · ${money(earnings.heldCents)} held by a dispute` : ""}</span>
         </div>
@@ -117,10 +134,10 @@ export default function PayoutsPage() {
           {earnings ? <PaidTotal cents={paidTotal} paidIds={past.filter((p) => p.status === "PAID").map((p) => String(p.id))} /> : <span className="stat-num">…</span>}
           <span className="text-muted">{past.filter((p) => p.status === "PAID").length} monthly payout{past.filter((p) => p.status === "PAID").length === 1 ? "" : "s"}, after the {PLATFORM_FEE_PERCENT}% fee</span>
         </div>
-      </div>
+      </div>}
 
       <div className="card stack-sm">
-        <b className="row"><Icon d={ICONS.lock} size={18} /> How payouts work</b>
+        <b className="card-title row"><Icon d={ICONS.lock} size={18} /> How Payouts Work</b>
         <ol className="text-secondary" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7 }}>
           <li>Students pay MentorsMD for hours at your rate.</li>
           <li>Each call held and each block of written work you log is added to your earnings ({100 - PLATFORM_FEE_PERCENT}% of the hour).</li>
@@ -133,8 +150,8 @@ export default function PayoutsPage() {
         <Collapsible title="Payout History" count={past.length} defaultOpen>
           {past.map((p) => (
             <div key={p.id} className="list-row">
-              <span className="grow">{periodLabel(p.period)} · {shortHours(p.minutes)}</span>
-              <span className="text-muted">{p.paidAt ? fmtDay(p.paidAt) : p.status === "FAILED" ? "Delayed, we're on it" : PAYOUT_STATUS_LABEL[p.status] || p.status}</span>
+              <span className="grow"><span className="nowrap">{periodLabel(p.period)}</span> · <span className="nowrap">{shortHours(p.minutes)}</span></span>
+              <span className="text-muted nowrap">{p.paidAt ? fmtDay(p.paidAt) : p.status === "FAILED" ? "Delayed, we're on it" : PAYOUT_STATUS_LABEL[p.status] || p.status}</span>
               <b>{money(p.amountCents)}</b>
             </div>
           ))}

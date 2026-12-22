@@ -7,7 +7,7 @@ import { bookableGigWhere } from "@/lib/mentor";
 import { acceptedAgreement } from "@/lib/agreement";
 import { mentorAgreementLabel } from "@/lib/legal";
 import { checkText } from "@/lib/moderation";
-import { createFlagsForFindings } from "@/lib/flags";
+import { createFlagsForFindings, textKey } from "@/lib/flags";
 import { requireUser } from "@/lib/session";
 import { offersRuleBlocks, syncProfileComplete } from "@/lib/profileSync";
 
@@ -80,7 +80,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       evidence: `${updated.title}\n${updated.description}`,
       subjectUserId: gig.sellerId,
       gigId: gig.id,
-      dedupeKey: `gig:${gig.id}:${updated.description.length}`,
+      dedupeKey: `gig:${gig.id}:${textKey(`${updated.title}\n${updated.description}`)}`,
     });
   }
 

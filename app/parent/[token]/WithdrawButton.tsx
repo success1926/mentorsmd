@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Alert } from "@/components/ui";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { postJson } from "@/lib/postJson";
 
 export function WithdrawButton({ token, name }: { token: string; name: string }) {
   const [busy, setBusy] = useState(false);
@@ -14,10 +15,9 @@ export function WithdrawButton({ token, name }: { token: string; name: string })
     if (!(await confirm({ title: "Withdraw Your Consent?", body: `${name}'s account will be paused right away.`, confirmLabel: "Withdraw Consent", danger: true }))) return;
     setBusy(true);
     setError("");
-    const res = await fetch(`/api/parent/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "withdraw" }) });
-    const d = await res.json().catch(() => ({}));
+    const { ok, data: d } = await postJson(`/api/parent/${token}`, { action: "withdraw" });
     setBusy(false);
-    if (!res.ok) return setError(d.error || "Something went wrong");
+    if (!ok) return setError(d.error || "Something went wrong");
     setDone(true);
   }
 

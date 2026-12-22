@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, SITE } from "./api";
 import { initialsOf } from "./format";
 
@@ -102,6 +102,10 @@ function fromCard(c: Card, logos: Record<string, string>): Mentor {
   };
 }
 
+// Mentors seen in a list, so a profile can show their card while the full
+// profile loads. Emptied when someone signs out (lib/auth.tsx).
+export const liveCache = new Map<string, Mentor>();
+
 export type FilterGroup = { key: string; title: string; multi?: boolean; options: { value: string; label: string }[] };
 export type LiveSearch = { mentors: Mentor[]; filters: FilterGroup[]; quickLinks: { label: string; qs: string }[] };
 
@@ -184,10 +188,16 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [loading, setLoading] = useState(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(fn, deps);
+  // Only the latest load counts, so a slow earlier one can't replace it.
+  const seq = useRef(0);
   const load = useCallback(() => {
+    const mine = ++seq.current;
+    const last = () => mine === seq.current;
     setLoading(true);
     setError(null);
-    run().then(setData, (e) => setError(e?.message || "Couldn’t reach mentorsmd.com")).finally(() => setLoading(false));
+    run()
+      .then((d) => { if (last()) setData(d); }, (e) => { if (last()) setError(e?.message || "Couldn’t reach mentorsmd.com"); })
+      .finally(() => { if (last()) setLoading(false); });
   }, [run]);
   useEffect(load, [load]);
   return { data, error, loading, reload: load };

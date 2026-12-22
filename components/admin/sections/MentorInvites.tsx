@@ -4,14 +4,17 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CopyLink } from "@/components/admin/CopyLink";
 import { useConfirm } from "@/components/ConfirmDialog";
-import { Collapsible, EmptyState } from "@/components/ui";
+import { Collapsible, EmptyState, LoadingBlock } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 import { fmtDay } from "@/lib/format";
 
 // Admin -> Mentors: invite a mentor by email, resend or cancel invites,
 // and who has joined.
 
 export function MentorInvites() {
-  const [invites, setInvites] = useState<any[]>([]);
+  const [invites, setInvites] = useState<any[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [creating, setCreating] = useState(false);
   // `link`: the invite link, shown with a Copy button when the email failed.
@@ -19,15 +22,16 @@ export function MentorInvites() {
   const { confirm, dialog } = useConfirm();
 
   const loadInvites = useCallback(() => {
-    fetch("/api/invites").then((r) => r.json()).then((d) => setInvites(d.invites || [])).catch(() => {});
+    setFailed(false);
+    fetch("/api/invites").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setInvites(d.invites || [])).catch(() => setFailed(true));
   }, []);
   useEffect(loadInvites, [loadInvites]);
 
   async function createInvite() {
-    if (!email.trim()) return;
+    if (creating || !email.trim()) return;
     setCreating(true);
     setNotice(null);
-    const res = await fetch("/api/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+    const res = await fetch("/api/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => Response.error());
     const data = await res.json().catch(() => ({}));
     setCreating(false);
     if (!res.ok) return setNotice({ ok: false, text: data.error || "Couldn't create the invite." });
@@ -37,8 +41,11 @@ export function MentorInvites() {
   }
 
   async function resend(id: string) {
-    const res = await fetch(`/api/invites/${id}/resend`, { method: "POST" });
+    setBusyId(id);
+    setNotice(null);
+    const res = await fetch(`/api/invites/${id}/resend`, { method: "POST" }).catch(() => Response.error());
     const data = await res.json().catch(() => ({}));
+    setBusyId(null);
     setNotice(res.ok ? { ok: true, text: "Invite email re-sent." } : { ok: false, text: data.error || "The email failed to send.", link: data.link });
     // Resending gives the link a fresh 7 days, so reload to flip "Expired" back to "Pending".
     loadInvites();
@@ -46,14 +53,16 @@ export function MentorInvites() {
 
   async function cancelInvite(inv: any) {
     if (!(await confirm({ title: `Cancel the Invite for ${inv.email}?`, body: "Their link stops working.", confirmLabel: "Cancel Invite", cancelLabel: "Keep It", danger: true }))) return;
-    const res = await fetch(`/api/invites/${inv.id}`, { method: "DELETE" });
+    setBusyId(inv.id);
+    const res = await fetch(`/api/invites/${inv.id}`, { method: "DELETE" }).catch(() => Response.error());
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) setNotice({ ok: false, text: data.error || "Couldn't cancel the invite." });
+    setBusyId(null);
+    setNotice(res.ok ? null : { ok: false, text: data.error || "Couldn't cancel the invite." });
     loadInvites();
   }
 
-  const joined = invites.filter((i) => i.status === "REDEEMED");
-  const pending = invites.filter((i) => i.status !== "REDEEMED");
+  const joined = (invites || []).filter((i) => i.status === "REDEEMED");
+  const pending = (invites || []).filter((i) => i.status !== "REDEEMED");
 
   return (
     <>
@@ -73,6 +82,9 @@ export function MentorInvites() {
             <button onClick={createInvite} disabled={creating || !email.trim()} className="btn btn-primary">{creating ? "Sending…" : "Send Invite"}</button>
           </div>
         </div>
+        {failed && <LoadFailed onRetry={loadInvites} />}
+        {!invites && !failed && <LoadingBlock lines={3} title={false} />}
+        {invites && <>
         <Collapsible title="Pending" count={pending.length} bodyClassName="adm-collapse-list">
             {pending.length === 0 && <EmptyState>No pending invites.</EmptyState>}
             {pending.map((inv) => {
@@ -86,8 +98,8 @@ export function MentorInvites() {
                   <span className={`badge ${expired || inv.status === "REVOKED" ? "" : "badge-warning"}`}>
                     {inv.status === "REVOKED" ? "Cancelled" : expired ? "Expired" : "Pending"}
                   </span>
-                  {(inv.status === "PENDING" || inv.status === "EXPIRED") && <button type="button" onClick={() => resend(inv.id)} className="btn btn-sm">Resend</button>}
-                  <button type="button" onClick={() => cancelInvite(inv)} className="btn btn-sm btn-danger">{inv.status === "PENDING" && !expired ? "Cancel" : "Delete"}</button>
+                  {(inv.status === "PENDING" || inv.status === "EXPIRED") && <button type="button" onClick={() => resend(inv.id)} disabled={busyId === inv.id} className="btn btn-sm">{busyId === inv.id ? "Working…" : "Resend"}</button>}
+                  <button type="button" onClick={() => cancelInvite(inv)} disabled={busyId === inv.id} className="btn btn-sm btn-danger">{inv.status === "PENDING" && !expired ? "Cancel" : "Delete"}</button>
                 </div>
               );
             })}
@@ -105,6 +117,7 @@ export function MentorInvites() {
               </div>
             ))}
         </Collapsible>
+        </>}
       </section>
     </>
   );

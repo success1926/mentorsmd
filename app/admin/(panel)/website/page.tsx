@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { LoadingBlock, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 import { titleCase } from "@/lib/titleCase";
 import { fmtDateTime } from "@/lib/format";
 
@@ -16,16 +17,21 @@ export default function AdminWebsitePage() {
   const [pages, setPages] = useState<PageRow[] | null>(null);
   const [setupNeeded, setSetupNeeded] = useState(false);
 
-  useEffect(() => {
-    if (!isAdmin) return;
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(() => {
+    setFailed(false);
     fetch("/api/admin/website")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
         setPages(d.pages || []);
         setSetupNeeded(!!d.setupNeeded);
       })
-      .catch(() => setPages([]));
-  }, [isAdmin]);
+      .catch(() => setFailed(true));
+  }, []);
+  useEffect(() => {
+    if (isAdmin) load();
+  }, [isAdmin, load]);
 
   if (status === "loading") return <div className="page"><LoadingBlock lines={5} /></div>;
   if (!isAdmin) return <div className="page-narrow"><div className="alert alert-danger">Admin access required.</div></div>;
@@ -39,7 +45,8 @@ export default function AdminWebsitePage() {
       {setupNeeded && (
         <div className="alert alert-danger">The website editor&apos;s database table isn&apos;t set up yet (prisma/applied/website-editor-2026-10.sql). The site is showing its built-in text.</div>
       )}
-      {pages === null && <LoadingBlock lines={0} cards={4} title={false} />}
+      {failed && <LoadFailed onRetry={load} />}
+      {pages === null && !failed && <LoadingBlock lines={0} cards={4} title={false} />}
       <div className="stack" style={{ gap: 12 }}>
         {pages?.map((p) => (
           <Link key={p.key} href={`/admin/website/${p.key}`} className="card row" style={{ gap: 16, justifyContent: "space-between", flexWrap: "wrap" }}>

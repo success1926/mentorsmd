@@ -24,6 +24,8 @@ export default function Payouts() {
   const c = useColors();
   const pay = useApi<Pay>("/api/me/payouts");
   const st = useApi<Stripe>("/api/stripe/status");
+  // Also runs when the app comes back to the front: on Android the browser
+  // opens beside the app, so this is what sees the finished setup.
   useReloadOnFocus(() => { pay.reload(); st.reload(); });
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export default function Payouts() {
           <>
             <Note>{s.started ? "You started setup, but Stripe still needs a bit more before you can be paid." : "Connect a bank account to get paid. Stripe collects your bank details, tax info and ID directly. None of it is stored on MentorsMD."}</Note>
             {s.outstandingItems?.length ? (
-              <Card tone="warn" style={{ padding: 12 }}>
+              <Card tone="warn">
                 <TT style={{ color: c.warnFg }}>Stripe still needs:</TT>
                 {s.outstandingItems.map((it, i) => <Note key={i} style={{ color: c.warnFg }}>• {readable(it)}</Note>)}
               </Card>

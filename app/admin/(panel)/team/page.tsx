@@ -7,6 +7,7 @@ import { logOut } from "@/components/TopNav";
 import { CopyLink } from "@/components/admin/CopyLink";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { LoadingBlock, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 import { fmtDay } from "@/lib/format";
 import { TeamRoles, rolePickToBody, rolePickValue, type CustomRole } from "@/components/admin/TeamRoles";
 
@@ -23,10 +24,14 @@ export default function AdminTeamPage() {
   const [busy, setBusy] = useState(false);
   // `link`: the invite link, shown with a Copy button when the email failed.
   const [notice, setNotice] = useState<{ ok: boolean; text: string; link?: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busyInvite, setBusyInvite] = useState<string | null>(null);
+  const [busyMember, setBusyMember] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
 
   const load = useCallback(() => {
-    fetch("/api/admin/team").then((r) => r.json()).then((d) => (d.members ? setData(d) : null)).catch(() => {});
+    setFailed(false);
+    fetch("/api/admin/team").then((r) => (r.ok ? r.json() : Promise.reject())).then(setData).catch(() => setFailed(true));
   }, []);
   useEffect(() => {
     if (isAdmin) load();
@@ -40,7 +45,7 @@ export default function AdminTeamPage() {
   async function invite() {
     setBusy(true);
     setNotice(null);
-    const res = await fetch("/api/admin/team/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, ...rolePickToBody(role) }) });
+    const res = await fetch("/api/admin/team/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, ...rolePickToBody(role) }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setNotice({ ok: false, text: d.error || "Couldn't send the invite" });
@@ -51,8 +56,10 @@ export default function AdminTeamPage() {
 
   async function inviteAction(inv: any, method: "POST" | "DELETE") {
     if (method === "DELETE" && !(await confirm({ title: `Cancel the Invite for ${inv.email}?`, body: "Their link stops working.", confirmLabel: "Cancel Invite", cancelLabel: "Keep It", danger: true }))) return;
-    const res = await fetch(`/api/admin/team/invites/${inv.id}`, { method });
+    setBusyInvite(inv.id);
+    const res = await fetch(`/api/admin/team/invites/${inv.id}`, { method }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
+    setBusyInvite(null);
     if (res.ok && d.emailSent === false) setNotice({ ok: false, text: d.warning, link: d.link });
     else setNotice(res.ok ? { ok: true, text: method === "POST" ? `New invite link sent to ${inv.email}.` : "Invite cancelled." } : { ok: false, text: d.error || "That didn't work" });
     load();
@@ -63,12 +70,14 @@ export default function AdminTeamPage() {
       disable: { title: `Turn Off ${m.name}'s Admin Access?`, body: "They're logged out right away and can't log in until you turn it back on.", label: "Disable", danger: true },
       remove: { title: `Remove ${m.name} from the Team?`, body: "They're logged out right away and lose admin access for good (you can invite them again later).", label: "Remove", danger: true },
       "reset-2fa": { title: `Reset ${m.name}'s 2-Step Verification?`, body: "They're logged out and set it up again at their next login.", label: "Reset 2-Step" },
-      "end-sessions": { title: `Log ${m.name} out on every device?`, body: "They'll need to log in again.", label: "Log Out Everywhere" },
+      "end-sessions": { title: `Log ${m.name} Out on Every Device?`, body: "They'll need to log in again.", label: "Log Out Everywhere" },
     };
     const p = prompts[action];
     if (p && !(await confirm({ title: p.title, body: p.body, confirmLabel: p.label, danger: p.danger, typeToConfirm: action === "remove" ? m.name : undefined }))) return;
-    const res = await fetch(`/api/admin/team/members/${m.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
+    setBusyMember(m.id);
+    const res = await fetch(`/api/admin/team/members/${m.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
+    setBusyMember(null);
     if (!res.ok) return setNotice({ ok: false, text: d.error || "That didn't work" });
     if (d.loggedOut) return logOut("/login");
     setNotice({ ok: true, text: "Saved." });
@@ -104,7 +113,8 @@ export default function AdminTeamPage() {
 
       <section className="stack-sm">
         <h2 className="block-title">Members</h2>
-        {!data && <LoadingBlock lines={4} title={false} />}
+        {failed && <LoadFailed onRetry={load} />}
+        {!data && !failed && <LoadingBlock lines={4} title={false} />}
         {data && (
         <div className="card" style={{ padding: "4px 20px" }}>
           {data.members.map((m) => {
@@ -136,14 +146,14 @@ export default function AdminTeamPage() {
                         }}
                       />
                     )}
-                    {m.twoFactorMethod && <button type="button" className="btn btn-sm" onClick={() => memberAction(m, "reset-2fa")}>Reset 2-Step</button>}
-                    {!me && <button type="button" className="btn btn-sm" onClick={() => memberAction(m, "end-sessions")}>Log Out Everywhere</button>}
+                    {m.twoFactorMethod && <button type="button" className="btn btn-sm" disabled={busyMember === m.id} onClick={() => memberAction(m, "reset-2fa")}>Reset 2-Step</button>}
+                    {!me && <button type="button" className="btn btn-sm" disabled={busyMember === m.id} onClick={() => memberAction(m, "end-sessions")}>Log Out Everywhere</button>}
                     {!me && (m.adminDisabledAt ? (
-                      <button type="button" className="btn btn-sm btn-soft" onClick={() => memberAction(m, "enable")}>Turn Back On</button>
+                      <button type="button" className="btn btn-sm btn-soft" disabled={busyMember === m.id} onClick={() => memberAction(m, "enable")}>Turn Back On</button>
                     ) : (
-                      <button type="button" className="btn btn-sm" onClick={() => memberAction(m, "disable")}>Disable</button>
+                      <button type="button" className="btn btn-sm" disabled={busyMember === m.id} onClick={() => memberAction(m, "disable")}>Disable</button>
                     ))}
-                    {!me && <button type="button" className="btn btn-sm btn-danger" onClick={() => memberAction(m, "remove")}>Remove</button>}
+                    {!me && <button type="button" className="btn btn-sm btn-danger" disabled={busyMember === m.id} onClick={() => memberAction(m, "remove")}>Remove</button>}
                   </div>
                 )}
               </div>
@@ -151,7 +161,7 @@ export default function AdminTeamPage() {
           })}
         </div>
         )}
-        <span className="text-muted small">Disabling or removing someone logs them out immediately. There must always be at least one active Owner. Every change is in the Action log.</span>
+        <span className="text-muted small">Disabling or removing someone logs them out immediately. There must always be at least one active Owner. Every change is in the Action Log.</span>
       </section>
 
       {data && <TeamRoles roles={data.roles} isOwner={isOwner} onChanged={load} setNotice={setNotice} />}
@@ -171,8 +181,8 @@ export default function AdminTeamPage() {
                 <span className={`badge ${inv.expired ? "" : "badge-warning"}`}>{inv.expired ? "Expired" : "Pending"}</span>
                 {isOwner && (
                   <div className="row" style={{ gap: 6 }}>
-                    <button type="button" className="btn btn-sm" onClick={() => inviteAction(inv, "POST")}>Resend</button>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => inviteAction(inv, "DELETE")}>Cancel</button>
+                    <button type="button" className="btn btn-sm" disabled={busyInvite === inv.id} onClick={() => inviteAction(inv, "POST")}>{busyInvite === inv.id ? "Working…" : "Resend"}</button>
+                    <button type="button" className="btn btn-sm btn-danger" disabled={busyInvite === inv.id} onClick={() => inviteAction(inv, "DELETE")}>Cancel</button>
                   </div>
                 )}
               </div>
@@ -194,7 +204,7 @@ function SentryTest() {
   async function send() {
     setBusy(true);
     setMsg(null);
-    const res = await fetch("/api/admin/sentry-test", { method: "POST" });
+    const res = await fetch("/api/admin/sentry-test", { method: "POST" }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setMsg({ ok: false, text: d.error || "Couldn't send the test error" });

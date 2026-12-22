@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   const orders = orderIds.length
     ? await prisma.order.findMany({
         where: { id: { in: orderIds } },
-        select: { id: true, status: true, disputed: true, amount: true, gig: { select: { title: true } } },
+        select: { id: true, status: true, disputed: true, disputeResolvedAt: true, amount: true, gig: { select: { title: true } } },
       })
     : [];
   const byOrder = new Map(orders.map((o) => [o.id, o]));

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { CallEmail, SITE_URL, sendCallReminderEmail, sendIntroCallReminderEmail } from "@/lib/email";
+import { NOT_PAUSED_STUDENT } from "@/lib/gate";
 import { dayInZone, tzOrDefault, zonedToUtc } from "@/lib/tz";
 
 // Call reminders, for both the student and the mentor:
@@ -8,6 +9,8 @@ import { dayInZone, tzOrDefault, zonedToUtc } from "@/lib/tz";
 // Each is sent once (the sent time is stored on the call). Moving a call
 // clears them so they're sent again for the new time; cancelled calls are
 // skipped. Meant to run every 15 minutes (see /api/cron/call-reminders).
+// Not sent to either person while a student under 18 is paused waiting for a
+// parent's consent (the call can't be joined then).
 // Free intro calls (no order) get the same reminders, with their own email.
 const MORNING_REMINDER_TIME = "08:00";
 const HOUR_REMINDER_MINUTES = 60;
@@ -19,7 +22,7 @@ export async function runCallReminders(now: Date = new Date()) {
       status: "BOOKED",
       startTime: { gt: now, lt: new Date(now.getTime() + 26 * 3600_000) },
       AND: [
-        { OR: [{ order: { status: { in: ["IN_ESCROW", "COMPLETED"] } } }, { kind: "INTRO" }] },
+        { OR: [{ order: { status: { in: ["IN_ESCROW", "COMPLETED"] }, buyer: NOT_PAUSED_STUDENT } }, { kind: "INTRO", student: NOT_PAUSED_STUDENT }] },
         { OR: [{ hourReminderAt: null }, { morningReminderStudentAt: null }, { morningReminderMentorAt: null }] },
       ],
     },

@@ -7,7 +7,7 @@ import { parseMentorProfile } from "@/lib/mentorProfileInput";
 import { profileFieldsSelect, profileProgress } from "@/lib/profileCompleteness";
 import { syncProfileComplete } from "@/lib/profileSync";
 import { checkText } from "@/lib/moderation";
-import { createFlagsForFindings } from "@/lib/flags";
+import { createFlagsForFindings, textKey } from "@/lib/flags";
 import { hasAvailability } from "@/lib/schedule";
 import { isValidTimeZone } from "@/lib/tz";
 import { RESERVED_NAME_ERROR, isReservedName } from "@/lib/reservedNames";
@@ -184,7 +184,7 @@ export async function PATCH(req: Request) {
       await createFlagsForFindings(checkText(text).findings, {
         evidence: text.slice(0, 2000),
         subjectUserId: userId,
-        dedupeKey: `profile:${userId}:${text.length}`,
+        dedupeKey: `profile:${userId}:${textKey(text)}`,
       });
     }
   }

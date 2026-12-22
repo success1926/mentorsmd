@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
 import { useConfirm } from "@/components/ConfirmDialog";
 
 // "Sync to your calendar": a private calendar link (ICS feed) with the
@@ -33,18 +34,29 @@ function CopyField({ value, label }: { value: string; label: string }) {
 }
 
 export function CalendarSync({ showTitle = true }: { isMentor?: boolean; showTitle?: boolean }) {
-  const [feedUrl, setFeedUrl] = useState<string | null>(null);
+  // undefined = not known yet. "Connect" only shows once we know there is no
+  // link: it makes a new one, which would stop a working one.
+  const [feedUrl, setFeedUrl] = useState<string | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const { confirm, dialog } = useConfirm();
 
-  useEffect(() => {
-    fetch("/api/profile/calendar").then((r) => r.json()).then((d) => setFeedUrl(d.feedUrl)).catch(() => {});
+  const load = useCallback(() => {
+    setFailed(false);
+    fetch("/api/profile/calendar").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setFeedUrl(d.feedUrl ?? null)).catch(() => setFailed(true));
   }, []);
+  useEffect(load, [load]);
 
   async function calendarFeed(method: "POST" | "DELETE") {
     if (method === "POST" && feedUrl && !(await confirm({ title: "Reset Your Calendar Link?", body: "The old link stops working and you'll need to add the new one to your calendar.", confirmLabel: "Reset Link" }))) return;
-    const res = await fetch("/api/profile/calendar", { method });
+    setBusy(true);
+    setError("");
+    const res = await fetch("/api/profile/calendar", { method }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
-    if (res.ok) setFeedUrl(d.feedUrl);
+    setBusy(false);
+    if (!res.ok) return setError(d.error || "That didn't work. Try again.");
+    setFeedUrl(d.feedUrl ?? null);
   }
 
   const webcal = feedUrl ? feedUrl.replace(/^https?:/, "webcal:") : "";
@@ -52,7 +64,7 @@ export function CalendarSync({ showTitle = true }: { isMentor?: boolean; showTit
   return (
     <div className="stack">
       {dialog}
-      {showTitle && <b>Sync to Your Calendar</b>}
+      {showTitle && <b className="card-title">Sync to Your Calendar</b>}
       <span className="text-secondary small">
         Your booked calls appear in your calendar and update on their own. This link is private, so don&apos;t share it.
       </span>
@@ -65,13 +77,18 @@ export function CalendarSync({ showTitle = true }: { isMentor?: boolean; showTit
           </div>
           <CopyField label="Or Copy the Calendar Link" value={feedUrl} />
           <div className="row-wrap">
-            <button className="btn btn-ghost btn-sm" onClick={() => calendarFeed("POST")}>Reset Link</button>
-            <button className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} onClick={() => calendarFeed("DELETE")}>Disconnect</button>
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => calendarFeed("POST")}>Reset Link</button>
+            <button className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} disabled={busy} onClick={() => calendarFeed("DELETE")}>Disconnect</button>
           </div>
         </>
+      ) : failed ? (
+        <LoadFailed text="Couldn't load your calendar link." onRetry={load} />
+      ) : feedUrl === undefined ? (
+        <span className="text-muted small">Loading…</span>
       ) : (
-        <button className="btn btn-primary btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => calendarFeed("POST")}>Connect My Calendar</button>
+        <button className="btn btn-primary btn-sm" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => calendarFeed("POST")}>Connect My Calendar</button>
       )}
+      {error && <div role="alert" className="alert alert-danger small">{error}</div>}
     </div>
   );
 }

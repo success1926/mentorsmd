@@ -137,7 +137,7 @@ body:has(.area-shell) { background: #FAF9FD; }
 .area-main .stack-lg > .page-header, .area-main .stack > .page-header { margin-bottom: 0; }
 .area-main .page-title { font-size: clamp(36px, 4.3vw, 62px); line-height: 1.04; letter-spacing: -0.02em; }
 .area-main.adm-main .page-title { font-size: clamp(32px, 3.6vw, 52px); }
-.area-main .lede { font-size: 18px; max-width: 680px; }
+.area-main .lede { font-size: 18px; max-width: 760px; text-wrap: pretty; }
 .area-main[data-strip] :is(.page, .page-mid, .page-narrow) .page-header { padding: clamp(24px, 3.6vw, 52px); min-height: 210px; border-radius: 10px; background: var(--primary-ink) center / cover no-repeat; color: #fff; margin-bottom: 24px; }
 .area-main[data-strip="plum"] :is(.page, .page-mid, .page-narrow) .page-header { background-image: url(/images/areas/plum.webp); }
 .area-main[data-strip="blue"] :is(.page, .page-mid, .page-narrow) .page-header { background-image: url(/images/areas/blue.webp); }
@@ -323,7 +323,9 @@ body:has(.area-shell) { background: #FAF9FD; }
   .area-main .page, .area-main .page-mid, .area-main .page-narrow, .area-main .container { padding: 8px 16px 64px; }
   .ar-home { gap: 34px; }
   .ar-att > li { flex-wrap: wrap; gap: 8px 14px; }
-  .ar-att-text { flex-basis: calc(100% - 40px); }
+  .ar-att > li { align-items: flex-start; }
+  .ar-att-dot { margin-top: 9px; }
+  .ar-att-text { flex: 1 1 190px; }
   .ar-att-actions { margin-left: 23px; }
   .ar-nums-line { grid-template-columns: 1.2fr 1fr; }
   .ar-feed a { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
@@ -349,12 +351,18 @@ body:has(.area-shell) { background: #FAF9FD; }
 .area-main .inbox-2 { grid-template-columns: 250px minmax(0, 1fr); }
 .area-main .thread-head { flex-wrap: wrap; }
 .area-main .thread-who { min-width: 0; overflow-wrap: anywhere; }
-.area-main .thread-who .row { min-width: 0; } .area-main .thread-who b { min-width: 0; }
-@media (max-width: 600px) { .area-main .thread-who { flex-basis: calc(100% - 64px); } }
+.area-main .thread-who .row { min-width: 0; flex-wrap: wrap; gap: 2px 8px !important; } .area-main .thread-who b { min-width: 0; }
+@media (max-width: 600px) {
+  .area-main .thread-who { flex-basis: calc(100% - 112px); }
+  /* "…" stays beside the name; the buttons go on the line below. */
+  .area-main .thread-head > .menu-wrap { order: 1; margin-left: auto; }
+  .area-main .thread-head > .btn { order: 2; }
+}
 /* Admin lists on phones: long emails and notes wrap instead of pushing the page wider. */
 @media (max-width: 600px) {
-  .area-main .list-row > .grow { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
-  .area-main .card span, .area-main .kv-grid > div { overflow-wrap: anywhere; min-width: 0; }
+  .area-main .list-row { flex-wrap: wrap; }
+  .area-main .list-row > .grow { flex-basis: 60%; min-width: 0; overflow-wrap: break-word; }
+  .area-main .card span:not(.badge):not(.btn):not(.nowrap), .area-main .kv-grid > div { overflow-wrap: break-word; min-width: 0; }
 }
 @media (max-width: 1600px) {
   .area-main .inbox { grid-template-columns: 260px minmax(0, 1fr); }
@@ -394,3 +402,58 @@ body:has(.area-shell) { background: #FAF9FD; }
 .setup-rail a[aria-current="step"] span { background: var(--primary); color: #fff; }
 @media (max-width: 960px) { .setup { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .setup-rail { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .setup-rail a { white-space: nowrap; } }
+
+/* ---------- Spacing fixes from the Dec 2026 screen review ---------- */
+/* Text-only buttons on their own line start where the text above them starts. */
+.btn-flush { margin-left: -21px; }
+.btn-flush.btn-sm { margin-left: -14px; }
+.area-main .btn-link-inline { align-self: center; padding-block: 0; margin-block: 0; }
+.pkg-attach { padding: 11px 10px; flex-shrink: 0; }
+.ws-list-item > summary .collapse-title { flex-shrink: 0; }
+.ws-list-item > summary .collapse-meta { min-width: 0; }
+/* A status badge inside a serif card heading keeps the badge lettering. */
+.area-main :is(.block-title, .card-title, .adm-card-title) .badge { font-family: var(--font-body); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.area-main :is(.alert, .callout, .row, .row-wrap, .call-row) > svg { flex-shrink: 0; }
+/* A long title gives way before the price or switch beside it does. */
+.area-main .between > .card-title { min-width: 0; overflow-wrap: anywhere; }
+.area-main .pkg-line > :last-child:not(:first-child) { flex-shrink: 0; }
+.area-main .settings-section-text { flex: 1; }
+/* Conversation list: long names keep their room; the under-18 badge drops below when it has to. */
+.area-main .inbox-name { display: flex; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
+.area-main .inbox-name b { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) { .area-main .inbox-2 > .thread { display: none; } .area-main .inbox-2 { min-height: 0; height: auto; } }
+@media (max-width: 720px) {
+  /* Tables too wide for a phone become one small block per row (data-label on each cell). */
+  .area-main .table-wrap:has(> .stack-phone) { overflow: visible; }
+  .stack-phone, .stack-phone tbody, .stack-phone tr, .stack-phone td { display: block; width: 100%; }
+  .stack-phone thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .stack-phone tr { padding: 14px 0; border-bottom: 1px solid var(--rule, var(--line)); }
+  .stack-phone tr:last-child { border-bottom: 0; }
+  .area-main .stack-phone td, .area-main .stack-phone td.wrap-cell { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-width: 0; padding: 4px 0; border: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .area-main .stack-phone td::before { content: attr(data-label); flex-shrink: 0; color: var(--muted); font-size: 14px; font-weight: 400; text-align: left; }
+  .area-main .stack-phone td:not([data-label]), .area-main .stack-phone td[data-label=""] { display: block; text-align: left; }
+  .area-main .stack-phone td:not([data-label])::before, .area-main .stack-phone td[data-label=""]::before { content: none; }
+  .area-main .stack-phone td:empty { display: none; }
+  /* Fingers need more room than a mouse. */
+  .area-main .btn-link, .area-main .link-btn { padding-block: 8px; margin-block: -4px; }
+  .area-main .wr-tab { min-height: 36px; padding: 6px 13px; }
+  .area-main .wr-tool button { min-width: 36px; min-height: 36px; }
+  .area-main .data-table th button { min-height: 36px; }
+}
+@media (max-width: 600px) {
+  .area-main .call-row > .grow { flex-basis: calc(100% - 40px); }
+  .area-main .thread-compose { gap: 6px; padding: 12px; }
+  .area-main .thread-compose .btn { padding-inline: 14px; }
+  .area-main .thread-compose .btn-ghost { padding-inline: 8px; }
+}
+/* Credit history: the amount stays on the right on phones, the date goes under the text. */
+@media (max-width: 600px) {
+  .area-main .credit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; align-items: start; }
+  .area-main .credit-row > .text-muted { grid-column: 1; grid-row: 2; }
+  .area-main .credit-row > b { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 360px) {
+  .ar-nums-line b { font-size: 26px; white-space: nowrap; }
+  .area-main .time-input { width: 88px; padding: 8px 4px; font-size: 14px; }
+  .area-main .time-input::-webkit-calendar-picker-indicator { display: none; }
+}

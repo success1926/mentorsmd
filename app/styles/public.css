@@ -186,7 +186,7 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .path-card.is-wide { grid-column: 1 / -1; flex-direction: row; min-height: 520px; }
 .path-card.is-wide .path-text { width: 38%; flex: none; }
 .path-card.is-wide .path-pic { margin: 48px 0 0; }
-.path-note { position: absolute; left: 24px; right: 24px; bottom: 24px; max-width: 360px; background: #fff; color: var(--ink); border-radius: 12px; padding: 16px 18px; margin: 0; font-size: 15px; box-shadow: 0 20px 40px -14px rgba(10, 5, 40, 0.5); }
+.path-note { position: absolute; left: 24px; right: 24px; bottom: 24px; max-width: 360px; background: #fff; color: var(--ink); border-radius: 10px; padding: 16px 18px; margin: 0; font-size: 15px; box-shadow: 0 20px 40px -14px rgba(10, 5, 40, 0.5); }
 .path-note .eyebrow { display: block; font-size: 12px; margin-bottom: 6px; }
 .path-ticks { list-style: none; }
 .path-ticks li { display: flex; align-items: center; gap: 11px; padding: 7px 0; font-weight: 500; }
@@ -262,6 +262,7 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .dark-band.vet-band .step-grid p { color: #CFC9E4; }
 .vet-link { margin-top: 44px; }
 .step-grid { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px 20px; }
+@media (min-width: 640px) and (max-width: 1000px) { .step-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .step-grid li { border-top: 2px solid var(--primary); padding-top: 20px; }
 .step-grid .vet-num { font: 300 20px var(--font-display); color: var(--primary); }
 .step-grid h3 { font: 300 27px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 34px 0 12px; }
@@ -510,6 +511,9 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .review-summary-avg { font: 300 56px/1 var(--font-display); }
 .review-summary-text { gap: 2px; align-items: flex-start; }
 .wall-grid { column-gap: 24px; }
+/* Three or fewer reviews fill the row instead of leaving an empty column. */
+.wall-grid:not(:has(> :nth-child(4))) { columns: 3 260px; }
+.wall-grid:not(:has(> :nth-child(3))) { columns: 2 260px; }
 .testi { break-inside: avoid; margin-bottom: 24px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 28px; display: flex; flex-direction: column; gap: 16px; }
 .testi-head { gap: 14px; }
 .testi-avatar { width: 48px; height: 48px; border-radius: 8px; }
@@ -602,9 +606,10 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
   .gb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .how, .safety-cols, .form-band-cols, .legal-cols, .pf-cols { grid-template-columns: minmax(0, 1fr); }
   .safety-l, .legal-toc { position: static; }
-  .legal-toc { max-height: 230px; }
+  .legal-toc { max-height: 260px; border-bottom: 1px solid #D9D3E6; -webkit-mask-image: linear-gradient(#000 78%, rgba(0, 0, 0, 0.25)); mask-image: linear-gradient(#000 78%, rgba(0, 0, 0, 0.25)); }
   .how-frame { position: relative; top: 0; order: -1; aspect-ratio: 1.2; }
   .form-first > :last-child { order: -1; }
+  .form-band-cols.form-first { row-gap: 56px; }
   .pf-main, .pf-buy { grid-column: 1; grid-row: auto; }
   .pf-buy { position: static; }
   .pf-pop { display: none; }
@@ -612,7 +617,7 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
   .contact-form { padding: 64px 0 40px; }
   .contact-other { padding: 24px 0 80px; }
   .contact-other { isolation: isolate; }
-  .contact-other::before { content: ""; position: absolute; z-index: -2; inset: 0; background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); }
+  .contact-other::before { content: ""; position: absolute; z-index: -2; inset: -2px 0 0; background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); }
   .auth-wrap { grid-template-columns: minmax(0, 1fr); }
   .auth-art { display: none; }
 }
@@ -690,3 +695,10 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 .skip-link:focus { left: 8px; position: fixed; }
 body:has(.area-shell) .skip-link { display: none; }
 .site-main:focus { outline: none; }
+
+/* The buy box has its own layer (it is sticky), and its pop-ups open inside it.
+   While one is open, lift the box above the menu bar and the compare bar. */
+.pf-buy:has(.modal-scrim) { z-index: 101; }
+/* The page area is its own layer, below the menu bar. While a pop-up is open
+   it isn't, so the pop-up covers the menu bar instead of sliding under it. */
+.site-main:has(.modal-scrim) { isolation: auto; }

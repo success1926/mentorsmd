@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Avatar } from "@/components/Avatar";
+import { LoadFailed } from "@/components/LoadFailed";
 import { MedicalSchoolPicker } from "@/components/MedicalSchoolPicker";
 import { EDITOR_STEPS, MentorProfileEditor, ProfileStep, type EditorState } from "@/components/MentorProfileEditor";
 import { PreviewProfileButton, notifyProfileChanged, useMentorStatus } from "@/components/MentorShell";
@@ -38,15 +39,17 @@ export default function MyProfilePage() {
   const [draft, setDraft] = useState<EditorState | null>(null);
   const [basics, setBasics] = useState<Basics | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const opened = useRef(false);
   const status = useMentorStatus();
 
   const loadProfile = useCallback(() => {
+    setFailed(false);
     return fetch("/api/profile")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
         const p = d.profile;
-        if (!p) return;
+        if (!p) return setFailed(true);
         setProfile(p);
         setPhotoUrl(p.photoUrl);
         setBasics((b) => b ?? { credential: p.credential || "", medicalSchool: p.medicalSchool || "", undergradSchool: p.undergradSchool || "", mentorStage: p.mentorStage || "", schoolType: p.schoolType || "" });
@@ -59,7 +62,7 @@ export default function MyProfilePage() {
           setOpenId(STEP_IDS.includes(hash) ? hash : STEP_IDS.find((id) => KEY_OF[id] === firstTodo) ?? null);
         }
       })
-      .catch(() => {});
+      .catch(() => setFailed(true));
   }, []);
 
   useEffect(() => {
@@ -78,6 +81,7 @@ export default function MyProfilePage() {
   }, [loadProfile]);
 
   if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your Account</Link></div></div>;
+  if (failed && !profile) return <div className="page-mid"><LoadFailed text="Couldn't load your profile." onRetry={loadProfile} /></div>;
   if (!profile || !basics) return <div className="page-mid"><LoadingBlock lines={3} cards={4} /></div>;
 
   const progress = profile.progress as { sections: ProfileSection[]; done: number; total: number; complete: boolean };
@@ -184,7 +188,14 @@ export default function MyProfilePage() {
           <PreviewCard profile={profile} basics={basics} photoUrl={photoUrl} draft={draft} rateCents={rateCents} />
           <span className="text-muted small">Updates as you edit. The roles line only shows if you answered Yes.</span>
           <div className="card stack-sm" style={{ padding: 16 }}>
-            {!progress.complete ? (
+            {!progress.complete && status?.mentor?.listed ? (
+              <>
+                <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Live on Browse</b></span>
+                <span className="text-secondary small">
+                  Still to do: {left.map((s) => s.label).join(", ")}. You stay on Browse while you finish.
+                </span>
+              </>
+            ) : !progress.complete ? (
               <>
                 <span className="row" style={{ gap: 8 }}><span className="mentor-status-dot warn" aria-hidden="true" /><b>Hidden Until All Required Steps Are Done</b></span>
                 <span className="text-secondary small">
@@ -250,18 +261,19 @@ function BasicsStep({ profile, basics, setBasics, photoUrl, setPhotoUrl, status,
   async function save() {
     setSaving(true);
     setMsg(null);
-    // Only what's filled in: each one is checked on its own by the server.
+    // Only what's filled in, plus anything that was saved before and is empty
+    // now (the server says if it can't be empty).
     const body: Record<string, string | null> = {};
-    if (basics.credential.trim()) body.credential = basics.credential;
+    if (basics.credential.trim() || profile.credential) body.credential = basics.credential;
     if (usesOwnSchool(basics.mentorStage)) {
       // Their own school required, medical school optional (can be cleared).
       body.undergradSchool = basics.undergradSchool;
       body.medicalSchool = basics.medicalSchool;
-    } else if (basics.medicalSchool.trim()) body.medicalSchool = basics.medicalSchool;
+    } else if (basics.medicalSchool.trim() || profile.medicalSchool) body.medicalSchool = basics.medicalSchool;
     if (basics.mentorStage) body.mentorStage = basics.mentorStage;
     if (basics.schoolType) body.schoolType = basics.schoolType;
     else if (typeOptional) body.schoolType = null;
-    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setSaving(false);
     setMsg(res.ok ? { ok: true, text: "Saved." } : { ok: false, text: d.error || "Couldn't save" });

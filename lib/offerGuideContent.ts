@@ -30,10 +30,10 @@ export const GUIDE_DEFAULTS = {
   ],
   packageExamples: [
     {
-      title: "Personal Statement, Start To Finish",
+      title: "Personal Statement, Start to Finish",
       hours: "6",
       format: "WRITTEN_CALL",
-      topic: "Personal statement",
+      topic: "Personal Statement",
       included:
         "A 60-minute call to find your themes and story, about 4 hours of written feedback across your drafts, and a 60-minute call to go over the near-final version. You write every draft; I give feedback. Please send your activities list before the first call.",
       note: "Say roughly how many drafts the written hours usually cover.",
@@ -51,7 +51,7 @@ export const GUIDE_DEFAULTS = {
       title: "MMI Practice Series",
       hours: "3",
       format: "LIVE",
-      topic: "MMI prep",
+      topic: "MMI Prep",
       included:
         "Three 60-minute mock MMI sessions on video. Each one runs practice stations with timed answers, then direct feedback on structure, reasoning and delivery. Tell me your interview dates and schools before we start so we can focus on what matters most.",
       note: "A shorter version works too: 30-minute calls can use the hours in smaller pieces.",
@@ -60,7 +60,7 @@ export const GUIDE_DEFAULTS = {
       title: "Traditional Interview Prep",
       hours: "2",
       format: "LIVE",
-      topic: "Traditional interview prep",
+      topic: "Traditional Interview Prep",
       included:
         "Two 60-minute mock interviews on video, using common questions and questions drawn from your own application. After each one you get direct feedback on your answers. Please share your application and the school you're interviewing at before the first call.",
       note: "Good for a student with an interview coming up and a clear goal.",
@@ -69,7 +69,7 @@ export const GUIDE_DEFAULTS = {
       title: "School List Review",
       hours: "2",
       format: "WRITTEN_CALL",
-      topic: "School list & strategy",
+      topic: "School List & Strategy",
       included:
         "One hour reviewing your stats, activities and current school list, with written comments, then a 60-minute call to go through where to apply and why. Please send your MCAT, GPA, activities and draft list first. You leave with a list you understand.",
       note: "Advise on fit and strategy. Don't promise what any school will decide.",
@@ -78,7 +78,7 @@ export const GUIDE_DEFAULTS = {
       title: "Reapplicant Review",
       hours: "4",
       format: "WRITTEN_CALL",
-      topic: "Reapplicant review",
+      topic: "Reapplicant Review",
       included:
         "About 2 hours reviewing your last application in writing, a 60-minute call on what to change this cycle, and a 60-minute follow-up call on your plan. Please send your last application and any feedback you received from schools before we start.",
       note: "Good for a student who needs a plan before they need edits.",

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { docForUser, logEvent } from "@/lib/writing";
+import { docForUser, logEvent, sendCheck } from "@/lib/writing";
 import { SITE_URL, sendWritingReminderEmail } from "@/lib/email";
 
 const DAY = 24 * 3600 * 1000;
@@ -22,6 +22,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!r) return NextResponse.json({ error: "There's no open request to remind them about." }, { status: 400 });
   const last = (r.remindedAt || r.createdAt).getTime();
   if (Date.now() - last < DAY) return NextResponse.json({ error: "You can send a reminder once a day. Try again tomorrow." }, { status: 429 });
+  const blocked = await sendCheck(me.id);
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
   const claim = await prisma.writingRequest.updateMany({ where: { id: r.id, remindedAt: r.remindedAt }, data: { remindedAt: new Date() } });
   if (!claim.count) return NextResponse.json({ ok: true });
   const days = Math.max(1, Math.round((Date.now() - r.createdAt.getTime()) / DAY));

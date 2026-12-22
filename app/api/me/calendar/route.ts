@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { JOIN_CLOSES_MINUTES_AFTER } from "@/lib/calls";
 import { dueDayOf } from "@/lib/schedule";
 import { requireUser } from "@/lib/session";
 
@@ -16,6 +17,8 @@ export async function GET() {
   const isMentor = role === "SELLER";
   const now = new Date();
   const since = new Date(now.getTime() - 60 * 24 * 3600_000);
+  // A call counts as upcoming until its room closes (joinState in lib/calls.ts), so people can get back in.
+  const roomClosed = new Date(now.getTime() - JOIN_CLOSES_MINUTES_AFTER * 60_000);
 
   // Upcoming and past calls are read separately, so a busy mentor's many
   // past calls can never push upcoming ones past the limit.
@@ -42,14 +45,14 @@ export async function GET() {
 
   const [upcomingCalls, pastCalls, dueOrders, busyDates, me] = await Promise.all([
     prisma.callBooking.findMany({
-      where: { ...callWhere, endTime: { gt: now } },
+      where: { ...callWhere, endTime: { gt: roomClosed } },
       include: callInclude,
       orderBy: { startTime: "asc" },
       take: 1000,
     }),
     // The last 60 days, newest first.
     prisma.callBooking.findMany({
-      where: { ...callWhere, endTime: { lte: now }, startTime: { gte: since } },
+      where: { ...callWhere, endTime: { lte: roomClosed }, startTime: { gte: since } },
       include: callInclude,
       orderBy: { startTime: "desc" },
       take: 200,

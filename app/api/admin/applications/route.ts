@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
+import { withInviteAgain } from "@/lib/invites";
 
 // Admin -> Applications: every mentor application, newest first.
 export async function GET() {
@@ -27,7 +28,8 @@ export async function GET() {
       status: true,
       createdAt: true,
       decidedAt: true,
+      inviteId: true,
     },
   });
-  return NextResponse.json({ applications });
+  return NextResponse.json({ applications: await withInviteAgain(applications) });
 }

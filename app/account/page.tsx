@@ -17,6 +17,7 @@ import { DeleteAccount } from "@/components/DeleteAccount";
 import { SettingsRow, SettingsSection } from "@/components/SettingsSection";
 import { Alert, LoadingBlock, PageHeader, SaveStatus } from "@/components/ui";
 import { fmtDay } from "@/lib/format";
+import { postJson } from "@/lib/postJson";
 
 const LIMITS = { name: 100 };
 
@@ -35,7 +36,7 @@ export default function AccountPage() {
   const isSeller = (session?.user as any)?.role === "SELLER";
   const isStudent = (session?.user as any)?.role === "BUYER";
   const [profile, setProfile] = useState<any>(null);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<"" | "ended" | "failed">("");
 
   useEffect(() => {
     if (isSeller) router.replace(mentorAccountRedirect(window.location.hash, window.location.search));
@@ -47,12 +48,13 @@ export default function AccountPage() {
 
   function loadProfile() {
     return fetch("/api/profile")
-      .then((r) => r.json())
-      .then(({ profile }) => {
-        if (!profile) return setLoadError(true);
+      .then(async (r) => {
+        const { profile } = await r.json().catch(() => ({ profile: null }));
+        if (!r.ok || !profile) return setLoadError(r.status === 401 ? "ended" : "failed");
         setProfile(profile);
+        setLoadError("");
       })
-      .catch(() => setLoadError(true));
+      .catch(() => setLoadError("failed"));
   }
 
   useEffect(() => {
@@ -78,7 +80,15 @@ export default function AccountPage() {
     );
   }
   if (isSeller) return <div className="page-mid"><LoadingBlock lines={2} label="Opening Your Mentor Settings…" /></div>;
-  if (loadError) return <div className="page-mid"><Alert tone="danger">Your session has ended. <Link href="/login" className="link">Log In Again</Link>.</Alert></div>;
+  if (loadError === "failed" && !profile) {
+    return (
+      <div className="page-mid stack">
+        <Alert tone="danger">Couldn&apos;t load your settings. Check your connection and try again.</Alert>
+        <button type="button" className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={() => { setLoadError(""); loadProfile(); }}>Try Again</button>
+      </div>
+    );
+  }
+  if (loadError === "ended") return <div className="page-mid"><Alert tone="danger">Your session has ended. <Link href="/login" className="link">Log In Again</Link>.</Alert></div>;
   if (!profile) return <div className="page-mid"><LoadingBlock lines={3} cards={3} /></div>;
   return <AccountSettings profile={profile} isStudent={isStudent} onReload={loadProfile} />;
 }
@@ -90,10 +100,9 @@ function NameSection({ profile, onSaved, signIn, onChangePassword }: { profile: 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSave({ state: "saving" });
-    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-    const data = await res.json().catch(() => ({}));
-    setSave(res.ok ? { state: "saved" } : { state: "error", error: data.error || "Couldn't save" });
-    if (res.ok) onSaved();
+    const { ok, data } = await postJson("/api/profile", { name }, "PATCH");
+    setSave(ok ? { state: "saved" } : { state: "error", error: data.error || "Couldn't save" });
+    if (ok) onSaved();
   }
   return (
     <SettingsSection id="profile" title={signIn ? "Name & Sign-in" : "Your Name"}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { photoSrc } from "@/lib/photo";
+import { CANT_CONNECT } from "@/lib/postJson";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { momentOn } from "@/lib/moments";
 import { burstFrom, SMALL } from "@/lib/confetti";
@@ -62,7 +63,7 @@ export function Booker({
   details?: React.ReactNode; // extra lines in the left column (hours used, price)
   blocked?: React.ReactNode; // shown instead of the calendar when booking isn't possible
   confirmLabel?: string;
-  onConfirm: (startIso: string) => Promise<string | null>; // returns an error message, or null
+  onConfirm: (startIso: string) => Promise<string | null | false>; // an error message, null when it's booked, or false when it's going to the payment page first
   onCancel?: () => void;
   onMessage?: () => void; // "Message [mentor]" when there are no times
   emptyHint?: React.ReactNode;
@@ -196,8 +197,8 @@ export function Booker({
     setError("");
     // Measured now: on success the page may close the pop-up before the confetti starts.
     const at = confirmRef.current?.getBoundingClientRect() || null;
-    const err = await onConfirm(picked);
-    if (!err && momentOn("booking")) {
+    const err = await onConfirm(picked).catch(() => CANT_CONNECT);
+    if (err === null && momentOn("booking")) {
       setBooked(true);
       burstFrom(at, SMALL);
       flyChip(at, "Booked ✓");
@@ -235,7 +236,7 @@ export function Booker({
         {durations ? (
           <li>
             <ClockIcon />
-            <span className="booker-durations" role="radiogroup" aria-label="Call length">
+            <span className="booker-durations" role="radiogroup" aria-label="Call Length">
               {durations.options.map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={durations.value === m} className="booker-chip" onClick={() => durations.onChange(m)}>
                   {m} min
@@ -274,7 +275,7 @@ export function Booker({
     body = (
       <div className="booker-msg">
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
-        <div className="alert alert-danger">{loadError} <button className="link-btn link" onClick={load}>Try again</button></div>
+        <div className="alert alert-danger">{loadError} <button className="link-btn link" onClick={load}>Try Again</button></div>
       </div>
     );
   } else if (empty) {

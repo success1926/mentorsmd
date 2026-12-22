@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PeopleTabs } from "@/components/admin/AdminTabs";
 import { EmptyState, LoadingBlock, StatusBadge, tintFor, initialsOf } from "@/components/ui";
 import { Modal } from "@/components/Modal";
@@ -12,6 +12,7 @@ import { CREDIT_REASON_LABEL } from "@/lib/hours";
 import { useAdminCan } from "@/components/admin/AdminShell";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { fmtDay } from "@/lib/format";
+import { LoadFailed } from "@/components/LoadFailed";
 
 // Admin -> People: mentors and students, with pause / remove / restore,
 // health badges and "View", which opens the person's details in a panel
@@ -27,16 +28,24 @@ export function People() {
   const [counts, setCounts] = useState<{ mentors: number; students: number } | null>(null);
   const [viewing, setViewing] = useState<string | null>(() => sp?.get("view") || null);
 
+  const [failed, setFailed] = useState(false);
+  const router = useRouter();
+
+  // Only the newest search counts, so a slow older answer can't replace it.
+  const latest = useRef(0);
   const load = useCallback(() => {
+    const n = ++latest.current;
+    setFailed(false);
     const params = new URLSearchParams({ role });
     if (q.trim()) params.set("q", q.trim());
     fetch(`/api/admin/users?${params}`)
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
+        if (n !== latest.current) return;
         setUsers(d.users || []);
         setCounts(d.counts || null);
       })
-      .catch(() => setUsers([]));
+      .catch(() => n === latest.current && setFailed(true));
   }, [role, q]);
 
   useEffect(() => {
@@ -52,10 +61,11 @@ export function People() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, reason, both }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return d.error || "Couldn't update";
     load();
+    router.refresh(); // the counts in the menu
     if (action === "remove" && d.activeOrders > 0) {
       setTimeout(() => notify("Removed", `${u.name} has ${d.activeOrders} active order${d.activeOrders === 1 ? "" : "s"}. Open each one to refund or release it.`), 0);
     }
@@ -91,7 +101,7 @@ export function People() {
       });
     } else {
       const err = await send(u, action);
-      if (err) notify("Couldn't update", err);
+      if (err) notify("Couldn't Update", err);
     }
   }
   return (
@@ -102,7 +112,8 @@ export function People() {
         <input className="input grow" type="search" style={{ marginBottom: 0 }} placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
         <a className="btn btn-sm" href={`/api/admin/users?${new URLSearchParams({ role, format: "csv", ...(q.trim() ? { q: q.trim() } : {}) })}`} download>Download CSV</a>
       </div>
-      {users === null && <LoadingBlock lines={5} title={false} />}
+      {failed && <LoadFailed onRetry={load} />}
+      {users === null && !failed && <LoadingBlock lines={5} title={false} />}
       {users?.length === 0 &&
         (q.trim() ? (
           <EmptyState action={<button type="button" className="btn btn-sm" onClick={() => setQ("")}>Clear Search</button>}>
@@ -115,18 +126,20 @@ export function People() {
       <div className="card" style={{ padding: "4px 20px" }}>
         {users.map((u) => (
             <div key={u.id} className="list-row" style={{ flexWrap: "wrap" }}>
+              <div className="row grow" style={{ gap: 12, flexWrap: "nowrap", minWidth: 220 }}>
               {u.photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={u.photoUrl} alt="" className="avatar" style={{ width: 40, height: 40, objectFit: "cover" }} />
+                <img src={u.photoUrl} alt="" className="avatar" style={{ width: 40, height: 40, objectFit: "cover", flexShrink: 0 }} />
               ) : (
-                <span className="avatar" style={{ width: 40, height: 40, fontSize: 15, background: tintFor(u.id) }}>{initialsOf(u.name)}</span>
+                <span className="avatar" style={{ width: 40, height: 40, fontSize: 15, flexShrink: 0, background: tintFor(u.id) }}>{initialsOf(u.name)}</span>
               )}
-              <div className="grow stack-sm" style={{ gap: 2, minWidth: 180 }}>
+              <div className="grow stack-sm" style={{ gap: 2, minWidth: 0, overflowWrap: "anywhere" }}>
                 <b style={{ fontSize: 15 }}>{u.name}</b>
                 <span className="text-muted">
                   {u.email} · joined {fmtDay(u.createdAt)}
                   {role === "SELLER" ? ` · ${u._count.gigs} package${u._count.gigs === 1 ? "" : "s"} · ${u._count.sellerOrders} orders` : ` · ${u._count.buyerOrders} orders`}
                 </span>
+              </div>
               </div>
               {u.health && <span className={`badge ${u.health === "Good" ? "badge-success" : u.health === "Watch" ? "badge-warning" : "badge-danger"}`} title="Health: open, high-severity and upheld flags">{u.health}</span>}
               {u.flags?.openFlags > 0 && <span className="badge badge-warning">{u.flags.openFlags} Open Flag{u.flags.openFlags === 1 ? "" : "s"}</span>}
@@ -139,7 +152,7 @@ export function People() {
               {u.profileStatus === "PAUSED" && !u.safetyHoldAt && <span className="badge badge-warning">Paused</span>}
               {u.profileStatus === "REMOVED" && <span className="badge badge-danger">{u.removedByAdmin ? "Removed by Admin" : "Removed by Mentor"}</span>}
               {role === "SELLER" && !u.payoutsConnected && <span className="badge">No Payouts</span>}
-              <div className="row" style={{ gap: 6 }}>
+              <div className="row-wrap" style={{ gap: 6 }}>
                 <button type="button" className="btn btn-sm" onClick={() => setViewing(u.id)} aria-haspopup="dialog">View</button>
                 {u.profileStatus !== "REMOVED" && !u.safetyHoldAt && (role === "BUYER" || u.profileStatus === "ACTIVE") && (
                   <button className="btn btn-sm" onClick={() => act(u, "pause")}>Pause</button>
@@ -160,6 +173,7 @@ export function People() {
         ))}
       </div>
       )}
+      {!!users && users.length >= 200 && <p className="text-muted small">Showing the newest 200. Search to find someone else, or download the CSV for everyone.</p>}
       <PersonDrawer id={viewing} name={users?.find((u) => u.id === viewing)?.name} onClose={() => setViewing(null)} />
     </section>
   );
@@ -178,6 +192,7 @@ function PersonDrawer({ id, name, onClose }: { id: string | null; name?: string;
 
 function PersonDetail({ id }: { id: string }) {
   const [d, setD] = useState<any>(null);
+  const canInsights = useAdminCan("insights");
   useEffect(() => {
     fetch(`/api/admin/users/${id}`).then((r) => r.json()).then(setD).catch(() => setD({}));
   }, [id]);
@@ -185,6 +200,10 @@ function PersonDetail({ id }: { id: string }) {
   if (!d.user) return <div className="adm-drawer"><div className="alert alert-danger">Couldn&apos;t load this person. Close and try again.</div></div>;
   const u = d.user;
   const isMentor = u.role === "SELLER";
+  // Why a mentor with a full profile still isn't on Browse, if they aren't
+  // (the same rules as isMentorListed in lib/mentor.ts).
+  const pauseOver = u.pausedUntil && new Date(u.pausedUntil) <= new Date();
+  const hidden = u.profileStatus === "REMOVED" ? "Removed" : u.safetyHoldAt ? "On Hold" : u.profileStatus === "PAUSED" && !pauseOver ? "Paused" : !u.profileCompleteAt ? "Not Saved Since Finishing" : "";
   return (
     <div className="adm-drawer">
       <header className="adm-drawer-head">
@@ -256,7 +275,7 @@ function PersonDetail({ id }: { id: string }) {
               <div className="small">
                 <b>Profile: {u.progress.done} of {u.progress.total} sections</b>{" "}
                 {u.progress.complete ? (
-                  <span className="badge badge-success">Listed</span>
+                  <span className={`badge ${hidden ? "badge-warning" : "badge-success"}`}>{hidden ? `Complete, Not Listed (${hidden})` : "Listed"}</span>
                 ) : (
                   <span className="text-secondary">
                     (hidden from Browse until finished; missing: {u.progress.sections.filter((x: any) => !x.done).map((x: any) => x.label).join(", ")})
@@ -288,7 +307,7 @@ function PersonDetail({ id }: { id: string }) {
               </div>
             ))}
           </div>
-          <Link href="/admin/insights?tab=log" className="link small">Full Activity Log →</Link>
+          {canInsights && <Link href="/admin/insights?tab=log" className="link small">Full Activity Log →</Link>}
         </DrawerSection>
       )}
       <DrawerSection title="Recent Packages" count={d.orders.length}>
@@ -330,7 +349,7 @@ function ClientSchoolsEditor({ userId, initial }: { userId: string; initial: str
     setSaving(true);
     setMsg(null);
     const schools = text.split("\n").map((x) => x.trim()).filter(Boolean);
-    const res = await fetch(`/api/admin/users/${userId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "clientSchools", schools }) });
+    const res = await fetch(`/api/admin/users/${userId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "clientSchools", schools }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setSaving(false);
     if (res.ok && d.user) setText((d.user.clientSchools || []).join("\n"));
@@ -341,7 +360,7 @@ function ClientSchoolsEditor({ userId, initial }: { userId: string; initial: str
         <label className="field" style={{ marginBottom: 0 }}>
           <span className="field-label">One School per Line, Best First</span>
           <textarea className="input" style={{ minHeight: 110 }} value={text} onChange={(e) => setText(e.target.value)} placeholder={"Harvard Medical School\nStanford University School of Medicine"} />
-          <span className="field-help">Shown as logos on their card (&ldquo;Successful clients at&rdquo;) and profile (&ldquo;[Name]&rsquo;s students got into&rdquo;). Upload logos in Website → Site settings → School logos (a school without one shows its initials).</span>
+          <span className="field-help">Shown as logos on their card (&ldquo;Successful clients at&rdquo;) and profile (&ldquo;[Name]&rsquo;s students got into&rdquo;). Upload logos in Website → Site Settings → School Logos (a school without one shows its initials).</span>
         </label>
         <div className="row-wrap">
           <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={save}>{saving ? "Saving…" : "Save Schools"}</button>
@@ -362,9 +381,12 @@ function StudentCredit({ userId }: { userId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { confirm, dialog } = useConfirm();
-  useEffect(() => {
-    fetch(`/api/admin/users/${userId}/credit`).then((r) => r.json()).then(setData).catch(() => setData({ balanceCents: 0, entries: [] }));
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
+    fetch(`/api/admin/users/${userId}/credit`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setData({ balanceCents: d.balanceCents ?? 0, entries: d.entries || [] })).catch(() => setFailed(true));
   }, [userId]);
+  useEffect(load, [load]);
 
   async function save() {
     setError("");
@@ -373,7 +395,7 @@ function StudentCredit({ userId }: { userId: string }) {
     if (!reason.trim()) return setError("Say why (it's saved in the action log).");
     if (!(await confirm({ title: `${sign > 0 ? "Add" : "Remove"} ${money(cents)} of credit ${sign > 0 ? "to" : "from"} this student?`, body: sign > 0 ? "They get an email (without the reason)." : undefined, confirmLabel: sign > 0 ? "Add Credit" : "Remove Credit", danger: sign < 0 }))) return;
     setBusy(true);
-    const res = await fetch(`/api/admin/users/${userId}/credit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amountCents: sign * cents, reason }) });
+    const res = await fetch(`/api/admin/users/${userId}/credit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amountCents: sign * cents, reason }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(d.error || "That didn't work");
@@ -385,6 +407,7 @@ function StudentCredit({ userId }: { userId: string }) {
   return (
     <DrawerSection title="MentorsMD Credit" extra={<span className="adm-drawer-value">{data ? `${money(data.balanceCents)} left` : "…"}</span>}>
         {dialog}
+        {failed && <LoadFailed onRetry={load} />}
         {data && data.entries.length === 0 && <span className="text-muted small">No credit history.</span>}
         {(data?.entries || []).map((e: any) => (
           <div key={e.id} className="list-row small" style={{ flexWrap: "wrap" }}>
@@ -424,9 +447,11 @@ function StudentCredit({ userId }: { userId: string }) {
 // admin actions are their own sections in the person panel.
 function HealthCard({ d }: { d: any }) {
   const h = d.health;
+  const canMinors = useAdminCan("minors");
   const u = d.user;
   if (!h) return null;
   const m = h.metrics;
+  const consentWord = `Consent ${u.minorStatus === "CONSENTED" ? "Given" : u.minorStatus === "PENDING" ? "Pending" : "Not Given"}`;
   const cls = h.label === "Good" ? "badge-success" : h.label === "Watch" ? "badge-warning" : "badge-danger";
   return (
     <div className="stack-sm">
@@ -438,7 +463,7 @@ function HealthCard({ d }: { d: any }) {
         {u.role === "BUYER" && (
           <span>
             · {u.dateOfBirth ? `born ${fmtDay(u.dateOfBirth, { timeZone: "UTC" })}` : "no date of birth yet"}
-            {u.minorStatus ? <> (under 18: <Link href="/admin/minors" className="link">Consent {u.minorStatus === "CONSENTED" ? "Given" : u.minorStatus === "PENDING" ? "Pending" : "Not Given"}</Link>)</> : u.becameAdultAt ? " (turned 18 here)" : ""}
+            {u.minorStatus ? <> (under 18: {canMinors ? <Link href="/admin/minors" className="link">{consentWord}</Link> : consentWord})</> : u.becameAdultAt ? " (turned 18 here)" : ""}
           </span>
         )}
         {u.role === "SELLER" && <span>· agreement {u.mentorAgreementVersion ? `v${u.mentorAgreementVersion}${u.mentorAgreementAt ? `, accepted ${fmtDay(u.mentorAgreementAt)}` : ""}` : "not accepted yet"}</span>}
@@ -446,14 +471,14 @@ function HealthCard({ d }: { d: any }) {
       </div>
       {m && (
         <div className="kv-grid">
-          <div><span>Avg reply (30 days)</span>{m.avgReplyHours === null ? "-" : `${m.avgReplyHours.toFixed(1)} h`}</div>
+          <div><span>Average Reply (30 Days)</span>{m.avgReplyHours === null ? "-" : `${m.avgReplyHours.toFixed(1)} h`}</div>
           <div><span>Unanswered 48h+</span>{m.unanswered.length}</div>
-          <div><span>Late / overdue (60 days)</span>{m.overdue60}</div>
-          <div><span>Call no-shows (60 days)</span>{m.noShows60}</div>
-          <div><span>Late cancels (60 days)</span>{m.lateCancels60}</div>
-          <div><span>Revision / dispute / refund</span>{m.problemRate === null ? "-" : `${Math.round(m.problemRate * 100)}% of ${m.orders90}`}</div>
+          <div><span>Late or Overdue (60 Days)</span>{m.overdue60}</div>
+          <div><span>Call No-Shows (60 Days)</span>{m.noShows60}</div>
+          <div><span>Late Cancels (60 Days)</span>{m.lateCancels60}</div>
+          <div><span>Revision, Dispute or Refund</span>{m.problemRate === null ? "-" : `${Math.round(m.problemRate * 100)}% of ${m.orders90}`}</div>
           <div><span>Rating</span>{m.ratingAvg === null ? "-" : `${m.ratingAvg.toFixed(1)} (${m.ratingCount})`}{m.oneStar60 ? ` · ${m.oneStar60}× 1-star` : ""}</div>
-          <div><span>Conversations → orders (60 days)</span>{m.convertedConversations60} / {m.conversations60}</div>
+          <div><span>Conversations → Orders (60 Days)</span>{m.convertedConversations60} / {m.conversations60}</div>
         </div>
       )}
       {h.issues.length > 0 && (

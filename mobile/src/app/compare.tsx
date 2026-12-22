@@ -46,7 +46,7 @@ export default function Compare() {
         <HeroGlow id="cmp" />
         {ms.map((m) => (
           <View key={m.id} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 6 }}>
-            <Av init={m.init} photo={m.photo} size={60} onPress={() => router.push(`/profile/${m.id}`)} />
+            <Av init={m.init} photo={m.photo} size={60} label={`Open ${m.name}’s Profile`} onPress={() => router.push(`/profile/${m.id}`)} />
             <Text style={{ fontFamily: fonts.displayRegular, fontSize: 17, lineHeight: 20, color: c.ink, textAlign: "center" }} numberOfLines={2}>{m.name}</Text>
             <Small style={{ textAlign: "center" }} numberOfLines={2}>{m.stage}</Small>
             <Link label="Remove" onPress={() => cmp.remove(m.id)} style={{ alignSelf: "center" }} />

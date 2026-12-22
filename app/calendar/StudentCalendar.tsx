@@ -18,6 +18,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { DateBadge } from "@/components/DateBadge";
 import { Alert, Collapsible, EmptyState, LoadingBlock, PageHeader } from "@/components/ui";
 import { firstName, fmtDateTime, fmtTime } from "@/lib/format";
+import { postJson } from "@/lib/postJson";
 
 const minutesOf = (c: any) => Math.round((new Date(c.endTime).getTime() - new Date(c.startTime).getTime()) / 60_000);
 
@@ -39,12 +40,22 @@ export function StudentCalendarPage() {
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
         if (!r.ok) setError(d.error || "Couldn't load your calendar");
-        else setData(d);
+        else {
+          setData(d);
+          setError("");
+        }
       })
-      .catch(() => setError("Couldn't load your calendar"));
+      .catch(() => setError("Couldn't load your calendar. Check your connection and try again."));
   }
   useEffect(load, []);
-  if (error) return <div className="page"><Alert tone="danger">{error}</Alert></div>;
+  // A failed refresh keeps the calendar that's already on screen.
+  if (!data && error)
+    return (
+      <div className="page stack">
+        <Alert tone="danger">{error}</Alert>
+        <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => { setError(""); load(); }}>Try Again</button>
+      </div>
+    );
   if (!data) return <div className="page"><LoadingBlock lines={3} cards={2} /></div>;
   return <StudentCalendar data={data} reload={load} />;
 }
@@ -75,12 +86,11 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
     if (!ok) return;
     setBusy(true);
     setErr("");
-    const res = intro
-      ? await fetch(`/api/intro-calls/${c.id}`, { method: "DELETE" })
-      : await fetch(`/api/orders/${c.orderId}/calls`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: c.id }) });
-    const d = await res.json().catch(() => ({}));
+    const { ok: done, data: d } = intro
+      ? await postJson(`/api/intro-calls/${c.id}`, undefined, "DELETE")
+      : await postJson(`/api/orders/${c.orderId}/calls`, { bookingId: c.id }, "DELETE");
     setBusy(false);
-    if (!res.ok) return setErr(d.error || "Couldn't cancel the call. Please try again.");
+    if (!done) return setErr(d.error || "Couldn't cancel the call. Please try again.");
     notifyPackagesChanged();
     onChanged();
   }
@@ -148,8 +158,10 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
 export function StudentCalendar({ data, reload }: { data: any; reload: () => void }) {
   const now = useNow();
   const tz = browserTimeZone();
-  const upcoming: any[] = data.upcoming || [];
-  const past: any[] = data.past || [];
+  // A call moves to Past Calls when its room closes, also while this page stays open.
+  const loaded: any[] = data.upcoming || [];
+  const upcoming = loaded.filter((c) => joinState(c, now) !== "ended");
+  const past: any[] = [...loaded.filter((c) => joinState(c, now) === "ended").reverse(), ...(data.past || [])];
 
   useEffect(() => {
     if (window.location.hash === "#calendar-sync") document.getElementById("calendar-sync")?.scrollIntoView({ behavior: "smooth", block: "start" });

@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAdminCan } from "@/components/admin/AdminShell";
+import { LoadFailed } from "@/components/LoadFailed";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { applicationSchool } from "@/lib/applicationRules";
 import { APPLICATION_STATUS_LABEL } from "@/lib/leadOptions";
@@ -26,20 +29,25 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
   const [busy, setBusy] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
 
+  const [failed, setFailed] = useState(false);
+  const canInvite = useAdminCan("mentors");
+  const router = useRouter();
+
   const load = useCallback(() => {
-    fetch("/api/admin/applications").then((r) => r.json()).then((d) => setApps(d.applications || [])).catch(() => setApps([]));
+    setFailed(false);
+    fetch("/api/admin/applications").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setApps(d.applications || [])).catch(() => setFailed(true));
   }, []);
   useEffect(load, [load]);
 
   async function act(app: any, action: "invite" | "decline" | "reopen") {
-    if (action === "invite" && !(await confirm({ title: `Send a mentor invite to ${app.email}?`, body: "They get a one-time link to join (valid 7 days).", confirmLabel: "Send Invite" }))) return;
+    if (action === "invite" && !(await confirm({ title: `Send a Mentor Invite to ${app.email}?`, body: "They get a one-time link to join (valid 7 days).", confirmLabel: "Send Invite" }))) return;
     if (action === "decline" && !(await confirm({ title: `Decline ${app.name}'s Application?`, body: "No email is sent. You can move it back to pending later.", confirmLabel: "Decline", danger: true }))) return;
     setBusy(app.id);
     const res = await fetch(`/api/admin/applications/${app.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(null);
     if (!res.ok) setNotice({ ok: false, text: d.error || "That didn't work." });
@@ -48,6 +56,7 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
       onInvited?.();
     }
     load();
+    router.refresh(); // the count in the menu
   }
 
   const list = (apps || []).filter((a) => a.status === tab);
@@ -63,7 +72,8 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
           </button>
         ))}
       </div>
-      {apps === null && <LoadingBlock lines={4} title={false} />}
+      {failed && <LoadFailed onRetry={load} />}
+      {apps === null && !failed && <LoadingBlock lines={4} title={false} />}
       {apps && list.length === 0 && <EmptyState>{apps.length === 0 ? "Nothing here yet." : `No ${tab.toLowerCase()} applications.`}</EmptyState>}
       {list.length > 0 && (
         <div className="card" style={{ padding: "4px 20px" }}>
@@ -72,7 +82,7 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
               key={a.id}
               variant="row"
               className="adm-row"
-              title={<RowTitle title={a.name} sub={`${applicationSchool(a)}${a.residency ? ` · ${a.residency}` : ""} · applied ${fmtDay(a.createdAt)}`} />}
+              title={<RowTitle title={a.name} sub={[applicationSchool(a), a.residency, `applied ${fmtDay(a.createdAt)}`].filter(Boolean).join(" · ")} />}
               meta={
                 a.status !== "PENDING" && (
                   <span className={a.status === "INVITED" ? "badge badge-success" : "badge"}>
@@ -89,15 +99,17 @@ export function Applications({ onInvited, setNotice }: { onInvited?: () => void;
                 {a.blurb && <p className="text-secondary" style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{a.blurb}</p>}
                 <div className="row-wrap">
                   <a href={`/api/admin/applications/${a.id}/resume`} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Download Resume</a>
-                  {a.status !== "INVITED" && (
-                    <button type="button" className="btn btn-sm btn-primary" disabled={busy === a.id} onClick={() => act(a, "invite")}>Invite</button>
+                  {canInvite && (a.status !== "INVITED" || a.inviteAgain) && (
+                    <button type="button" className="btn btn-sm btn-primary" disabled={busy === a.id} onClick={() => act(a, "invite")}>{a.inviteAgain ? "Invite Again" : "Invite"}</button>
                   )}
                   {a.status === "PENDING" && (
                     <button type="button" className="btn btn-sm btn-danger" disabled={busy === a.id} onClick={() => act(a, "decline")}>Decline</button>
                   )}
-                  {a.status === "DECLINED" && (
+                  {(a.status === "DECLINED" || a.inviteAgain) && (
                     <button type="button" className="btn btn-sm" disabled={busy === a.id} onClick={() => act(a, "reopen")}>Move Back to Pending</button>
                   )}
+                  {a.inviteAgain && <span className="text-muted">Their invite was cancelled or ran out.</span>}
+                  {!canInvite && a.status !== "INVITED" && <span className="text-muted">Sending invites needs the Mentor Invites part of Admin.</span>}
                 </div>
               </div>
             </Collapsible>

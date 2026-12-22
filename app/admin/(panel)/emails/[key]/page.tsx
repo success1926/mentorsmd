@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { LoadingBlock, PageHeader } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
+import { titleCase } from "@/lib/titleCase";
+import { useUnsavedWarning } from "@/lib/hooks/useUnsavedWarning";
 import { GROUP_LABELS, parseTiming, renderEmail, sampleValues, validateTemplate, waitLabel, type EmailDef, type EmailVar } from "@/lib/emailTemplates";
 
 type Saved = { subject: string; body: string; updatedAt: string; updatedBy: string | null } | null;
@@ -23,14 +25,15 @@ function ReminderSettings({ def, schedule, onSaved }: { def: EmailDef; schedule:
   const dirty = enabled !== schedule.enabled || timing.trim() !== schedule.timing;
 
   async function save() {
-    if (enabled && !schedule.enabled && !(await confirm({ title: `Turn on "${def.name}"?`, body: "It starts going out with the next daily run.", confirmLabel: "Turn On" }))) return;
+    if (enabled && !schedule.enabled && !(await confirm({ title: `Turn On "${titleCase(def.name)}"?`, body: "It starts going out with the next daily run.", confirmLabel: "Turn On" }))) return;
     setBusy(true);
     setNotice(null);
-    const res = await fetch(`/api/admin/emails/${def.key}/schedule`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled, timing }) });
+    const res = await fetch(`/api/admin/emails/${def.key}/schedule`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled, timing }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setNotice({ ok: false, text: d.error || "Couldn't save." });
     setNotice({ ok: true, text: enabled ? "Saved. This reminder is on." : "Saved. This reminder is off." });
+    setTiming((t) => t.replace(/\s+/g, " ").trim()); // as the server stores it
     onSaved();
   }
 
@@ -109,10 +112,24 @@ export default function EditEmailPage({ params }: { params: { key: string } }) {
     if (isAdmin) load();
   }, [isAdmin, load]);
 
+  // After a save: what's stored now, without touching what's in the boxes
+  // (unless it's still exactly what was sent).
+  async function refresh(sent?: { subject: string; body: string }) {
+    const d = await fetch(`/api/admin/emails/${encodeURIComponent(params.key)}`).then((r) => r.json()).catch(() => ({}));
+    if (!d.def) return;
+    setSaved(d.saved);
+    setSchedule(d.schedule ?? null);
+    if (!sent) return;
+    const now = d.saved ?? d.def;
+    setSubject((v) => (v === sent.subject ? now.subject : v));
+    setBody((v) => (v === sent.body ? now.body : v));
+  }
+
   const errors = useMemo(() => (def ? validateTemplate(def, { subject, body }) : []), [def, subject, body]);
   const preview = useMemo(() => (def ? renderEmail(def, { subject, body }, sampleValues(def)) : null), [def, subject, body]);
   const current = saved ?? (def ? { subject: def.subject, body: def.body } : null);
   const dirty = !!current && (subject !== current.subject || body !== current.body);
+  useUnsavedWarning(dirty, confirm);
   const isDefault = !!def && subject.trim() === def.subject && body.trim() === def.body;
 
   if (status === "loading") return <div className="page"><LoadingBlock lines={6} /></div>;
@@ -140,30 +157,34 @@ export default function EditEmailPage({ params }: { params: { key: string } }) {
   async function save() {
     setBusy("save");
     setNotice(null);
-    const res = await fetch(`/api/admin/emails/${def!.key}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject, body }) });
+    const res = await fetch(`/api/admin/emails/${def!.key}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject, body }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok) return setNotice({ ok: false, text: d.error || "Couldn't save." });
     setNotice({ ok: true, text: isDefault ? "Saved. This email uses the standard wording." : "Saved. Emails sent from now on use this wording." });
-    load();
+    setSaved((s) => ({ subject, body, updatedAt: new Date().toISOString(), updatedBy: s?.updatedBy ?? null }));
+    refresh({ subject, body });
   }
 
   async function reset() {
-    if (!(await confirm({ title: "Go back to the standard wording for this email?", body: "Your edited version will be deleted.", confirmLabel: "Use Standard Wording", danger: true }))) return;
+    if (!(await confirm({ title: "Go Back to the Standard Wording for This Email?", body: "Your edited version will be deleted.", confirmLabel: "Use Standard Wording", danger: true }))) return;
     setBusy("reset");
     setNotice(null);
-    const res = await fetch(`/api/admin/emails/${def!.key}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/emails/${def!.key}`, { method: "DELETE" }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok) return setNotice({ ok: false, text: d.error || "Couldn't reset." });
     setNotice({ ok: true, text: "Back to the standard wording." });
-    load();
+    setSaved(null);
+    setSubject(def!.subject);
+    setBody(def!.body);
+    refresh();
   }
 
   async function sendTest() {
     setBusy("test");
     setNotice(null);
-    const res = await fetch(`/api/admin/emails/${def!.key}/test`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject, body }) });
+    const res = await fetch(`/api/admin/emails/${def!.key}/test`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject, body }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok) return setNotice({ ok: false, text: d.error || "Couldn't send the test." });
@@ -176,7 +197,7 @@ export default function EditEmailPage({ params }: { params: { key: string } }) {
     <div className="page stack-lg" style={{ gap: 28 }}>
       {dialog}
       <div className="stack-sm">
-        <PageHeader back={{ href: "/admin/emails", label: "Emails" }} title={def.name} lede={def.description} />
+        <PageHeader back={{ href: "/admin/emails", label: "Emails" }} title={titleCase(def.name)} lede={def.description} />
         <div className="row-wrap">
           <span className="badge">To: {GROUP_LABELS[def.group]}</span>
           {saved ? <span className="badge badge-brand">Edited {fmtDateTime(saved.updatedAt)}{saved.updatedBy ? ` By ${saved.updatedBy}` : ""}</span> : <span className="badge">Standard Wording</span>}
@@ -191,7 +212,7 @@ export default function EditEmailPage({ params }: { params: { key: string } }) {
       ) : null}
       {notice && <div role="status" className={`alert ${notice.ok ? "alert-success" : "alert-danger"}`}>{notice.text}</div>}
 
-      {def.schedule && schedule && <ReminderSettings key={`${schedule.enabled}-${schedule.timing}`} def={def} schedule={schedule} onSaved={load} />}
+      {def.schedule && schedule && <ReminderSettings key={def.key} def={def} schedule={schedule} onSaved={() => refresh()} />}
 
       <div className="grid-2" style={{ alignItems: "start" }}>
         <section className="stack">

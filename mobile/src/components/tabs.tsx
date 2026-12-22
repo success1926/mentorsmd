@@ -2,12 +2,13 @@ import { Feather } from "@expo/vector-icons";
 import { Redirect, Stack, Tabs } from "expo-router";
 import { areaFor, useAuth } from "../lib/auth";
 import { fonts, useColors } from "../lib/theme";
-import type { IconName } from "./ui";
+import { InTabs, type IconName } from "./ui";
 
 // The bottom tabs for an area (same five tabs as the clickthrough).
 export function AreaTabs({ tabs }: { tabs: { name: string; title: string; icon: IconName; badge?: number }[] }) {
   const c = useColors();
   return (
+    <InTabs.Provider value>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -22,6 +23,7 @@ export function AreaTabs({ tabs }: { tabs: { name: string; title: string; icon: 
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title, tabBarBadge: t.badge || undefined, tabBarIcon: ({ color, size }) => <Feather name={t.icon} color={color as string} size={size - 2} /> }} />
       ))}
     </Tabs>
+    </InTabs.Provider>
   );
 }
 

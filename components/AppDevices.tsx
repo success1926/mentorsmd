@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
 import { SettingsSection } from "@/components/SettingsSection";
 import { Alert } from "@/components/ui";
 import { fmtDay } from "@/lib/format";
@@ -16,22 +17,25 @@ export function AppDevices({ admin = false }: { admin?: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  const [failed, setFailed] = useState(false);
+
   const load = useCallback(() => {
-    fetch("/api/app/sessions").then((r) => r.json()).then((d) => setPhones(Array.isArray(d.sessions) ? d.sessions : [])).catch(() => setPhones([]));
+    setFailed(false);
+    fetch("/api/app/sessions").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setPhones(Array.isArray(d.sessions) ? d.sessions : [])).catch(() => setFailed(true));
   }, []);
   useEffect(load, [load]);
 
   async function signOut(id: string) {
     setBusy(id);
     setError("");
-    const res = await fetch("/api/app/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sign-out", id }) });
+    const res = await fetch("/api/app/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sign-out", id }) }).catch(() => Response.error());
     setBusy(null);
     if (!res.ok && res.status !== 404) setError("That didn't work. Try again.");
     load();
   }
 
-  if (!phones || phones.length === 0) return null;
-  const list = (
+  if (!failed && (!phones || phones.length === 0)) return null;
+  const list = !phones ? <LoadFailed onRetry={load} /> : (
     <div className="stack-sm">
       {phones.map((p) => (
         <div key={p.id} className="between" style={{ gap: 12, flexWrap: "wrap" }}>

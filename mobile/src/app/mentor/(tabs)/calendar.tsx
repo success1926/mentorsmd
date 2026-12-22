@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { Btn, Eyebrow, Field, H, Link, LoadError, Loading, Note, Row, Screen, Sec, SecH, Seg, Small, SS, T } from "../../../components/ui";
+import { useTick } from "../../../components/paint";
 import { BOOKING_WINDOW_OPTIONS, CallSheet, DayGrid, ErrText, openSite, useConfirm, useReloadOnFocus } from "../../../components/mentorSheets";
 import { api, errorText, useApi } from "../../../lib/api";
 import { useOverlay } from "../../../lib/overlay";
@@ -34,6 +35,7 @@ export default function MentorCalendar() {
   const busy = useApi<{ busyDates: Busy[] }>("/api/profile/busy-dates");
   const reload = useCallback(() => { cal.reload(); prof.reload(); busy.reload(); }, [cal.reload, prof.reload, busy.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   useReloadOnFocus(reload);
+  useTick();
   const [saving, setSaving] = useState(false);
   const p = prof.data?.profile;
   const windowDays = p?.bookingWindowDays && BOOKING_WINDOW_OPTIONS.includes(p.bookingWindowDays) ? p.bookingWindowDays : 60;
@@ -42,18 +44,21 @@ export default function MentorCalendar() {
     if (!p || saving) return;
     setSaving(true);
     try {
+      // Saving sends the whole schedule, so start from the latest one: call
+      // hours changed on the website since this opened must not be undone.
+      const now = (await api<{ profile: Profile }>("/api/profile")).profile;
       await api("/api/profile/schedule", {
         method: "PUT",
         body: {
-          weeklyHours: p.weeklyHours || {},
-          timeZone: p.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
-          bufferMinutes: p.bufferMinutes ?? 15,
-          minNoticeHours: p.minNoticeHours ?? 24,
+          weeklyHours: now.weeklyHours || {},
+          timeZone: now.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
+          bufferMinutes: now.bufferMinutes ?? 15,
+          minNoticeHours: now.minNoticeHours ?? 24,
           bookingWindowDays: n,
-          daysOff: p.daysOff || [],
+          daysOff: now.daysOff || [],
         },
       });
-      prof.setData({ profile: { ...p, bookingWindowDays: n } });
+      prof.setData({ profile: { ...now, bookingWindowDays: n } });
       toast(`Students can book up to ${n === 7 ? "1 week" : n === 14 ? "2 weeks" : `${n} days`} ahead`);
     } catch (e) {
       toast(errorText(e));
@@ -85,7 +90,7 @@ export default function MentorCalendar() {
         <>
           <Sec>
             <Eyebrow>Upcoming Calls</Eyebrow>
-            {cal.error ? <LoadError error={cal.error} onRetry={cal.reload} /> : upcoming.length ? (
+            {cal.error && !cal.data ? <LoadError error={cal.error} onRetry={cal.reload} title="Couldn’t Load Your Calls" /> : upcoming.length ? (
               <View>
                 {upcoming.map((x, i) => {
                   const open = joinState(x) === "open";
@@ -102,7 +107,7 @@ export default function MentorCalendar() {
 
           <Sec>
             <SecH><Eyebrow>Call Hours</Eyebrow><Link label="Edit on mentorsmd.com" onPress={() => openSite("/dashboard/availability#call-hours")} /></SecH>
-            {prof.error ? <LoadError error={prof.error} onRetry={prof.reload} /> : p ? (
+            {prof.error && !p ? <LoadError error={prof.error} onRetry={prof.reload} title="Couldn’t Load Your Call Hours" /> : p ? (
               <>
                 {!p.hasAvailability ? <Note>No call hours yet. Set your call hours so students can book the calls in your packages.</Note> : (
                   <View>
@@ -126,7 +131,7 @@ export default function MentorCalendar() {
 
           <Sec>
             <SecH><Eyebrow>Busy Dates</Eyebrow><Link label="Add Busy Dates" onPress={() => openSheet(() => <AddBusySheet onAdded={(d) => busy.setData(d)} />)} /></SecH>
-            {busy.error ? <LoadError error={busy.error} onRetry={busy.reload} /> : busy.loading && !busy.data ? <Loading /> : busyList.length ? (
+            {busy.error && !busy.data ? <LoadError error={busy.error} onRetry={busy.reload} title="Couldn’t Load Your Busy Dates" /> : busy.loading && !busy.data ? <Loading /> : busyList.length ? (
               <View>
                 {busyList.map((b, i) => (
                   <Row key={b.id} tt={`${fmtDayString(b.startDay)}${b.endDay !== b.startDay ? ` – ${fmtDayString(b.endDay)}` : ""}`} ss={b.note || undefined} rr="Remove" onPress={() => removeBusy(b)} last={i === busyList.length - 1} />

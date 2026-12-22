@@ -1,7 +1,9 @@
 import * as Device from "expo-device";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { attestForLogin, forgetAttestKey } from "./attest";
-import { api, ApiError, clearTokens, currentRefreshToken, platform, saveTokens, saveTrustToken, savedUser, setSignedOutHandler, takeRefreshTokenForSignOut, trustToken, withoutRefresh, type AppUser } from "./api";
+import { api, ApiError, clearTokens, platform, saveTokens, saveTrustToken, savedUser, setSignedOutHandler, takeRefreshTokenForSignOut, trustToken, withoutRefresh, type AppUser } from "./api";
+import { liveCache } from "./live";
+import { clearCompare } from "./match";
 
 // Who is signed in. Restored from the phone's secure storage on launch;
 // cleared when the website says the session is over (signed out elsewhere,
@@ -32,6 +34,12 @@ const TEAM_ONLY = "Team accounts use the MentorsMD website. Students and mentors
 // end that session rather than keep it on the phone.
 const endUnusedSession = (refreshToken: string) => api("/api/app/auth/logout", { auth: false, body: { refreshToken } }).catch(() => {});
 
+// Another person (or their other account): nothing they looked at stays.
+const forgetBrowsing = () => {
+  clearCompare();
+  liveCache.clear();
+};
+
 const deviceName = () => [Device.deviceName || Device.modelName || "Phone", "MentorsMD app"].join(" · ").slice(0, 80);
 
 // Runs something that proves this phone to the website. If the website
@@ -52,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setSignedOutHandler(() => setUser(null));
+    setSignedOutHandler(() => { forgetBrowsing(); setUser(null); });
     savedUser().then(async (u) => {
       // Signed in without an area here (a team account): sign out.
       if (u && !areaFor(u.role)) {
@@ -97,10 +105,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new ApiError(TEAM_ONLY, 403);
     }
     if (r.trustToken) await saveTrustToken(r.trustToken);
-    // Switching accounts with a code: this phone's earlier session is replaced.
-    const earlier = await currentRefreshToken();
-    if (earlier) await endUnusedSession(earlier);
+    // Switching accounts with a code: this phone's earlier session is
+    // replaced. The new one is saved first, so a slow or lost connection
+    // while ending the old one can't sign the person out.
+    const earlier = await takeRefreshTokenForSignOut();
     await saveTokens(r);
+    if (earlier) {
+      forgetBrowsing();
+      void endUnusedSession(earlier);
+    }
     setUser(r.user);
     return r.user as AppUser;
   }, []);
@@ -112,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return res;
     });
     if (r.status === "needs-code") return { status: "needs-code", challenge: r.challenge, method: r.method, email: r.email };
+    forgetBrowsing();
     setUser(r.user);
     return { status: "signed-in", user: r.user };
   }, []);
@@ -120,12 +134,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Waits for any refresh on its way first, so the token ended on the
     // website is the latest one and nothing writes tokens back afterwards.
     const refreshToken = await takeRefreshTokenForSignOut();
-    await api("/api/app/auth/logout", { auth: false, body: { refreshToken } }).catch(() => {});
+    // Signed out here right away, even with a slow connection.
+    forgetBrowsing();
     setUser(null);
+    if (refreshToken) void endUnusedSession(refreshToken);
   }, []);
 
   const forget = useCallback(async () => {
     await clearTokens();
+    forgetBrowsing();
     setUser(null);
   }, []);
 

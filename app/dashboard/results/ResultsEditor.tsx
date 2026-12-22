@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { celebrateBadge } from "@/components/Moments";
 import { MedicalSchoolPicker } from "@/components/MedicalSchoolPicker";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState, LoadingBlock } from "@/components/ui";
 import { resultBadgeClass } from "@/components/admin/resultTones";
+import { LoadFailed } from "@/components/LoadFailed";
 import { fmtDay } from "@/lib/format";
+import { postJson } from "@/lib/postJson";
 import { RESULT_NOTE_MAX, RESULT_STATUSES, RESULT_STATUS_LABEL, cycleOptions } from "@/lib/cycleResults";
 
 // The student's list of schools for each cycle, with a form to add or
@@ -36,18 +38,21 @@ export function ResultsEditor() {
   const [form, setForm] = useState<typeof EMPTY | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [listError, setListError] = useState(""); // loading the list or removing a school didn't work
+  const formRef = useRef<HTMLFormElement>(null);
   // Moment 3 (lib/moments.ts): the school that just became an acceptance, celebrated once the list reloads.
   const [celebrate, setCelebrate] = useState<{ school: string; cycle: number } | null>(null);
   const { confirm, dialog } = useConfirm();
 
   const load = useCallback(() => {
     fetch("/api/me/cycle-results")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Not loaded"))))
       .then((d) => {
         setRows(d.results || []);
         setMentors(d.mentors || []);
+        setListError("");
       })
-      .catch(() => setRows([]));
+      .catch(() => setListError("Couldn't load your schools. Check your connection and try again."));
   }, []);
   useEffect(load, [load]);
   useEffect(() => {
@@ -60,6 +65,9 @@ export function ResultsEditor() {
   function edit(r: Row) {
     setError("");
     setForm({ id: r.id, cycle: r.cycle, school: r.school, status: r.status, appliedOn: day(r.appliedOn), interviewOn: day(r.interviewOn), decisionOn: day(r.decisionOn), mentorIds: r.mentorIds, note: r.note || "" });
+    // The form opens above the list, which can be off screen.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }), 0);
   }
 
   async function save(e: React.FormEvent) {
@@ -67,10 +75,9 @@ export function ResultsEditor() {
     if (!form) return;
     setBusy(true);
     setError("");
-    const res = await fetch("/api/me/cycle-results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, id: form.id || undefined }) });
-    const d = await res.json().catch(() => ({}));
+    const { ok, data: d } = await postJson("/api/me/cycle-results", { ...form, id: form.id || undefined });
     setBusy(false);
-    if (!res.ok) return setError(d.error || "Couldn't save");
+    if (!ok) return setError(d.error || "Couldn't save");
     const good = (s: string) => s === "ACCEPTED" || s === "MATRICULATING";
     const before = form.id ? rows?.find((r) => r.id === form.id) : null;
     if (good(form.status) && !(before && good(before.status))) setCelebrate({ school: form.school.trim(), cycle: form.cycle });
@@ -80,7 +87,8 @@ export function ResultsEditor() {
 
   async function remove(r: Row) {
     if (!(await confirm({ title: `Remove ${r.school} from your ${r.cycle} list?`, confirmLabel: "Remove", danger: true }))) return;
-    await fetch(`/api/me/cycle-results?id=${encodeURIComponent(r.id)}`, { method: "DELETE" });
+    const { ok, data } = await postJson(`/api/me/cycle-results?id=${encodeURIComponent(r.id)}`, undefined, "DELETE");
+    if (!ok) return setListError(data.error || `Couldn't remove ${r.school}. Please try again.`);
     load();
   }
 
@@ -97,7 +105,7 @@ export function ResultsEditor() {
       )}
 
       {form && (
-        <form onSubmit={save} className="card stack" style={{ gap: 12 }}>
+        <form ref={formRef} onSubmit={save} className="card stack" style={{ gap: 12, scrollMarginTop: 96 }}>
           <h2 className="block-title">{form.id ? "Update School" : "Add a School"}</h2>
           <label className="field" style={{ marginBottom: 0, maxWidth: 260 }}>
             <span className="field-label">Cycle (the Year You&apos;d Start Medical School)</span>
@@ -149,7 +157,13 @@ export function ResultsEditor() {
         </form>
       )}
 
-      {rows === null && <LoadingBlock lines={3} title={false} />}
+      {listError && (
+        <div role="alert" className="alert alert-danger stack-sm">
+          <span>{listError}</span>
+          {rows === null && <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => { setListError(""); load(); }}>Try Again</button>}
+        </div>
+      )}
+      {rows === null && !listError && <LoadingBlock lines={3} title={false} />}
       {rows && rows.length === 0 && !form && <EmptyState>No schools yet. Add the schools you applied to, and update each one as you hear back.</EmptyState>}
       {cycles.map((cycle) => (
         <section key={cycle} className="stack-sm">

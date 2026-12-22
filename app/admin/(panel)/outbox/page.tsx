@@ -7,6 +7,8 @@ import { useSession } from "next-auth/react";
 import { EmailTabs } from "@/components/admin/AdminTabs";
 import { GROUP_LABELS, type EmailGroup } from "@/lib/emailTemplates";
 import { LoadingBlock, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
+import { titleCase } from "@/lib/titleCase";
 import { fmtDateTime } from "@/lib/format";
 
 type Planned = { userId: string; name: string; toEmail: string; about: string; step: number; steps: number; dueAt: string };
@@ -32,17 +34,17 @@ function PlannedTable({ rows, total, showDue }: { rows: Planned[]; total: number
   if (!rows.length) return <p className="text-muted">Nobody.</p>;
   return (
     <div className="table-wrap">
-      <table className="data-table">
+      <table className="data-table stack-phone">
         <thead>
           <tr><th>To</th><th>About</th>{showDue && <th>Due</th>}<th>Step</th></tr>
         </thead>
         <tbody>
           {rows.map((p) => (
             <tr key={`${p.userId}-${p.about}-${p.step}`}>
-              <td className="wrap-cell"><b>{p.name}</b><div className="text-muted">{p.toEmail}</div></td>
-              <td className="wrap-cell">{p.about}</td>
-              {showDue && <td>{fmtDateTime(p.dueAt)}</td>}
-              <td>{stepLabel(p) || "Only email"}</td>
+              <td className="wrap-cell" data-label="To"><div><b>{p.name}</b><div className="text-muted">{p.toEmail}</div></div></td>
+              <td className="wrap-cell" data-label="About">{p.about}</td>
+              {showDue && <td data-label="Due">{fmtDateTime(p.dueAt)}</td>}
+              <td data-label="Step">{stepLabel(p) || "Only Email"}</td>
             </tr>
           ))}
         </tbody>
@@ -77,10 +79,10 @@ export default function AdminOutboxPage() {
   }, [isAdmin, load]);
 
   async function runNow() {
-    if (!(await confirm({ title: "Send every reminder that's due right now?", body: "Only reminders that are switched on are sent, and nobody gets the same reminder twice.", confirmLabel: "Send Now" }))) return;
+    if (!(await confirm({ title: "Send Every Reminder That's Due Right Now?", body: "Only reminders that are switched on are sent, and nobody gets the same reminder twice.", confirmLabel: "Send Now" }))) return;
     setRunning(true);
     setNotice(null);
-    const res = await fetch("/api/admin/emails/outbox", { method: "POST" });
+    const res = await fetch("/api/admin/emails/outbox", { method: "POST" }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setRunning(false);
     if (!res.ok) return setNotice({ ok: false, text: d.error || "Couldn't run the reminders." });
@@ -101,7 +103,7 @@ export default function AdminOutboxPage() {
       <EmailTabs />
 
       {notice && <div role="status" className={`alert ${notice.ok ? "alert-success" : "alert-danger"}`}>{notice.text}</div>}
-      {error && <div className="alert alert-danger">{error}</div>}
+      {error && <LoadFailed text={error} onRetry={load} />}
       {!data && !error && <LoadingBlock lines={3} cards={2} title={false} label="Working Out Who's Due…" />}
 
       {data && data.canRun && (
@@ -115,7 +117,7 @@ export default function AdminOutboxPage() {
         <section key={r.key} className="card stack" style={{ gap: 14 }}>
           <div className="row-wrap" style={{ justifyContent: "space-between" }}>
             <div className="stack-sm" style={{ gap: 2 }}>
-              <Link href={`/admin/emails/${r.key}`} style={{ color: "inherit" }}><b className="card-title">{r.name}</b></Link>
+              <Link href={`/admin/emails/${r.key}`} style={{ color: "inherit" }}><b className="card-title">{titleCase(r.name)}</b></Link>
               <span className="text-secondary" style={{ fontSize: 14 }}>
                 To: {GROUP_LABELS[r.group]} · {r.timing} ({r.steps.join(", ")})
               </span>
@@ -127,11 +129,11 @@ export default function AdminOutboxPage() {
             <div className="alert alert-blue">This reminder is off, so nobody below gets it. This is who would, if it were on.</div>
           )}
           <div className="stack-sm">
-            <b>Next run{data ? ` (${fmtDateTime(data.nextRun)})` : ""}: {r.nextCount}</b>
+            <b>Next Run{data ? ` (${fmtDateTime(data.nextRun)})` : ""}: {r.nextCount}</b>
             <PlannedTable rows={r.next} total={r.nextCount} showDue={false} />
           </div>
           <div className="stack-sm">
-            <b>Coming up in the next {data.aheadDays} days: {r.laterCount}</b>
+            <b>Coming Up in the Next {data.aheadDays} Days: {r.laterCount}</b>
             <span className="text-muted">Sent on the first daily run after the due time, unless something changes first (they buy, finish their profile…).</span>
             <PlannedTable rows={r.later} total={r.laterCount} showDue />
           </div>
@@ -141,9 +143,9 @@ export default function AdminOutboxPage() {
       {data && (
         <section className="stack-sm">
           <h2 className="block-title">Recently Sent</h2>
-          <span className="text-muted">The last 50 reminders. Every email, with whether it was delivered, is in the <Link href="/admin/email-log">Sent log</Link>.</span>
+          <span className="text-muted">The last 50 reminders. Every email, with whether it was delivered, is in the <Link href="/admin/email-log">Sent Log</Link>.</span>
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table stack-phone">
               <thead>
                 <tr><th>When</th><th>Email</th><th>To</th><th>About</th><th>Step</th></tr>
               </thead>
@@ -153,11 +155,11 @@ export default function AdminOutboxPage() {
                 )}
                 {data.recent.map((s) => (
                   <tr key={s.id}>
-                    <td>{fmtDateTime(s.sentAt)}</td>
-                    <td><Link href={`/admin/emails/${s.key}`}>{s.name}</Link></td>
-                    <td className="wrap-cell">{s.userName && <b>{s.userName}</b>}<div className="text-muted">{s.toEmail}</div></td>
-                    <td className="wrap-cell">{s.aboutName || <span className="text-muted">-</span>}</td>
-                    <td>Email {s.step + 1}</td>
+                    <td data-label="When">{fmtDateTime(s.sentAt)}</td>
+                    <td data-label="Email"><Link href={`/admin/emails/${s.key}`}>{titleCase(s.name)}</Link></td>
+                    <td className="wrap-cell" data-label="To"><div>{s.userName && <b>{s.userName}</b>}<div className="text-muted">{s.toEmail}</div></div></td>
+                    <td className="wrap-cell" data-label="About">{s.aboutName || <span className="text-muted">-</span>}</td>
+                    <td data-label="Step">Email {s.step + 1}</td>
                   </tr>
                 ))}
               </tbody>

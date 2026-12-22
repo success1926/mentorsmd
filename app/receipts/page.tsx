@@ -44,7 +44,7 @@ export default async function ReceiptsPage() {
       ) : (
         <>
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table stack-phone">
               <thead>
                 <tr>
                   <th>Date</th>
@@ -60,16 +60,16 @@ export default async function ReceiptsPage() {
               <tbody>
                 {receipts.map((r) => (
                   <tr key={r.id}>
-                    <td>{fmtDay(r.date, { timeZone: tz })}</td>
+                    <td data-label="Date">{fmtDay(r.date, { timeZone: tz })}</td>
                     <td className="wrap-cell">
                       <Link href={`/receipts/${r.id}`} className="link"><b>{r.title}</b></Link>
                       <span className="text-muted small" style={{ display: "block" }}>{r.detail}</span>
                     </td>
-                    <td>{r.mentorName}</td>
-                    <td className="num">{money(r.totalCents)}</td>
-                    <td className="num">{r.creditAppliedCents > 0 ? `−${money(r.creditAppliedCents)}` : "—"}</td>
-                    <td className="num"><b>{money(r.chargedCents)}</b></td>
-                    <td>
+                    <td data-label="Mentor">{r.mentorName}</td>
+                    <td data-label="Amount" className="num">{money(r.totalCents)}</td>
+                    <td data-label="Credit Applied" className="num">{r.creditAppliedCents > 0 ? `−${money(r.creditAppliedCents)}` : "—"}</td>
+                    <td data-label="Paid by Card" className="num"><b>{money(r.chargedCents)}</b></td>
+                    <td data-label="Status">
                       <ReceiptBadge status={r.status} />
                       {r.refundedAsCreditCents > 0 && r.refundedAsCreditCents < r.totalCents && <span className="text-muted small" style={{ display: "block" }}>{money(r.refundedAsCreditCents)} as credit</span>}
                     </td>

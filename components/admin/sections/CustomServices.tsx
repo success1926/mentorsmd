@@ -1,20 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Collapsible, EmptyState, LoadingBlock } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 
 // Admin -> Services: what mentors typed when they picked "Other". The only
 // section on its page, so the page's own title is its heading.
 export function CustomServices() {
   const [services, setServices] = useState<any[] | null>(null);
-  useEffect(() => {
-    fetch("/api/admin/custom-services").then((r) => r.json()).then((d) => setServices(d.services || [])).catch(() => setServices([]));
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
+    fetch("/api/admin/custom-services").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setServices(d.services || [])).catch(() => setFailed(true));
   }, []);
+  useEffect(load, [load]);
   return (
     <section className="stack-sm">
       <p className="text-secondary">If several mentors offer the same thing, it may be worth adding as an official service.</p>
-      {services === null && <LoadingBlock lines={4} title={false} />}
+      {failed && <LoadFailed onRetry={load} />}
+      {services === null && !failed && <LoadingBlock lines={4} title={false} />}
       {services?.length === 0 && <EmptyState>No &quot;Other&quot; packages yet.</EmptyState>}
       {!!services?.length && (
         <div className="card" style={{ padding: "6px 20px" }}>

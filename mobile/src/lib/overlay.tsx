@@ -20,7 +20,8 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((msg: string) => {
     if (timer.current) clearTimeout(timer.current);
     setToast(msg);
-    timer.current = setTimeout(() => setToast(null), 2600);
+    // Longer messages stay up longer (up to 8 seconds).
+    timer.current = setTimeout(() => setToast(null), Math.min(8000, Math.max(2600, msg.length * 60)));
   }, []);
   const openSheet = useCallback((body: SheetBody) => setSheet(() => body), []);
   const closeSheet = useCallback(() => setSheet(null), []);

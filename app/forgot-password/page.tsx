@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
 import { Alert, Field } from "@/components/ui";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
+import { postJson } from "@/lib/postJson";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -18,14 +19,10 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await fetch("/api/password/forgot", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, website: trap, recaptchaToken: await recaptcha("forgot_password") }),
-    });
+    const { ok, data } = await postJson("/api/password/forgot", { email, website: trap, recaptchaToken: await recaptcha("forgot_password") });
     setLoading(false);
-    if (!res.ok) {
-      setError((await res.json().catch(() => ({}))).error || "Something went wrong. Try again.");
+    if (!ok) {
+      setError(data.error || "Something went wrong. Try again.");
       return;
     }
     setSent(true);

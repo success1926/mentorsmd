@@ -19,6 +19,7 @@
 // Pure rules (kinds, limits, counts) are in lib/writingRules.ts.
 import { prisma } from "@/lib/prisma";
 import { blockBetween } from "@/lib/blocks";
+import { hoursSummary } from "@/lib/hours";
 import { READ_ONLY_DAYS, htmlToParagraphs, htmlToText } from "@/lib/writingRules";
 
 export type WritingViewer = "student" | "mentor" | "admin" | "parent";
@@ -69,13 +70,19 @@ export async function mentorAccess(mentorId: string, studentId: string): Promise
   return map.get(mentorId) ?? null;
 }
 
-// The newest active hours package between them (time is logged on it).
-export async function activeOrderBetween(studentId: string, mentorId: string) {
-  return prisma.order.findFirst({
+// The active hours package between them that time is logged on: the newest
+// one with at least minMinutes left, or simply the newest if none has.
+export async function activeOrderBetween(studentId: string, mentorId: string, minMinutes = 0) {
+  const orders = await prisma.order.findMany({
     where: { buyerId: studentId, sellerId: mentorId, kind: { not: null }, status: "IN_ESCROW", disputed: false, markedCompleteAt: null },
     orderBy: { createdAt: "desc" },
-    select: { id: true, conversationId: true, packageTitle: true, gig: { select: { title: true } } },
+    select: {
+      id: true, conversationId: true, packageTitle: true, minutesPurchased: true, gig: { select: { title: true } },
+      hourEntries: { select: { type: true, minutes: true, voidedAt: true, callBookingId: true } },
+      callBookings: { select: { id: true, startTime: true, endTime: true, status: true, outcome: true, kind: true } },
+    },
   });
+  return orders.find((o) => hoursSummary(o).left >= minMinutes) ?? orders[0] ?? null;
 }
 
 // ---- Loading a document for someone ----

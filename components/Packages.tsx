@@ -2,7 +2,7 @@
 
 // Pieces shared by the hours-package pages (redesign Oct 2026,
 // docs/redesign-2026-10.md sections 4, 5 and 8): the hours meter, "Book a
-// call" (from hours, or pay-per-call), "Add hours", the 48-hour decision
+// call" (from hours, or pay-per-call), "Add Hours", the 48-hour decision
 // banner, the package's own message thread with shared files, the hours
 // log, and the mentor's "Log written work" form.
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +11,8 @@ import { Modal } from "@/components/Modal";
 import { Booker } from "@/components/Booker";
 import { Icon, ICONS, StaffBadge } from "@/components/ui";
 import { MessageText, SendWarnings, type SendWarning } from "@/components/Safety";
-import { useConversation, SendError } from "@/lib/hooks/useConversation";
+import { useConversation, SendError, stillToSend } from "@/lib/hooks/useConversation";
+import { postJson } from "@/lib/postJson";
 import { hoursSummary, isLowOnHours, shortHours, splitCredit, TOP_UP_HOURS } from "@/lib/hours";
 import { finishPhase, hoursToRespond, studentActions } from "@/lib/finishing";
 import { hoursLabel, priceFor } from "@/lib/pricing";
@@ -20,12 +21,7 @@ import { uploadFile } from "@/lib/upload";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { fmtDateTime, fmtDay, firstName } from "@/lib/format";
 
-export async function postJson(url: string, body?: any): Promise<{ ok: boolean; data: any }> {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, data };
-}
-
+export { postJson };
 
 // Running low while the work is still going (not after "Mark work complete").
 export const showLowHours = (order: any) => finishPhase(order) === "WORKING" && isLowOnHours(order);
@@ -53,11 +49,13 @@ export function HoursBar({ order, thin = false }: { order: any; thin?: boolean }
 
 export function HoursMeter({ order }: { order: any }) {
   const h = hoursSummary(order);
+  // Finished or refunded: nothing is "left" to use any more.
+  const over = !!order.status && !["PENDING_PAYMENT", "IN_ESCROW"].includes(order.status);
   return (
     <div className="stack-sm">
       <div className="between" style={{ alignItems: "baseline" }}>
-        <span><span className="stat-num" style={{ fontSize: 34 }}>{shortHours(h.left)}</span> <span className="text-secondary">left of {shortHours(h.purchased)}</span></span>
-        <span className="row" style={{ gap: 8 }}><LowHoursBadge order={order} /><span className="text-muted small">{shortHours(h.used)} used</span></span>
+        <span><span className="stat-num" style={{ fontSize: 34 }}>{shortHours(over ? h.used : h.left)}</span> <span className="text-secondary">{over ? "used" : "left"} of {shortHours(h.purchased)}</span></span>
+        <span className="row" style={{ gap: 8 }}><LowHoursBadge order={order} />{!over && <span className="text-muted small">{shortHours(h.used)} used</span>}</span>
       </div>
       <HoursBar order={order} />
       <div className="row-wrap small text-secondary" style={{ gap: 14 }}>
@@ -101,9 +99,12 @@ export function BookCallModal({
   const [done, setDone] = useState("");
   const first = firstName(mentorName) || "your mentor";
 
+  // Only on opening: booking changes minutesLeft, and "Booked for…" must stay on screen.
+  useEffect(() => {
+    if (open) setDone("");
+  }, [open]);
   useEffect(() => {
     if (!open) return;
-    setDone("");
     if (orderId && minutesLeft !== undefined && minutesLeft < 60 && minutesLeft >= 30) setMinutes(30);
   }, [open, orderId, minutesLeft]);
   // Without an order, which packages fit and whether pay-per-call is open
@@ -117,7 +118,7 @@ export function BookCallModal({
   const ppc = info?.payPerCall;
   const orderTooShort = orderId && minutesLeft !== undefined && minutesLeft < minutes;
 
-  async function confirm(startIso: string): Promise<string | null> {
+  async function confirm(startIso: string): Promise<string | null | false> {
     if (orderId) {
       const { ok, data } = await postJson(`/api/orders/${orderId}/calls`, { startTime: startIso, minutes });
       if (!ok) return data.error || "Couldn't book the call";
@@ -126,7 +127,7 @@ export function BookCallModal({
       if (!ok) return data.error || "Couldn't book the call";
       if (data.url) {
         window.location.href = data.url; // Stripe Checkout, or the paid package
-        return null;
+        return false; // not booked yet
       }
     }
     setDone(startIso);
@@ -230,11 +231,11 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
     setError(data.error || "Couldn't start checkout. Please try again.");
   }
   return (
-    <Modal open={open} onClose={onClose} label="Add hours">
+    <Modal open={open} onClose={onClose} label="Add Hours">
       <div className="stack" style={{ gap: 14 }}>
         <h2 className="modal-title">Add Hours</h2>
         <span className="text-secondary">At this package&apos;s rate, {money(rate)} an hour. The hours are added as soon as the payment goes through.</span>
-        <div className="seg" role="radiogroup" aria-label="Hours to add">
+        <div className="seg" role="radiogroup" aria-label="Hours to Add">
           {TOP_UP_HOURS.map((h) => (
             <button key={h} type="button" role="radio" aria-checked={hours === h} className={`seg-opt${hours === h ? " is-on" : ""}`} onClick={() => setHours(h)}>
               {h} Hour{h === 1 ? "" : "s"}
@@ -244,12 +245,12 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
         <div className="alert alert-blue stack-sm small">
           <b>{hoursLabel(hours * 60)} × {money(rate)}/hr = {money(price)}</b>
           {split.creditCents > 0 && <span>Credit applied: {money(split.creditCents)}. {split.chargeCents === 0 ? "Nothing to pay by card." : `You pay ${money(split.chargeCents)} by card.`}</span>}
-          <span>Unused hours aren&apos;t refunded if you finish early; mentors aren&apos;t penalised for working efficiently.</span>
+          <span>Unused hours aren&apos;t refunded if you finish early; mentors aren&apos;t penalized for working efficiently.</span>
         </div>
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
-        <div className="row-wrap">
-          <button className="btn btn-primary" disabled={busy || !rate} onClick={go}>{busy ? "Starting…" : `Add ${hours} hour${hours === 1 ? "" : "s"}`}</button>
-          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        <div className="row-wrap" style={{ justifyContent: "flex-end" }}>
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" disabled={busy || !rate} onClick={go}>{busy ? "Starting…" : `Add ${hours} Hour${hours === 1 ? "" : "s"}`}</button>
         </div>
       </div>
     </Modal>
@@ -294,7 +295,7 @@ export function SuggestHoursModal({ open, onClose, order, onSent }: { open: bool
   }
 
   return (
-    <Modal open={open} onClose={onClose} label="Suggest more hours">
+    <Modal open={open} onClose={onClose} label="Suggest More Hours">
       {sent ? (
         <div className="stack" style={{ gap: 14 }}>
           <h2 className="modal-title">Sent</h2>
@@ -305,7 +306,7 @@ export function SuggestHoursModal({ open, onClose, order, onSent }: { open: bool
         <div className="stack" style={{ gap: 14 }}>
           <h2 className="modal-title">Suggest More Hours</h2>
           <span className="text-secondary">If the work will take longer than the hours left, let {student} know how many more you expect. They can add them in one click, at this package&apos;s rate.</span>
-          <div className="seg" role="radiogroup" aria-label="Hours to suggest">
+          <div className="seg" role="radiogroup" aria-label="Hours to Suggest">
             {TOP_UP_HOURS.map((h) => (
               <button key={h} type="button" role="radio" aria-checked={hours === h} className={`seg-opt${hours === h ? " is-on" : ""}`} onClick={() => setHours(h)}>
                 {h} Hour{h === 1 ? "" : "s"}
@@ -316,9 +317,9 @@ export function SuggestHoursModal({ open, onClose, order, onSent }: { open: bool
           <textarea className="input" style={{ marginBottom: 0 }} value={note} maxLength={600} onChange={(e) => setNote(e.target.value)} placeholder="Why, in a sentence (optional). E.g. The secondaries for your top three schools will take about three more hours." aria-label="Note (optional)" />
           {warnings && <SendWarnings warnings={warnings} busy={busy} onEdit={() => setWarnings(null)} onSendAnyway={() => send(true)} />}
           {error && <div role="alert" className="alert alert-danger">{error}</div>}
-          <div className="row-wrap">
-            <button className="btn btn-primary" disabled={busy} onClick={() => send(false)}>{busy ? "Sending…" : `Suggest ${hours} hour${hours === 1 ? "" : "s"}`}</button>
-            <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <div className="row-wrap" style={{ justifyContent: "flex-end" }}>
+            <button className="btn" onClick={onClose}>Cancel</button>
+            <button className="btn btn-primary" disabled={busy} onClick={() => send(false)}>{busy ? "Sending…" : `Suggest ${hours} Hour${hours === 1 ? "" : "s"}`}</button>
           </div>
         </div>
       )}
@@ -334,11 +335,12 @@ export function DecisionBanner({ order, isBuyer, onChanged }: { order: any; isBu
   if (left === null) return null;
   const can = studentActions(order);
   const mentor = firstName(order.seller?.name) || "Your mentor";
+  const timeLeft = left < 1 ? "less than an hour" : `${left} hour${left === 1 ? "" : "s"}`;
 
   if (!isBuyer) {
     return (
       <div className="alert alert-blue">
-        You marked this complete. {firstName(order.buyer?.name) || "The student"} has <b>{left} hours</b> to respond; it&apos;s approved automatically after that.
+        You marked this complete. {firstName(order.buyer?.name) || "The student"} has <b>{timeLeft}</b> to respond; it&apos;s approved automatically after that.
       </div>
     );
   }
@@ -369,15 +371,15 @@ export function DecisionBanner({ order, isBuyer, onChanged }: { order: any; isBu
       <div className="stack-sm">
         <b className="card-title">{mentor} Marked This Package Complete</b>
         <span className="text-secondary">
-          You have <b>{left} hours</b> to respond. If you don&apos;t, it&apos;s approved automatically.
-          {can.lastCall ? " You can ask for one last call or one last revision (once)." : ""} Any unused hours aren&apos;t refunded (mentors aren&apos;t penalised for finishing efficiently). If something isn&apos;t right, open a dispute.
+          You have <b>{timeLeft}</b> to respond. If you don&apos;t, it&apos;s approved automatically.
+          {can.lastCall ? " You can ask for one last call or one last revision (once)." : ""} Any unused hours aren&apos;t refunded (mentors aren&apos;t penalized for finishing efficiently). If something isn&apos;t right, open a dispute.
         </span>
       </div>
       <div className="row-wrap">
         <button className="btn btn-primary" onClick={approve}>Approve</button>
         {can.lastCall && <button className="btn" onClick={() => request("LAST_CALL")}>Request One Last Call</button>}
         {can.lastRevision && <button className="btn" onClick={() => request("LAST_REVISION")}>Request One Last Revision</button>}
-        <button className="btn btn-ghost" style={{ color: "var(--muted)" }} onClick={() => request("DISPUTE")}>Open a Dispute</button>
+        <button className="btn btn-danger" onClick={() => request("DISPUTE")}>Open a Dispute</button>
       </div>
     </div>
   );
@@ -386,7 +388,7 @@ export function DecisionBanner({ order, isBuyer, onChanged }: { order: any; isBu
 // ---------- Messages + shared files for one package ----------
 
 export function PackageThread({ order, viewerId, height = 360 }: { order: any; viewerId: string; height?: number }) {
-  const { messages, sendMessage } = useConversation(order.conversationId || "", order.id);
+  const { messages, sendMessage, loadFailed, reload } = useConversation(order.conversationId || "", order.id);
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
@@ -406,8 +408,8 @@ export function PackageThread({ order, viewerId, height = 360 }: { order: any; v
     setError("");
     try {
       await sendMessage(draft, file || undefined, { acknowledgeWarnings: ack });
-      setDraft("");
-      setFile(null);
+      setDraft((now) => stillToSend(now, draft));
+      setFile((now) => (now === file ? null : now));
       setWarnings(null);
     } catch (err) {
       // Keep the draft; show warnings to confirm, or the problem.
@@ -423,10 +425,12 @@ export function PackageThread({ order, viewerId, height = 360 }: { order: any; v
     <div className="stack" style={{ gap: 10 }}>
       <div className="between">
         <b>Messages with {other?.name}</b>
-        <Link href={`/messages/${order.conversationId}`} className="link small">All Messages</Link>
+        <Link href={`/messages/${order.conversationId}`} className="link small nowrap">All Messages</Link>
       </div>
       <div ref={bodyRef} className="msg-thread ph-no-capture" style={{ maxHeight: height, overflowY: "auto" }}>
-        {messages.length === 0 && <p className="text-muted">No messages on this package yet. Messages and files you send here stay with it.</p>}
+        {messages.length === 0 && (loadFailed
+          ? <p className="text-muted">Couldn&apos;t load your messages. <button type="button" className="link-btn link" onClick={reload}>Try Again</button></p>
+          : <p className="text-muted">No messages on this package yet. Messages and files you send here stay with it.</p>)}
         {messages.map((m: any) => (
           <div key={m.id} className={`msg-bubble ${m.senderId === viewerId ? "msg-mine" : "msg-theirs"}`}>
             {m.sender?.role === "ADMIN" && <div style={{ marginBottom: 4 }}><StaffBadge /></div>}
@@ -443,8 +447,8 @@ export function PackageThread({ order, viewerId, height = 360 }: { order: any; v
       {warnings && <SendWarnings warnings={warnings} busy={sending} onEdit={() => setWarnings(null)} onSendAnyway={() => send(true)} />}
       {error && <div role="alert" className="alert alert-danger">{error}</div>}
       <div className="row">
-        <input type="file" ref={fileRef} style={{ display: "none" }} accept=".pdf,.doc,.docx" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-        <button onClick={() => fileRef.current?.click()} className="btn btn-ghost" aria-label="Share a file (PDF or Word, up to 10 MB)" title="Share a file (PDF or Word, up to 10 MB)">📎</button>
+        <input type="file" ref={fileRef} style={{ display: "none" }} accept=".pdf,.doc,.docx" onChange={(e) => { setFile(e.target.files?.[0] || null); e.target.value = ""; /* so the same file can be picked again */ }} />
+        <button onClick={() => fileRef.current?.click()} className="btn btn-ghost pkg-attach" aria-label="Share a file (PDF or Word, up to 10 MB)" title="Share a file (PDF or Word, up to 10 MB)">📎</button>
         <textarea
           className="input grow"
           rows={1}
@@ -548,7 +552,7 @@ export function LogWrittenWork({ order, onLogged }: { order: any; onLogged: () =
       </div>
       <textarea className="input" style={{ marginBottom: 0 }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you worked on, e.g. Edited the second draft of the personal statement." aria-label="Note" />
       <div className="row-wrap">
-        <input type="file" ref={fileRef} style={{ display: "none" }} accept=".pdf,.doc,.docx" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+        <input type="file" ref={fileRef} style={{ display: "none" }} accept=".pdf,.doc,.docx" onChange={(e) => { setFile(e.target.files?.[0] || null); e.target.value = ""; }} />
         <button className="btn btn-sm btn-ghost" onClick={() => fileRef.current?.click()}>📎 {file ? file.name : "Attach a File (Optional)"}</button>
         <button className="btn btn-sm btn-primary" disabled={busy || note.trim().length < 3 || minutes > left} onClick={save}>{busy ? "Saving…" : `Log ${minutes} Minutes`}</button>
       </div>
@@ -579,7 +583,7 @@ export function ReportProblem({ orderId, onChanged }: { orderId: string; onChang
   return (
     <>
       {dialog}
-      <button className="btn btn-ghost btn-sm" style={{ color: "var(--muted)", alignSelf: "flex-start" }} onClick={open}>Report a Problem</button>
+      <button className="btn btn-ghost btn-sm btn-flush" style={{ color: "var(--muted)", alignSelf: "flex-start" }} onClick={open}>Report a Problem</button>
     </>
   );
 }

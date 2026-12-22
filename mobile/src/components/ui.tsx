@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
 import {
   ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextStyle, type ViewStyle,
@@ -32,14 +32,21 @@ export function Logo({ size = 40 }: { size?: number }) {
 }
 
 // ---------- screens ----------
+// True inside the bottom tabs (components/tabs.tsx), where the tab bar
+// already covers the phone's home bar.
+export const InTabs = createContext(false);
 // A screen: safe area at the top, scrolling content with 20pt sides.
 // `footer` stays pinned under the content (a message box, say) and moves up with the keyboard.
 // `hero` is a painted panel that starts behind the status bar, edge to edge (components/paint.tsx).
 export function Screen({ children, footer, edges = ["top"], scroll = true, hero }: { children: ReactNode; footer?: ReactNode; edges?: ("top" | "bottom")[]; scroll?: boolean; hero?: ReactNode }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
+  const inTabs = useContext(InTabs);
+  // Room for the home bar, unless something else already leaves it.
+  const homeBar = inTabs || footer || edges.includes("bottom") ? 0 : insets.bottom;
   if (hero) edges = edges.filter((e) => e !== "top");
   const body = scroll ? (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: hero ? 0 : 8, paddingBottom: 32, gap: 22, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: hero ? 0 : 8, paddingBottom: 32 + homeBar, gap: 22, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       {hero ? <View style={{ marginHorizontal: -20 }}>{hero}</View> : null}
       {children}
     </ScrollView>
@@ -62,7 +69,7 @@ export function Hdr({ title, sub }: { title: string; sub?: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-        style={{ width: 40, height: 40, borderRadius: 9, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
+        style={{ width: 44, height: 44, borderRadius: 9, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
         <Icon name="chevron-left" size={22} />
       </Pressable>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -166,7 +173,7 @@ export function Collapsible({ title, count, defaultOpen = false, children }: { t
   const [open, setOpen] = useState(defaultOpen);
   return (
     <View style={{ gap: 10 }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={count != null ? `${title}, ${count}` : title} onPress={() => setOpen((o) => !o)} hitSlop={6}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={count != null ? `${title}, ${count}` : title} onPress={() => setOpen((o) => !o)} hitSlop={8}
         style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 17, color: c.ink }}>{title}</Text>
         {count != null ? <CountPill n={count} /> : null}
@@ -184,9 +191,9 @@ export function ReadMore({ text, lines = 6, over = 420, ink }: { text: string; l
   const long = text.length > over;
   return (
     <View style={{ gap: 6 }}>
-      <Text numberOfLines={open || !long ? undefined : lines} style={{ fontFamily: fonts.body, fontSize: 15.5, lineHeight: 24, color: ink ? c.ink : c.muted }}>{text}</Text>
+      <Text numberOfLines={open || !long ? undefined : lines} style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: ink ? c.ink : c.muted }}>{text}</Text>
       {long ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} hitSlop={13} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" }}>
           <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: c.link }}>{open ? "Show Less" : "Read More"}</Text>
           <Chevron open={open} color={c.link} />
         </Pressable>
@@ -228,7 +235,7 @@ export function Row({ tt, ss, rr, onPress, left, chevron = true, last }: { tt: R
         {typeof tt === "string" ? <TT>{tt}</TT> : tt}
         {ss ? typeof ss === "string" ? <SS>{ss}</SS> : ss : null}
       </Grow>
-      {rr ? typeof rr === "string" ? <SS style={{ textAlign: "right" }}>{rr}</SS> : rr : null}
+      {rr ? typeof rr === "string" ? <SS style={{ textAlign: "right", flexShrink: 1, maxWidth: "62%" }}>{rr}</SS> : rr : null}
       {onPress && chevron ? <Icon name="chevron-right" size={18} color={c.faint} /> : null}
     </>
   );
@@ -238,7 +245,7 @@ export function Row({ tt, ss, rr, onPress, left, chevron = true, last }: { tt: R
 }
 
 const avRadius = (size: number) => (size < 30 ? 6 : 9);
-export function Av({ init, photo, size = 44, pink, onPress }: { init: string; photo?: string | null; size?: number; pink?: boolean; onPress?: () => void }) {
+export function Av({ init, photo, size = 44, pink, onPress, label = "Settings" }: { init: string; photo?: string | null; size?: number; pink?: boolean; onPress?: () => void; label?: string }) {
   const c = useColors();
   const body = photo ? (
     <Image source={{ uri: photo }} style={{ width: size, height: size, borderRadius: avRadius(size), backgroundColor: c.avatar }} contentFit="cover" />
@@ -248,7 +255,7 @@ export function Av({ init, photo, size = 44, pink, onPress }: { init: string; ph
     </View>
   );
   if (!onPress) return body;
-  return <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={onPress}>{body}</Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>{body}</Pressable>;
 }
 
 export type ChipTone = "plain" | "ok" | "warn" | "bad" | "gray" | "blue" | "pink";
@@ -264,7 +271,7 @@ export function Chip({ label, tone = "plain" }: { label: string; tone?: ChipTone
     </View>
   );
 }
-export const Chips = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{children}</View>;
+export const Chips = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{children}</View>;
 
 // An order's status badge: the same words and colour as the website (lib/statusLabels.ts).
 export function StatusBadge({ order, audience }: { order: StatusOrderLike; audience: StatusAudience }) {
@@ -276,7 +283,7 @@ export function FChip({ label, on, onPress }: { label: string; on?: boolean; onP
   const c = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
-      style={{ borderWidth: 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : c.surface, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 10 }}>
+      style={{ borderWidth: 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : c.surface, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: "center" }}>
       <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: on ? c.bg : c.ink }}>{label}</Text>
     </Pressable>
   );
@@ -314,7 +321,7 @@ export const Half = ({ children }: { children: ReactNode }) => <View style={{ fl
 export function Link({ label, onPress, red, style }: { label: string; onPress?: () => void; red?: boolean; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={[{ alignSelf: "flex-start" }, style]}>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={13} style={[{ alignSelf: "flex-start" }, style]}>
       <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: red ? c.danger : c.link }}>{label}</Text>
     </Pressable>
   );
@@ -376,7 +383,7 @@ export function Search({ value, onChange, placeholder, onSubmit }: { value: stri
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.faint} accessibilityLabel={placeholder}
         returnKeyType="search" onSubmitEditing={onSubmit} autoCorrect={false}
         style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
-      {value ? <Pressable onPress={() => onChange("")} hitSlop={8} accessibilityLabel="Clear search"><Icon name="x" size={18} color={c.muted} /></Pressable> : null}
+      {value ? <Pressable onPress={() => onChange("")} hitSlop={13} accessibilityLabel="Clear search"><Icon name="x" size={18} color={c.muted} /></Pressable> : null}
     </View>
   );
 }
@@ -391,16 +398,23 @@ const FIELD_KINDS = {
   otherName: { autoComplete: "off", textContentType: "none", autoCapitalize: "words", keyboardType: "default" },
   otherPhone: { autoComplete: "off", textContentType: "none", autoCapitalize: "none", keyboardType: "phone-pad" },
 } as const;
+// The small label above a field, or above a set of chips.
+export function FieldLabel({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.ink }}>{children}</Text>;
+}
+// `numeric` with `big` is a one-time code, which the phone can fill in.
 export function Field({ label, value, onChange, multiline, placeholder, numeric, secure, big, kind }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; placeholder?: string; numeric?: boolean; secure?: boolean; big?: boolean; kind?: keyof typeof FIELD_KINDS }) {
   const c = useColors();
   const isEmail = label.toLowerCase().includes("email");
+  const isCode = numeric && big;
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.ink }}>{label}</Text>
+      <FieldLabel>{label}</FieldLabel>
       <TextInput value={value} onChangeText={onChange} multiline={multiline} placeholder={placeholder} placeholderTextColor={c.faint} accessibilityLabel={label}
         keyboardType={numeric ? "number-pad" : isEmail ? "email-address" : "default"} secureTextEntry={secure} autoCapitalize={secure || isEmail ? "none" : "sentences"}
         autoCorrect={!(secure || isEmail || numeric)} spellCheck={!(secure || isEmail || numeric)}
-        textContentType={isEmail ? "username" : secure ? "password" : numeric ? "oneTimeCode" : "none"} autoComplete={isEmail ? "email" : secure ? "current-password" : numeric ? "one-time-code" : "off"}
+        textContentType={isEmail ? "username" : secure ? "password" : isCode ? "oneTimeCode" : "none"} autoComplete={isEmail ? "email" : secure ? "current-password" : isCode ? "one-time-code" : "off"}
         {...(kind ? { ...FIELD_KINDS[kind], autoCorrect: false, spellCheck: false } : null)}
         style={{ borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface, borderRadius: 9, padding: 14, fontFamily: fonts.body, fontSize: big ? 24 : 15, letterSpacing: big ? 4 : 0, textAlign: big ? "center" : "left", color: c.ink, minHeight: multiline ? 96 : undefined, textAlignVertical: multiline ? "top" : "center" }} />
     </View>
@@ -424,7 +438,7 @@ export function Select({ label, options, value, onChange }: { label: string; opt
     ));
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.ink }}>{label}</Text>
+      <FieldLabel>{label}</FieldLabel>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={pick}
         style={{ borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface, borderRadius: 9, padding: 14, flexDirection: "row", alignItems: "center" }}>
         <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: c.ink }}>{value}</Text>
@@ -442,7 +456,7 @@ export function Seg<V extends string | number>({ options, value, onChange }: { o
         const on = v === value;
         return (
           <Pressable key={String(v)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(v)}
-            style={{ flex: 1, borderRadius: 7, paddingVertical: 9, alignItems: "center", backgroundColor: on ? c.surface : "transparent", ...(on ? { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : null) }}>
+            style={{ flex: 1, borderRadius: 7, paddingVertical: 9, minHeight: 44, justifyContent: "center", alignItems: "center", backgroundColor: on ? c.surface : "transparent", ...(on ? { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : null) }}>
             <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: on ? c.ink : c.muted }}>{l}</Text>
           </Pressable>
         );
@@ -487,20 +501,30 @@ export function Bubble({ who, children }: { who: "me" | "them" | "sys"; children
   );
 }
 
-export function Composer({ placeholder, onSend }: { placeholder: string; onSend: (text: string) => void }) {
+// What's left in a message box after `sent` went out: anything typed while
+// it was sending stays.
+export const afterSend = (now: string, sent: string) => (now.startsWith(sent) ? now.slice(sent.length).trimStart() : now);
+
+// onSend answers whether it went through; if not, the words stay.
+export function Composer({ placeholder, onSend }: { placeholder: string; onSend: (text: string) => Promise<boolean> }) {
   const c = useColors();
   const [v, setV] = useState("");
-  const send = () => {
-    const t = v.trim();
-    if (!t) return;
-    onSend(t);
-    setV("");
+  const [busy, setBusy] = useState(false);
+  const off = busy || !v.trim();
+  const send = async () => {
+    if (off) return;
+    setBusy(true);
+    try {
+      if (await onSend(v.trim())) setV((now) => afterSend(now, v));
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       <TextInput value={v} onChangeText={setV} placeholder={placeholder} placeholderTextColor={c.faint} accessibilityLabel={placeholder} onSubmitEditing={send} returnKeyType="send"
-        style={{ flex: 1, height: 46, borderRadius: 9, borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface, paddingHorizontal: 16, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Send" onPress={send} style={{ width: 46, height: 46, borderRadius: 9, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" }}>
+        style={{ flex: 1, height: 44, borderRadius: 9, borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface, paddingHorizontal: 16, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: off }} disabled={off} onPress={send} style={{ width: 44, height: 44, borderRadius: 9, backgroundColor: c.primary, opacity: off ? 0.5 : 1, alignItems: "center", justifyContent: "center" }}>
         <Feather name="send" size={18} color={c.onPrimary} />
       </Pressable>
     </View>

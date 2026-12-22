@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { StudentAction, autoApprovePatch, markCompleteBlocker, markCompletePatch, studentActionPatch } from "@/lib/finishing";
 import { SITE_URL, sendLastRequestEmail, sendPackageApprovedEmail, sendWorkMarkedCompleteEmail } from "@/lib/email";
 import { cancelFutureCalls } from "@/lib/callBooking";
+import { NOT_PAUSED_STUDENT, minorPausedFor } from "@/lib/gate";
 
 export class FinishError extends Error {
   constructor(message: string, public status = 400) {
@@ -47,6 +48,9 @@ export async function markWorkComplete(orderId: string, mentorId: string) {
   const upcomingCalls = order.callBookings.filter((b) => b.status === "BOOKED" && b.endTime > now).length;
   const blocked = markCompleteBlocker({ ...order, upcomingCalls });
   if (blocked) throw new FinishError(blocked);
+  // A student under 18 without a parent's consent can't answer.
+  const paused = await minorPausedFor(order.buyerId);
+  if (paused) throw new FinishError(paused, 403);
   const patch = markCompletePatch(now);
   const res = await prisma.order.updateMany({ where: unchanged(order), data: patch });
   if (!res.count) throw new FinishError("This package just changed. Refresh the page.", 409);
@@ -113,18 +117,20 @@ export async function adminApprove(orderId: string) {
 }
 
 // Cron: approves packages whose 48 hours have passed with no answer
-// (never one with an open dispute).
+// (never one with an open dispute, or while the student is paused waiting
+// for a parent's consent: they get a fresh 48 hours when it's back, see
+// restartStudentDeadlines in lib/minors.ts).
 export async function runAutoApprovals(now: Date = new Date()) {
   const results = { approved: 0, errors: 0 };
   const due = await prisma.order.findMany({
-    where: { kind: { not: null }, status: "IN_ESCROW", disputed: false, approvedAt: null, markedCompleteAt: { not: null }, responseDeadline: { lte: now } },
+    where: { kind: { not: null }, status: "IN_ESCROW", disputed: false, approvedAt: null, markedCompleteAt: { not: null }, responseDeadline: { lte: now }, buyer: NOT_PAUSED_STUDENT },
     include,
     orderBy: { responseDeadline: "asc" },
     take: 100,
   });
   for (const o of due) {
     try {
-      const res = await prisma.order.updateMany({ where: { ...unchanged(o), responseDeadline: { lte: now } }, data: autoApprovePatch(now) });
+      const res = await prisma.order.updateMany({ where: { ...unchanged(o), responseDeadline: { lte: now }, buyer: NOT_PAUSED_STUDENT }, data: autoApprovePatch(now) });
       if (!res.count) continue;
       results.approved++;
       await cancelFutureCalls(o.id, { id: null, name: "MentorsMD" });

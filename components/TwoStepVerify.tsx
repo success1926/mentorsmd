@@ -52,7 +52,7 @@ export function TwoStepVerify({ next }: { next: string }) {
   async function post(body: any) {
     setBusy(true);
     setError("");
-    const res = await fetch("/api/two-step", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch("/api/two-step", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
@@ -178,7 +178,7 @@ export function TwoStepVerify({ next }: { next: string }) {
         )}
 
         {error && <Alert tone="danger">{error}</Alert>}
-        <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => logOut("/")}>Log Out</button>
+        <button className="btn btn-ghost btn-sm btn-flush" style={{ alignSelf: "flex-start" }} onClick={() => logOut("/")}>Log Out</button>
       </div>
     </AuthShell>
   );

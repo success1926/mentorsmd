@@ -8,6 +8,8 @@ import { orderStatus } from "@/lib/statusLabels";
 import { money } from "@/lib/options";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { fmtDateTime } from "@/lib/format";
+import { isDisputeOpen } from "@/lib/disputeOpen";
+import { LoadFailed } from "@/components/LoadFailed";
 
 // Admin -> Flags (#87): reports, disputes and automatic flags in one
 // queue, most severe first. Evidence is shown with the matching words
@@ -23,15 +25,15 @@ const KIND_LABEL: Record<string, string> = {
   REPORT: "Report",
   DISPUTE: "Dispute",
   LANGUAGE: "Language",
-  OFF_SITE: "Off-site",
+  OFF_SITE: "Off-Site",
   GHOSTWRITING: "Ghostwriting",
-  CREDENTIALS: "Login details",
-  LINK: "Unsafe link",
-  AI: "AI check",
+  CREDENTIALS: "Login Details",
+  LINK: "Unsafe Link",
+  AI: "AI Check",
   PERFORMANCE: "Performance",
-  BLOCKED_MESSAGE: "Blocked message",
+  BLOCKED_MESSAGE: "Blocked Message",
   MINOR: "Under 18",
-  CALL: "Missed call",
+  CALL: "Missed Call",
 };
 export const kindLabel = (k: string) => KIND_LABEL[k] || k;
 
@@ -41,11 +43,11 @@ const ACTION_LABEL: Record<string, string> = {
   PAUSE: "Paused",
   REMOVE: "Removed",
   REFUND: "Refunded",
-  RELEASE: "Released to mentor",
-  AUTO_PAUSE: "Paused automatically",
+  RELEASE: "Released to Mentor",
+  AUTO_PAUSE: "Paused Automatically",
 };
 
-const roleWord =(r?: string) => (r === "SELLER" ? "mentor" : r === "BUYER" ? "student" : r === "ADMIN" ? "admin" : "");
+const roleWord = (r?: string) => (r === "SELLER" ? "mentor" : r === "BUYER" ? "student" : r === "ADMIN" ? "admin" : "");
 
 function sourceLine(f: any) {
   if (f.source === "USER") return f.reporter ? `Reported by ${f.reporter.name} (${roleWord(f.reporter.role)})` : "Reported";
@@ -71,22 +73,25 @@ export function Highlighted({ text, matches }: { text: string; matches: string[]
 export function FlagsAdmin({ onChanged }: { onChanged?: () => void }) {
   const [view, setView] = useState<"open" | "closed">("open");
   // Both lists load together so each tab can show its count (the server
-  // sends the last 150 handled flags, so that count tops out at "150+").
-  const [lists, setLists] = useState<{ open: any[]; closed: any[]; counts: { open: number; high: number } } | null>(null);
+  // sends the last 150 handled flags, and the full count).
+  const [lists, setLists] = useState<{ open: any[]; closed: any[]; counts: { open: number; high: number; handled: number } } | null>(null);
   const [kind, setKind] = useState("ALL");
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
-    const get = (v: string) => fetch(`/api/admin/flags?view=${v}`).then((r) => r.json());
+    setFailed(false);
+    const get = (v: string) => fetch(`/api/admin/flags?view=${v}`).then((r) => (r.ok ? r.json() : Promise.reject()));
     Promise.all([get("open"), get("closed")])
-      .then(([o, c]) => setLists({ open: o.flags || [], closed: c.flags || [], counts: o.counts || { open: 0, high: 0 } }))
-      .catch(() => setLists({ open: [], closed: [], counts: { open: 0, high: 0 } }));
+      .then(([o, c]) => setLists({ open: o.flags || [], closed: c.flags || [], counts: { open: 0, high: 0, handled: 0, ...o.counts } }))
+      .catch(() => setFailed(true));
   }, []);
   useEffect(load, [load]);
 
   const data = lists ? { flags: lists[view], counts: lists.counts } : null;
-  const flags = (data?.flags || []).filter((f) => kind === "ALL" || f.kind === kind);
   const kinds = Array.from(new Set((data?.flags || []).map((f) => f.kind)));
-  const handledCount = lists ? (lists.closed.length >= 150 ? "150+" : lists.closed.length) : null;
+  // A type that isn't in this tab (or was just cleared) counts as All.
+  const kindNow = kinds.includes(kind) ? kind : "ALL";
+  const flags = (data?.flags || []).filter((f) => kindNow === "ALL" || f.kind === kindNow);
 
   return (
     <section className="stack-sm" id="flags">
@@ -101,18 +106,21 @@ export function FlagsAdmin({ onChanged }: { onChanged?: () => void }) {
             Open {lists && <span className="tab-count">{lists.counts.open}</span>}
           </button>
           <button type="button" role="tab" className="tab" aria-selected={view === "closed"} onClick={() => setView("closed")}>
-            Handled {handledCount != null && <span className="tab-count">{handledCount}</span>}
+            Handled {lists && <span className="tab-count">{lists.counts.handled}</span>}
           </button>
         </div>
         {kinds.length > 1 && (
-          <select className="input" style={{ width: "auto", marginBottom: 0 }} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filter by type">
+          <select className="input" style={{ width: "auto", marginBottom: 0 }} value={kindNow} onChange={(e) => setKind(e.target.value)} aria-label="Filter by type">
             <option value="ALL">All Types</option>
             {kinds.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
           </select>
         )}
       </div>
-      {data === null && <LoadingBlock lines={2} cards={2} title={false} />}
+      {failed && <LoadFailed onRetry={load} />}
+      {data === null && !failed && <LoadingBlock lines={2} cards={2} title={false} />}
       {data && flags.length === 0 && <EmptyState>{view === "open" ? "Nothing to review. Nice." : "No handled flags yet."}</EmptyState>}
+      {view === "closed" && lists && lists.counts.handled > lists.closed.length && <p className="text-muted small">Showing the newest {lists.closed.length} handled flags.</p>}
+      {view === "open" && lists && lists.counts.open > lists.open.length && <p className="text-muted small">Showing the {lists.open.length} most serious open flags.</p>}
       {flags.map((f) => (
         <FlagCard key={f.id} flag={f} onDone={() => { load(); onChanged?.(); }} />
       ))}
@@ -126,9 +134,11 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
   const [msg, setMsg] = useState("");
   const [thread, setThread] = useState<any[] | null>(null);
   const [showThread, setShowThread] = useState(false);
+  const [threadFailed, setThreadFailed] = useState(false);
   const sev = SEVERITY[f.severity] || SEVERITY[1];
   const subject = f.subject;
   const open = f.status === "OPEN";
+  const disputeOpen = f.kind === "DISPUTE" && !!f.order && isDisputeOpen(f.order);
 
   const { ask, dialog } = useConfirm();
 
@@ -138,7 +148,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, note: n || null }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return d.error || "That didn't work.";
     onDone();
@@ -163,11 +173,13 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
     if (err) setMsg(err);
   }
 
+  function loadThread() {
+    setThreadFailed(false);
+    fetch(`/api/admin/flags/${f.id}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setThread(d.messages || [])).catch(() => setThreadFailed(true));
+  }
   function toggleThread() {
     setShowThread((s) => !s);
-    if (thread === null) {
-      fetch(`/api/admin/flags/${f.id}`).then((r) => r.json()).then((d) => setThread(d.messages || [])).catch(() => setThread([]));
-    }
+    if (thread === null) loadThread();
   }
 
   return (
@@ -208,13 +220,14 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
         </span>
       )}
       {f.conversationId && (
-        <button type="button" className="btn btn-sm btn-ghost toggle-btn" style={{ alignSelf: "flex-start" }} aria-expanded={showThread} aria-controls={`flag-thread-${f.id}`} onClick={toggleThread}>
+        <button type="button" className="btn btn-sm btn-ghost btn-flush toggle-btn" style={{ alignSelf: "flex-start" }} aria-expanded={showThread} aria-controls={`flag-thread-${f.id}`} onClick={toggleThread}>
           {showThread ? "Hide Conversation" : "Show Conversation"}
         </button>
       )}
       {showThread && (
         <div id={`flag-thread-${f.id}`} className="msg-thread" style={{ maxHeight: 360, overflowY: "auto" }}>
-          {thread === null && <LoadingBlock lines={2} title={false} />}
+          {threadFailed && <LoadFailed onRetry={loadThread} />}
+          {thread === null && !threadFailed && <LoadingBlock lines={2} title={false} />}
           {thread?.length === 0 && <span className="text-muted">No messages.</span>}
           {thread?.map((m) => (
             <div key={m.id} className={`msg-bubble ${m.senderId === subject?.id ? "msg-theirs" : "msg-mine"}${m.id === f.messageId ? " adm-msg-flagged" : ""}`}>
@@ -237,7 +250,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
         <div className="stack-sm">
           <input className="input" style={{ marginBottom: 0 }} placeholder="Note (optional; included in a warning email, kept on record)" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
           <div className="row-wrap">
-            <button className="btn btn-sm" disabled={busy} onClick={() => act("DISMISS")}>Dismiss</button>
+            {!disputeOpen && <button className="btn btn-sm" disabled={busy} onClick={() => act("DISMISS")}>Dismiss</button>}
             {subject && subject.role !== "ADMIN" && (
               <>
                 <button className="btn btn-sm btn-soft" disabled={busy} onClick={() => act("WARN")}>Warn</button>
@@ -260,15 +273,20 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
 export function ActionLog() {
   const [rows, setRows] = useState<any[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback((before?: string) => {
+    setBusy(true);
+    setFailed(false);
     fetch(`/api/admin/actions${before ? `?before=${encodeURIComponent(before)}` : ""}`)
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
         setRows((prev) => (before ? [...(prev || []), ...(d.actions || [])] : d.actions || []));
         setHasMore(!!d.hasMore);
       })
-      .catch(() => setRows((prev) => prev || []));
+      .catch(() => setFailed(true))
+      .finally(() => setBusy(false));
   }, []);
   useEffect(() => load(), [load]);
 
@@ -276,11 +294,10 @@ export function ActionLog() {
   return (
     <section className="stack-sm" id="action-log">
       <div className="between" style={{ gap: 8, flexWrap: "wrap" }}>
-        <p className="text-secondary">Every admin decision: flags, pauses, removals, refunds, releases and invites, with who did it and when.</p>
-        <a className="btn btn-sm" href="/api/admin/actions?format=csv" download>Download CSV</a>
+        <a className="btn btn-sm" style={{ marginLeft: "auto" }} href="/api/admin/actions?format=csv" download>Download CSV</a>
       </div>
       <Collapsible title="Recent Actions" count={rows ? rows.length : null} defaultOpen bodyClassName="adm-collapse-list">
-        {rows === null && <LoadingBlock lines={4} title={false} />}
+        {rows === null && !failed && <LoadingBlock lines={4} title={false} />}
         {rows?.length === 0 && <EmptyState>Nothing yet.</EmptyState>}
         {rows?.map((a) => (
           <div key={a.id} className="list-row" style={{ flexWrap: "wrap" }}>
@@ -289,7 +306,8 @@ export function ActionLog() {
             <span className="badge">{a.admin?.name || "System"}</span>
           </div>
         ))}
-        {hasMore && rows && rows.length > 0 && <ShowMore onClick={() => load(rows[rows.length - 1].createdAt)} />}
+        {failed && <LoadFailed onRetry={() => load(rows?.length ? rows[rows.length - 1].createdAt : undefined)} />}
+        {hasMore && !failed && rows && rows.length > 0 && <ShowMore busy={busy} onClick={() => load(rows[rows.length - 1].createdAt)} />}
       </Collapsible>
     </section>
   );

@@ -2,16 +2,13 @@ import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { useOverlay } from "../lib/overlay";
-import { type Mentor, searchLive, useLoad } from "../lib/live";
+import { liveCache, type Mentor, searchLive, useLoad } from "../lib/live";
 import { GROUPS, SERVICE_OPTIONS, emptyPicks, labelOf, matchMentor, optionHit, pickCount, rank, type GuidedKey, type MatchResult, type Picks } from "../lib/match";
 import { fonts, useColors } from "../lib/theme";
 import { CompareTick, GlowBand, PickChip, PickedPill, Tag, WhyLine } from "./brand";
-import { Av, Btn, Btns2, Card, Chip, Eyebrow, FChip, FChipRow, H, Half, Loading, Note, RowV, SchoolLogo, Search, Seg, Small, SS, Stars, T, TT } from "./ui";
+import { Av, Btn, Btns2, Card, Chip, EmptyState, Eyebrow, FChip, FChipRow, H, Half, LoadError, Loading, Note, RowV, SchoolLogo, Search, Seg, Small, SS, Stars, T, TT } from "./ui";
 import { useReloadOnFocus } from "./mentorSheets";
 import { money } from "../lib/format";
-
-// Live mentors seen in a list, so a profile can show their card while the full profile loads.
-export const liveCache = new Map<string, Mentor>();
 
 // Find a Mentor (Nov 2026, same as the website's Browse page): tell us who
 // you are, what you need and your budget, and mentors are ranked by how
@@ -62,6 +59,8 @@ function Guided({ mentors, q, setQ, onSubmit, loading, error, reload }: {
   const { full, partial, hidden } = useMemo(() => rank(mentors, picks, sort), [mentors, picks, sort]);
   const choose = () => openSheet(() => <ChooseSheet mentors={mentors} picks={picks} toggle={toggle} clear={clear} />);
 
+  // Nothing loaded: only the error shows, not "0 Mentors".
+  const failed = !!error && !mentors.length;
   const title = !n ? `${mentors.length} ${mentors.length === 1 ? "Mentor" : "Mentors"}` : full.length ? `${full.length} Best ${full.length === 1 ? "Match" : "Matches"}` : "No Exact Matches";
   const sub = !n ? "Pick what you need, or tick two or three mentors to compare." : full.length ? "These mentors cover everything you picked." : "Here are the closest mentors. Try removing a pick.";
 
@@ -83,7 +82,7 @@ function Guided({ mentors, q, setQ, onSubmit, loading, error, reload }: {
         </View>
         <View style={{ padding: 16, gap: 12 }}>
           {n ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {GROUPS.flatMap((g) => picks[g.key].map((v) => <PickedPill key={g.key + v} label={labelOf(g.key, v)} onPress={() => toggle(g.key, v)} />))}
             </View>
           ) : null}
@@ -98,16 +97,20 @@ function Guided({ mentors, q, setQ, onSubmit, loading, error, reload }: {
         {QUICK.map(([k, v, l]) => <FChip key={k + v} label={l} on={picks[k].includes(v)} onPress={() => toggle(k, v)} />)}
       </FChipRow>
 
-      <View style={{ gap: 4 }}>
-        <H>{loading ? "Loading Mentors…" : title}</H>
-        {!loading ? <SS>{sub}</SS> : null}
-      </View>
-      <Seg options={SORTS} value={sort} onChange={setSort} />
+      {!failed ? (
+        <>
+          <View style={{ gap: 4 }}>
+            <H>{loading ? "Loading Mentors…" : title}</H>
+            {!loading ? <SS>{sub}</SS> : null}
+          </View>
+          <Seg options={SORTS} value={sort} onChange={setSort} />
+        </>
+      ) : null}
 
       {loading ? <Loading label="Loading mentors" /> : null}
-      {error ? <Card tone="warn"><Text style={{ fontFamily: fonts.bodySemi, color: c.ink }}>Couldn’t load mentors</Text><Note>{error}</Note>{reload ? <Btn kind="line" label="Try Again" onPress={reload} /> : null}</Card> : null}
+      {error ? <LoadError title="Couldn’t Load Mentors" error={error} onRetry={reload} /> : null}
       {!loading && !error && !mentors.length ? (
-        <Card><Text style={{ fontFamily: fonts.bodySemi, color: c.ink }}>No mentors match that search.</Text><Note>Try a school, a topic like “MMI”, or clear the search.</Note><Btn kind="line" label="Clear Search" onPress={() => setQ("")} /></Card>
+        <EmptyState title="No Mentors Match That Search" action={{ label: "Clear Search", onPress: () => setQ("") }}>Try a school, a topic like “MMI”, or clear the search.</EmptyState>
       ) : null}
 
       {full.map((x, i) => <MatchCard key={x.m.id} m={x.m} r={x.r} picks={picks} best={n > 0 && i === 0} />)}
@@ -149,7 +152,7 @@ function ChooseSheet({ mentors, picks, toggle, clear }: { mentors: Mentor[]; pic
             <Text style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: c.ink }}>{g.title}</Text>
             <Small style={{ marginLeft: "auto" }}>{g.key === "price" ? "Optional" : "Pick any"}</Small>
           </RowV>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {g.options.map((o) => (
               <PickChip key={o[0]} label={o[1]} on={mine[g.key].includes(o[0])} count={mentors.filter((m) => optionHit(m, g.key, o[0])).length} onPress={() => t(g.key, o[0])} />
             ))}
@@ -205,7 +208,7 @@ export function MatchCard({ m, r, picks, best }: { m: Mentor; r: MatchResult; pi
       {shown.length ? (
         <View style={{ gap: 7 }}>
           <TT style={{ fontSize: 14 }}>Expertise</TT>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {shown.map((x) => <Tag key={x.t} label={x.t} hit={x.hit} />)}
             {extra > 0 ? <Tag label={`+${extra} More`} /> : null}
           </View>

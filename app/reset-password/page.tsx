@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
 import { Alert, Field } from "@/components/ui";
+import { postJson } from "@/lib/postJson";
 
 function ResetPasswordForm() {
   const token = useSearchParams().get("token") || "";
@@ -20,14 +21,10 @@ function ResetPasswordForm() {
     if (password !== confirm) return setError("The two passwords don't match");
     setLoading(true);
     setError("");
-    const res = await fetch("/api/password/reset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password }),
-    });
+    const { ok, data } = await postJson("/api/password/reset", { token, password });
     setLoading(false);
-    if (!res.ok) {
-      setError((await res.json().catch(() => ({}))).error || "Something went wrong. Try again.");
+    if (!ok) {
+      setError(data.error || "Something went wrong. Try again.");
       return;
     }
     setDone(true);

@@ -41,11 +41,21 @@ export function applicantStage(app: { trainingStage?: string | null; undergradSc
 // The applicant's school as the team reads it (admin, emails, Sheet, CSV).
 export function applicationSchool(app: { trainingStage?: string | null; medicalSchool?: string | null; undergradSchool?: string | null }): string {
   const stage = applicantStage(app);
-  const med = app.medicalSchool ? `, ${app.medicalSchool}` : "";
-  if (stage === "UNDERGRAD") return `Undergrad at ${app.undergradSchool} (BS/MD)${med}`;
-  if (stage === "GAP_YEAR") return `Gap year, ${app.undergradSchool}${med}`;
-  if (stage === "OTHER") return `Other, ${app.undergradSchool}${med}`;
+  // A school they didn't give is left out.
+  const line = (...parts: (string | null | undefined)[]) => parts.map((p) => p?.trim()).filter(Boolean).join(", ");
+  if (stage === "UNDERGRAD") return line(app.undergradSchool?.trim() ? `Undergrad at ${app.undergradSchool.trim()} (BS/MD)` : "Undergrad (BS/MD)", app.medicalSchool);
+  if (stage === "GAP_YEAR") return line("Gap year", app.undergradSchool, app.medicalSchool);
+  if (stage === "OTHER") return line("Other", app.undergradSchool, app.medicalSchool);
   return app.medicalSchool || "";
+}
+
+// An invited applicant can be invited again, or moved back to Pending, once
+// their invite was cancelled (deleted) or ran out without being used.
+export function canInviteAgain(app: { status: string }, invite: { status: string; expiresAt: Date | string } | null | undefined, now = Date.now()): boolean {
+  if (app.status !== "INVITED") return false;
+  if (!invite) return true;
+  if (invite.status === "REDEEMED") return false;
+  return invite.status !== "PENDING" || new Date(invite.expiresAt).getTime() < now;
 }
 
 export function countWords(text: string): number {

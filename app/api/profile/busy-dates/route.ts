@@ -3,6 +3,7 @@ import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { dueDayOf, isValidBusyRange } from "@/lib/schedule";
 import { getSession, sessionUser } from "@/lib/session";
+import { addDays, tzOrDefault, zonedToUtc } from "@/lib/tz";
 
 // Mentor-only: busy dates (exams, rotations, travel). The note is private
 // to the mentor. "No deadlines" stops students picking a due date in the
@@ -22,6 +23,9 @@ async function list(userId: string) {
 async function clashes(userId: string, startDay: string, endDay: string, blocksCalls: boolean) {
   const from = new Date(`${startDay}T00:00:00.000Z`);
   const to = new Date(`${endDay}T23:59:59.999Z`);
+  // Calls: whole days in the mentor's own time zone (due dates are UTC days).
+  const tz = tzOrDefault((await prisma.user.findUnique({ where: { id: userId }, select: { timeZone: true } }))?.timeZone);
+  const startTime = { gte: zonedToUtc(startDay, "00:00", tz), lt: zonedToUtc(addDays(endDay, 1), "00:00", tz) };
   const [orders, calls] = await Promise.all([
     prisma.order.findMany({
       where: { sellerId: userId, status: "IN_ESCROW", dueDate: { gte: from, lte: to } },
@@ -30,7 +34,7 @@ async function clashes(userId: string, startDay: string, endDay: string, blocksC
     }),
     blocksCalls
       ? prisma.callBooking.findMany({
-          where: { status: "BOOKED", startTime: { gte: from, lte: to }, order: { sellerId: userId, status: { in: ["IN_ESCROW", "COMPLETED"] } } },
+          where: { status: "BOOKED", startTime, order: { sellerId: userId, status: { in: ["IN_ESCROW", "COMPLETED"] } } },
           select: { id: true, startTime: true, orderId: true, order: { select: { gig: { select: { title: true } }, buyer: { select: { name: true } } } } },
           take: 50,
         })

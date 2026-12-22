@@ -3,6 +3,7 @@ import { readBody } from "@/lib/body";
 import { adminCan, currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { checkInviteEmail, createAndSendInvite } from "@/lib/invites";
+import { canInviteAgain } from "@/lib/applicationRules";
 import { normalizeEmail } from "@/lib/validate";
 import { logAdminAction } from "@/lib/adminLog";
 
@@ -10,6 +11,8 @@ import { logAdminAction } from "@/lib/adminLog";
 //   invite  - send the normal mentor invite to the applicant's email
 //   decline - mark it declined (no email is sent)
 //   reopen  - move a declined application back to Pending
+// Someone already invited can be invited again or moved back once their
+// invite was cancelled or ran out.
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const admin = await currentAdmin("applications");
   if (!admin) {
@@ -21,7 +24,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const app = await prisma.mentorApplication.findUnique({ where: { id: params.id } });
   if (!app) return NextResponse.json({ error: "Application not found" }, { status: 404 });
 
+  const inviteOver = async () => canInviteAgain(app, app.inviteId ? await prisma.invite.findUnique({ where: { id: app.inviteId }, select: { status: true, expiresAt: true } }) : null);
+
   if (action === "decline" || action === "reopen") {
+    if (action === "reopen" && app.status === "INVITED" && !(await inviteOver())) {
+      return NextResponse.json({ error: "Their invite is still open or was used. Cancel it on the Mentors page first." }, { status: 409 });
+    }
     const status = action === "decline" ? "DECLINED" : "PENDING";
     const updated = await prisma.mentorApplication.update({
       where: { id: app.id },
@@ -45,9 +53,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const check = await checkInviteEmail(email);
     if (check.problem) return NextResponse.json({ error: check.problem }, { status: 400 });
 
+    if (app.status === "INVITED" && !(await inviteOver())) return NextResponse.json({ error: "This applicant was already invited" }, { status: 409 });
+
     // Claim it first so a double-click can't send two invites.
     const claim = await prisma.mentorApplication.updateMany({
-      where: { id: app.id, status: { not: "INVITED" } },
+      where: { id: app.id, status: app.status, decidedAt: app.decidedAt },
       data: { status: "INVITED", decidedAt: new Date() },
     });
     if (claim.count === 0) return NextResponse.json({ error: "This applicant was already invited" }, { status: 409 });

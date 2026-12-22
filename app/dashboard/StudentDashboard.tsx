@@ -37,7 +37,8 @@ function suggestedHours(p: any): number | null {
 
 export function StudentDashboard({ name }: { name: string; viewerId: string }) {
   const [packages, setPackages] = useState<any[] | null>(null);
-  const [calls, setCalls] = useState<any[]>([]);
+  const [loadedCalls, setLoadedCalls] = useState<any[]>([]);
+  const calls = loadedCalls.filter((c) => joinState(c) !== "ended");
   // Unread messages and credit: the page's one status load (components/NavStatus.tsx).
   const status = useNavStatus();
   const credit = status?.student ? status.student.creditCents : null;
@@ -48,11 +49,21 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
   const [error, setError] = useState("");
   const { confirm, dialog } = useConfirm();
 
+  const [failed, setFailed] = useState(false); // packages couldn't be loaded (what's already shown stays)
+
   function load() {
-    fetch("/api/packages").then((r) => r.json()).then((d) => setPackages(d.packages || [])).catch(() => setPackages([]));
-    fetch("/api/me/calendar").then((r) => r.json()).then((d) => setCalls(d.upcoming || [])).catch(() => {});
+    const json = (r: Response) => (r.ok ? r.json() : Promise.reject(new Error("Not loaded")));
+    fetch("/api/packages").then(json).then((d) => { setPackages(d.packages || []); setFailed(false); }).catch(() => setFailed(true));
+    fetch("/api/me/calendar").then(json).then((d) => setLoadedCalls(d.upcoming || [])).catch(() => {});
   }
-  useEffect(load, []);
+  // Again every minute while the page is open, and on coming back to it.
+  useEffect(() => {
+    load();
+    const again = () => { if (document.visibilityState === "visible") load(); };
+    const t = setInterval(again, 60_000);
+    document.addEventListener("visibilitychange", again);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", again); };
+  }, []);
 
   async function approve(p: any) {
     if (!(await confirm({ title: `Approve ${p.title}?`, body: `${first(p.seller?.name) || "Your mentor"} is paid for the hours, including any unused ones.`, confirmLabel: "Approve" }))) return;
@@ -79,7 +90,7 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
       key: `done${p.id}`,
       tone: "ok",
       title: <b>{p.seller?.name} marked {p.title} complete</b>,
-      sub: `Respond in ${left} h, or it's approved automatically`,
+      sub: `Respond ${left ? `in ${left} h` : "now"}, or it's approved automatically`,
       subTone: "warn",
       actions: (
         <>
@@ -170,8 +181,8 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
             calendarHref="/calendar"
             empty={
               <>
-                <span className="ar-next-t">No calls booked</span>
-                <span className="ar-next-d">Book a free 15-minute intro call with any mentor, or a call from a package below.</span>
+                <span className="ar-next-t">No Calls Booked</span>
+                <span className="ar-next-d">Book a free 15-minute intro call with any mentor, or a call from one of your packages.</span>
                 <div className="row-wrap">
                   <Link href="/mentors" className="btn btn-sm btn-primary">Browse Mentors</Link>
                   <Link href="/calendar" className="btn btn-sm">Calendar</Link>
@@ -193,7 +204,14 @@ export function StudentDashboard({ name }: { name: string; viewerId: string }) {
 
       <section aria-label="Your packages">
         <AreaHead title="Your Packages" href={all.length > 0 ? "/orders" : undefined} link={`All ${all.length} Package${all.length === 1 ? "" : "s"}`} />
-        {packages === null && <LoadingBlock title={false} lines={3} />}
+        {packages === null && !failed && <LoadingBlock title={false} lines={3} />}
+        {packages === null && failed && (
+          <div className="ar-empty">
+            <b>Couldn&apos;t Load Your Packages</b>
+            <span>Check your connection and try again.</span>
+            <button className="btn btn-primary btn-sm" onClick={() => { setFailed(false); load(); }}>Try Again</button>
+          </div>
+        )}
         {packages !== null && active.length === 0 && (
           <div className="ar-empty">
             <b>{all.length ? "No Active Packages" : "Find Your First Mentor"}</b>

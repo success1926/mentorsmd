@@ -26,7 +26,7 @@ import { EMAILS, blocks, parseTiming, type Values } from "@/lib/emailTemplates";
 import { sendReminderEmail, SITE_URL } from "@/lib/email";
 import { visibleMentorWhere } from "@/lib/mentor";
 import { profileFieldsSelect, profileSections } from "@/lib/profileCompleteness";
-import { payoutsReady } from "@/lib/stripeAccountStatus";
+import { payoutsState } from "@/lib/stripeAccountStatus";
 import { firstName } from "@/lib/format";
 
 const HOUR = 3600_000;
@@ -185,7 +185,7 @@ async function abandonedCheckouts(now: Date, from: Date, to: Date): Promise<Cand
       select: { id: true, createdAt: true, buyerId: true, sellerId: true, kind: true, packageTitle: true },
     }),
     prisma.hourTopUp.findMany({
-      where: { paidAt: null, status: { in: ["PENDING", "CANCELLED"] }, stripeSessionId: { not: null }, createdAt: { gte: from, lte: latest } },
+      where: { paidAt: null, status: { in: ["PENDING", "CANCELLED"] }, OR: [{ stripeSessionId: { not: null } }, { stripePaymentIntentId: { not: null } }], createdAt: { gte: from, lte: latest } },
       select: { id: true, createdAt: true, buyerId: true, order: { select: { id: true, sellerId: true, packageTitle: true, status: true, approvedAt: true, disputed: true } } },
     }),
   ]);
@@ -357,8 +357,9 @@ async function mentorPayoutsMissing(now: Date, from: Date, to: Date): Promise<Ca
   });
   const out: Candidate[] = [];
   for (const u of rows) {
-    // Asks Stripe; a failed lookup counts as not ready, like checkout does.
-    if (u.stripeAccountId && (await payoutsReady(u.stripeAccountId))) continue;
+    // Asks Stripe. If it can't answer right now ("unknown"), nobody is told
+    // their payouts aren't set up.
+    if ((await payoutsState(u.stripeAccountId)) !== "not_ready") continue;
     out.push({
       refId: u.id,
       userId: u.id,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { applicationSchool } from "@/lib/applicationRules";
 import { csvBody, csvResponse } from "@/lib/csv";
 import { APPLICATION_STATUS_LABEL, contactTopicLabel, leadStatusLabel } from "@/lib/leads";
-import { leadsAdmin, listLeads, parseKind } from "@/lib/leadQueries";
+import { EXPORT_ROWS, leadsAdmin, listLeads, parseKind } from "@/lib/leadQueries";
 import { labelFor, SERVICES } from "@/lib/options";
 import { siteUrl } from "@/lib/siteUrl";
 
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const admin = await leadsAdmin(kind);
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
 
-  const rows = (await listLeads(kind)) as any[];
+  const rows = (await listLeads(kind, EXPORT_ROWS)) as any[];
   const notes = (r: any) => r.notes.map((n: any) => `${new Date(n.createdAt).toISOString().slice(0, 16).replace("T", " ")} ${n.author?.name || "Admin"}: ${n.body}`).join(" | ");
   const day = new Date().toISOString().slice(0, 10);
 

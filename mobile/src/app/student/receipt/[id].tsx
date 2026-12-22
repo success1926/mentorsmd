@@ -15,7 +15,7 @@ export default function Receipt() {
     return (
       <Screen>
         <Hdr title="Receipt" />
-        {q.loading ? <Loading /> : q.error ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t load this receipt" /> : null}
+        {q.loading ? <Loading /> : q.error ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t Load This Receipt" /> : null}
       </Screen>
     );
   const top = t ? (o.topUps || []).find((x) => x.id === t) : undefined;

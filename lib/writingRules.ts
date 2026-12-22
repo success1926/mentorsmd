@@ -133,31 +133,137 @@ export const EVENT_LABEL: Record<string, string> = {
 const ALLOWED = new Set(["p", "br", "b", "strong", "i", "em", "u", "s", "strike", "ul", "ol", "li"]);
 const RENAME: Record<string, string> = { strong: "b", em: "i", strike: "s", div: "p", h1: "p", h2: "p", h3: "p", h4: "p", blockquote: "p" };
 
+const INLINE = new Set(["b", "i", "u", "s", "span"]);
+
+// What an inline tag switches on or off. Google Docs writes bold and italic as styles on a <span>, and wraps
+// everything it copies in <b style="font-weight:normal">. The style is only read here, never kept.
+function inlineStyle(name: string, tag: string) {
+  const css = (/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)?.slice(1).find(Boolean) || "").toLowerCase();
+  const value = (prop: string) => new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]*)`).exec(css)?.[1].trim() || "";
+  const on = new Set<string>(name === "span" ? [] : [name]);
+  const off = new Set<string>();
+  const set = (t: string, yes: boolean) => { (yes ? on : off).add(t); (yes ? off : on).delete(t); };
+  const weight = value("font-weight");
+  if (weight) set("b", /^bold/.test(weight) || Number.parseInt(weight, 10) >= 600);
+  const slant = value("font-style");
+  if (slant) set("i", /^(italic|oblique)/.test(slant));
+  const line = `${value("text-decoration")} ${value("text-decoration-line")}`;
+  if (line.includes("underline")) on.add("u");
+  if (line.includes("line-through")) on.add("s");
+  return { name, on, off };
+}
+
+// The result is always well formed: a row of <p>, <ul> and <ol>, with no <p> inside a list item (two paragraphs
+// in one item become a line break) and bold/italic closed at the end of each paragraph.
 export function cleanHtml(input: string) {
   const s = String(input || "").replace(/<(script|style|template|iframe|object)[\s\S]*?<\/\1\s*>/gi, "").replace(/<!--[\s\S]*?-->/g, "");
   const out: string[] = [];
-  for (const part of s.split(/(<[^<>]*>)/)) {
-    const tag = /^<\s*(\/)?\s*([a-zA-Z0-9]+)[^>]*?(\/)?\s*>$/.exec(part);
-    if (part.startsWith("<") && part.endsWith(">")) {
-      if (!tag) continue;
-      const closing = !!tag[1];
-      let name = tag[2].toLowerCase();
-      name = RENAME[name] || name;
-      if (!ALLOWED.has(name)) continue;
-      if (name === "br") out.push("<br>");
-      else out.push(closing ? `</${name}>` : `<${name}>`);
+  const inline: ReturnType<typeof inlineStyle>[] = []; // inline tags open in the input
+  const lists: { tag: string; li: boolean; filled: boolean; newLine: boolean }[] = []; // lists open in the output
+  let have: string[] = []; // b/i/u/s open in the output
+  let open = false; // a <p> is open in the output
+  let inP = 0; // paragraph tags open in the input
+  let space = ""; // spaces at the start of a paragraph, kept once it has words
+  let breaks = 0; // line breaks in loose text, kept only when more text follows
+
+  function formatTo(want: string[]) {
+    let same = 0;
+    while (same < have.length && have[same] === want[same]) same++;
+    for (const t of have.slice(same).reverse()) out.push(`</${t}>`);
+    for (const t of want.slice(same)) out.push(`<${t}>`);
+    have = want;
+  }
+  function wanted() {
+    const on = new Set<string>();
+    for (const x of inline) { x.off.forEach((t) => on.delete(t)); x.on.forEach((t) => on.add(t)); }
+    return [...on];
+  }
+  function endParagraph() {
+    formatTo([]);
+    if (open) out.push("</p>");
+    open = false;
+    space = "";
+    breaks = 0;
+  }
+  function endItem() {
+    formatTo([]);
+    const list = lists[lists.length - 1];
+    if (list?.li) out.push("</li>");
+    if (list) list.li = false;
+  }
+  function endList() {
+    endItem();
+    const list = lists.pop();
+    if (list) out.push(`</${list.tag}>`);
+  }
+  function startItem() {
+    endItem();
+    out.push("<li>");
+    Object.assign(lists[lists.length - 1], { li: true, filled: false, newLine: false });
+  }
+  // Words or a line break: opens whatever paragraph or list item they need.
+  function add(content: string) {
+    const list = lists[lists.length - 1];
+    if (list) {
+      if (!list.li) startItem();
+      if (list.newLine && list.filled) { formatTo([]); out.push("<br>"); }
+      list.newLine = false;
+      list.filled = true;
     } else {
+      if (!open) out.push("<p>", space);
+      open = true;
+      space = "";
+      for (; breaks; breaks--) out.push("<br>");
+    }
+    formatTo(wanted());
+    out.push(content);
+  }
+
+  for (const part of s.split(/(<[^<>]*>)/)) {
+    if (!(part.startsWith("<") && part.endsWith(">"))) {
       // Text: keep entities, but never a raw < or >.
-      out.push(part.replace(/</g, "&lt;").replace(/>/g, "&gt;"));
+      const text = part.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const list = lists[lists.length - 1];
+      if (text.trim()) add(text);
+      else if (list ? list.li && list.filled && !list.newLine : open && !breaks) { if (text) add(text); }
+      else if (!list && inP) space += text;
+      continue;
+    }
+    const tag = /^<\s*(\/)?\s*([a-zA-Z0-9]+)[^>]*?(\/)?\s*>$/.exec(part);
+    if (!tag) continue;
+    const closing = !!tag[1];
+    let name = tag[2].toLowerCase();
+    name = RENAME[name] || name;
+    if (INLINE.has(name)) {
+      if (!closing) { inline.push(inlineStyle(name, part)); continue; }
+      const at = inline.map((x) => x.name).lastIndexOf(name);
+      if (at >= 0) inline.splice(at, 1);
+      continue;
+    }
+    if (!ALLOWED.has(name)) continue;
+    if (name === "li" && !lists.length) name = "p"; // an item copied without its list
+    if (name === "br") {
+      if (lists.length || inP) add("<br>");
+      else if (open) breaks++;
+    } else if (name === "p") {
+      inP = Math.max(0, inP + (closing ? -1 : 1));
+      if (lists.length) lists[lists.length - 1].newLine = true;
+      else endParagraph();
+    } else if (name === "li") {
+      if (closing) endItem();
+      else startItem();
+    } else if (closing) {
+      if (lists.length) endList();
+    } else {
+      if (lists.length) formatTo([]);
+      else endParagraph();
+      out.push(`<${name}>`);
+      lists.push({ tag: name, li: false, filled: false, newLine: false });
     }
   }
-  const joined = out.join("").replace(/<p>\s*<\/p>/g, "").trim();
-  // Loose text between blocks (the first line typed, or pasted plain text)
-  // becomes its own paragraph, so every paragraph is a <p>.
-  const parts = joined.split(/(<(?:p|ul|ol)>[\s\S]*?<\/(?:p|ul|ol)>)/);
-  return parts
-    .map((x) => (/^<(p|ul|ol)>/.test(x) ? x : x.replace(/^(<br>|\s)+|(<br>|\s)+$/g, "") ? `<p>${x.replace(/^(<br>|\s)+|(<br>|\s)+$/g, "")}</p>` : ""))
-    .join("");
+  while (lists.length) endList();
+  endParagraph();
+  return out.join("");
 }
 
 // Text the student pastes or types without paragraphs becomes paragraphs.

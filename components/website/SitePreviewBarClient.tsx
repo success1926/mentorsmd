@@ -26,18 +26,19 @@ export function SitePreviewBarClient({ pageKey, pageLabel }: { pageKey: string |
     const ok =
       kind === "publish"
         ? await confirmDialog({ title: `Publish the ${pageLabel} Page?`, body: "Everyone will see the changes.", confirmLabel: "Publish" })
-        : await confirmDialog({ title: `Discard the unpublished changes to the ${pageLabel} page?`, body: "This can't be undone.", confirmLabel: "Discard", danger: true });
+        : await confirmDialog({ title: `Discard the Unpublished Changes to the ${pageLabel} Page?`, body: "This can't be undone.", confirmLabel: "Discard", danger: true });
     if (!ok) return;
     setBusy(true);
     setMsg("");
-    const res = await fetch(`/api/admin/website/${pageKey}/${kind}`, { method: "POST" });
+    const res = await fetch(`/api/admin/website/${pageKey}/${kind}`, { method: "POST" }).catch(() => Response.error());
     setBusy(false);
     if (!res.ok) return setMsg("That didn't work. Try again from Admin → Website.");
     setMsg(kind === "publish" ? "Published." : "Draft discarded.");
     router.refresh();
   }
 
-  if (embedded) return null;
+  // Not in Admin itself: the editor has its own buttons.
+  if (embedded || path?.startsWith("/admin")) return null;
   return (
     <>
     <div
@@ -57,11 +58,11 @@ export function SitePreviewBarClient({ pageKey, pageLabel }: { pageKey: string |
           <button type="button" className="btn" style={{ padding: "6px 14px", fontSize: 14 }} disabled={busy} onClick={() => act("discard")}>
             Discard
           </button>
-          <a href={`/admin/website/${pageKey}`} style={{ color: "#fff", textDecoration: "underline" }}>Back to editor</a>
+          <a href={`/admin/website/${pageKey}`} style={{ color: "#fff", textDecoration: "underline" }}>Back to Editor</a>
         </>
       )}
       <a href={`/api/admin/website/preview/exit?to=${encodeURIComponent(path || "/")}`} style={{ color: "#fff", textDecoration: "underline" }}>
-        Exit preview
+        Exit Preview
       </a>
     </div>
       {dialog}

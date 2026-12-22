@@ -27,25 +27,38 @@ export function TeamRoles({ roles, isOwner, onChanged, setNotice }: { roles: Cus
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
   const { ask, confirm, dialog } = useConfirm();
-  useEffect(() => setDraft({}), [roles]);
 
   const permsOf = (r: CustomRole) => draft[r.id] ?? r.permissions;
   const dirty = (r: CustomRole) => !!draft[r.id] && [...draft[r.id]].sort().join() !== [...r.permissions].sort().join();
 
+  // Ticks that are saved now are no longer a draft.
+  useEffect(() => {
+    setDraft((d) => Object.fromEntries(Object.entries(d).filter(([id, perms]) => {
+      const role = roles.find((r) => r.id === id);
+      return role && [...perms].sort().join() !== [...role.permissions].sort().join();
+    })));
+  }, [roles]);
+
   function toggle(r: CustomRole, key: string) {
     const cur = permsOf(r);
-    setDraft({ ...draft, [r.id]: cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key] });
+    setDraft((d) => ({ ...d, [r.id]: cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key] }));
   }
 
   async function call(url: string, method: string, body?: unknown, ok = "Saved.") {
     setBusy(true);
     setNotice(null);
-    const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     setNotice(res.ok ? { ok: true, text: ok } : { ok: false, text: d.error || "That didn't work" });
     if (res.ok) onChanged();
     return res.ok;
+  }
+
+  // Only this role's ticks were saved, so the others keep theirs.
+  async function savePerms(r: CustomRole) {
+    const saved = permsOf(r);
+    await call(`/api/admin/team/roles/${r.id}`, "PATCH", { permissions: saved }, `Saved "${r.name}".`);
   }
 
   async function addRole() {
@@ -128,7 +141,7 @@ export function TeamRoles({ roles, isOwner, onChanged, setNotice }: { roles: Cus
                 {roles.map((r) => (
                   <td key={r.id}>
                     {dirty(r) && (
-                      <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => call(`/api/admin/team/roles/${r.id}`, "PATCH", { permissions: permsOf(r) }, `Saved "${r.name}".`)}>
+                      <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => savePerms(r)}>
                         Save
                       </button>
                     )}

@@ -32,12 +32,16 @@ export function MyPackages() {
   // MentorsMD credit: the page's one status load (components/NavStatus.tsx).
   const credit = useNavStatus()?.student?.creditCents ?? 0;
 
-  useEffect(() => {
+  const [failed, setFailed] = useState(false);
+
+  function load() {
+    setFailed(false);
     fetch("/api/packages")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Not loaded"))))
       .then((d) => setPackages(d.packages || []))
-      .catch(() => setPackages((p) => p ?? []));
-  }, []);
+      .catch(() => setFailed(true));
+  }
+  useEffect(load, []);
 
   const counts = useMemo(() => {
     const list = packages || [];
@@ -63,7 +67,9 @@ export function MyPackages() {
         }
       />
 
-      {packages === null ? (
+      {packages === null && failed ? (
+        <EmptyState title="Couldn't Load Your Packages" action={<button className="btn btn-primary" onClick={load}>Try Again</button>}>Check your connection and try again.</EmptyState>
+      ) : packages === null ? (
         <LoadingBlock title={false} lines={2} cards={3} />
       ) : packages.length === 0 ? (
         <EmptyState title="No Packages Yet" action={<Link href="/mentors" className="btn btn-primary">Browse Mentors</Link>}>

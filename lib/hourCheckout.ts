@@ -243,8 +243,7 @@ async function createOrderCheckout(o: NewOrder): Promise<{ url: string; orderId:
     return { url: session.url!, orderId: order.id };
   } catch (err) {
     // No Stripe page: nothing can be paid, so undo the order and the credit.
-    await prisma.order.updateMany({ where: { id: order.id, status: "PENDING_PAYMENT" }, data: { status: "CANCELLED" } });
-    await reverseCredit({ orderId: order.id }, "Checkout couldn't start");
+    await undoCheckout({ orderId: order.id });
     console.error("Stripe checkout failed", err);
     throw new CheckoutError("Couldn't start checkout. Please try again.", 502);
   }
@@ -274,8 +273,7 @@ async function createOrderAppPayment(o: NewOrder): Promise<AppPayment> {
     await prisma.order.update({ where: { id: order.id }, data: { stripePaymentIntentId: intent.id } });
     return { paid: false, orderId: order.id, clientSecret: intent.client_secret!, paymentIntentId: intent.id, chargeCents, creditCents };
   } catch (err) {
-    await prisma.order.updateMany({ where: { id: order.id, status: "PENDING_PAYMENT" }, data: { status: "CANCELLED" } });
-    await reverseCredit({ orderId: order.id }, "Checkout couldn't start");
+    await undoCheckout({ orderId: order.id });
     console.error("Stripe app payment failed", err);
     throw new CheckoutError("Couldn't start checkout. Please try again.", 502);
   }
@@ -486,8 +484,7 @@ export async function startTopUpCheckout(student: Buyer, orderId: string, hours:
     await prisma.hourTopUp.update({ where: { id: topUp.id }, data: { stripeSessionId: session.id } });
     return { url: session.url! };
   } catch (err) {
-    await prisma.hourTopUp.updateMany({ where: { id: topUp.id, status: "PENDING" }, data: { status: "CANCELLED" } });
-    await reverseCredit({ topUpId: topUp.id }, "Checkout couldn't start");
+    await undoCheckout({ topUpId: topUp.id });
     console.error("Stripe top-up checkout failed", err);
     throw new CheckoutError("Couldn't start checkout. Please try again.", 502);
   }
@@ -512,8 +509,7 @@ export async function startTopUpAppPayment(student: Buyer, orderId: string, hour
     await prisma.hourTopUp.update({ where: { id: topUp.id }, data: { stripePaymentIntentId: intent.id } });
     return { paid: false, orderId, topUpId: topUp.id, clientSecret: intent.client_secret!, paymentIntentId: intent.id, chargeCents, creditCents };
   } catch (err) {
-    await prisma.hourTopUp.updateMany({ where: { id: topUp.id, status: "PENDING" }, data: { status: "CANCELLED" } });
-    await reverseCredit({ topUpId: topUp.id }, "Checkout couldn't start");
+    await undoCheckout({ topUpId: topUp.id });
     console.error("Stripe app top-up payment failed", err);
     throw new CheckoutError("Couldn't start checkout. Please try again.", 502);
   }
@@ -582,19 +578,57 @@ export async function applyTopUp(topUpId: string, payment: Stripe.Checkout.Sessi
 // ---------- Expired / cancelled checkouts ----------
 
 // The Stripe page expired (webhook) or the student left it: cancel the
-// order / top-up if it's still unpaid and give the credit back.
-export async function cancelUnpaid(target: { orderId?: string; topUpId?: string }) {
-  if (target.topUpId) {
-    const res = await prisma.hourTopUp.updateMany({ where: { id: target.topUpId, status: "PENDING" }, data: { status: "CANCELLED" } });
-    if (res.count) await reverseCredit({ topUpId: target.topUpId }, "Checkout not completed");
+// order / top-up if it's still unpaid and give the credit back. Both or
+// neither: if giving the credit back fails, it stays unpaid and can be
+// tried again. neverStarted: only if no Stripe payment was ever saved on it.
+export async function cancelUnpaid(target: { orderId?: string; topUpId?: string }, note = "Checkout not completed", opts: { neverStarted?: boolean } = {}) {
+  const { orderId, topUpId } = target;
+  if (!orderId && !topUpId) return false;
+  return prisma.$transaction(async (tx) => {
+    const res = topUpId
+      ? await tx.hourTopUp.updateMany({
+          where: { id: topUpId, status: "PENDING", ...(opts.neverStarted ? { paidAt: null, stripeSessionId: null, stripePaymentIntentId: null } : {}) },
+          data: { status: "CANCELLED" },
+        })
+      : await tx.order.updateMany({
+          where: { id: orderId, status: "PENDING_PAYMENT", kind: { not: null }, ...(opts.neverStarted ? { paidAt: null, stripePaymentIntentId: null } : {}) },
+          data: { status: "CANCELLED" },
+        });
+    if (res.count) await reverseCredit(tx, topUpId ? { topUpId } : { orderId }, note);
     return res.count > 0;
+  });
+}
+
+// Stripe couldn't start the payment, so nothing can be paid: undo the order
+// / top-up and the credit. If even that fails, cancelNeverStarted does it.
+async function undoCheckout(target: { orderId?: string; topUpId?: string }) {
+  await cancelUnpaid(target, "Checkout couldn't start").catch((err) => console.error("Couldn't undo a checkout", target, err));
+}
+
+// Every 15 minutes (the call-reminders cron): a checkout the server stopped
+// in the middle of, before the Stripe payment was saved on it. Nothing else
+// closes these, and the student's credit would stay spent.
+// Safe because the link or payment sheet is only given to the student after
+// its Stripe id is saved, so one with no id could never have been paid (and
+// a Stripe page expires after an hour anyway). The id is checked again in
+// the update itself, in case it was saved meanwhile.
+const NEVER_STARTED_HOURS = 24;
+export async function cancelNeverStarted(now = new Date()) {
+  const createdAt = { lt: new Date(now.getTime() - NEVER_STARTED_HOURS * 3600_000) };
+  const [orders, topUps] = await Promise.all([
+    prisma.order.findMany({ where: { status: "PENDING_PAYMENT", kind: { not: null }, paidAt: null, stripePaymentIntentId: null, createdAt }, select: { id: true }, orderBy: { createdAt: "asc" }, take: 50 }),
+    prisma.hourTopUp.findMany({ where: { status: "PENDING", paidAt: null, stripeSessionId: null, stripePaymentIntentId: null, createdAt }, select: { id: true }, orderBy: { createdAt: "asc" }, take: 50 }),
+  ]);
+  const results = { cancelled: 0, errors: 0 };
+  for (const target of [...orders.map((o) => ({ orderId: o.id })), ...topUps.map((t) => ({ topUpId: t.id }))]) {
+    try {
+      if (await cancelUnpaid(target, undefined, { neverStarted: true })) results.cancelled++;
+    } catch (err) {
+      console.error("Closing an unstarted checkout failed", target, err);
+      results.errors++;
+    }
   }
-  if (target.orderId) {
-    const res = await prisma.order.updateMany({ where: { id: target.orderId, status: "PENDING_PAYMENT", kind: { not: null } }, data: { status: "CANCELLED" } });
-    if (res.count) await reverseCredit({ orderId: target.orderId }, "Checkout not completed");
-    return res.count > 0;
-  }
-  return false;
+  return results;
 }
 
 // The key on a Stripe page's "back" link, so only that link (not a link

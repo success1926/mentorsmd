@@ -2,17 +2,16 @@ import * as WebBrowser from "expo-web-browser";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CompareTick, HeroGlow, useCompareFooter } from "../../components/brand";
-import { liveCache } from "../../components/find";
-import { usePaySheet } from "../../components/shared";
+import { useCallbackAll, usePaySheet, useRefresh } from "../../components/shared";
 import { useSafetySheet } from "../../components/safety";
-import { Btn, Card, Chip, Chips, H, Hdr, Icon, Link, Loading, Note, Price, ReadMore, RowV, SchoolList, SchoolLogo, Screen, Small, SS, Stars, TT } from "../../components/ui";
+import { Btn, Card, Chip, Chips, H, Hdr, Icon, Link, LoadError, Loading, Note, Price, ReadMore, RowV, SchoolList, SchoolLogo, Screen, Small, SS, Stars, TT } from "../../components/ui";
 import { api, dollars, errorText, useApi } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useOverlay } from "../../lib/overlay";
-import { type LiveOffer, liveProfile, type LiveReview, type Mentor, SITE, useLoad } from "../../lib/live";
+import { liveCache, type LiveOffer, liveProfile, type LiveReview, type Mentor, SITE, useLoad } from "../../lib/live";
 import { useCompare } from "../../lib/match";
 import { fonts, useColors } from "../../lib/theme";
 import { firstName, fmtDateTime, money } from "../../lib/format";
@@ -50,7 +49,7 @@ function LiveProfile({ id }: { id: string }) {
     <Screen>
       <Hdr title={card?.name || "Mentor"} />
       {loading ? <Loading label="Loading the profile" /> : null}
-      {error ? <Card tone="warn"><TT>Couldn’t Load This Profile</TT><Note>{error}</Note><Btn kind="line" label="Try Again" onPress={reload} /></Card> : null}
+      {error ? <LoadError title="Couldn’t Load This Profile" error={error} onRetry={reload} /> : null}
     </Screen>
   );
 }
@@ -60,6 +59,7 @@ type Unlock = { unlocked: boolean; messaged: boolean; conversationId: string | n
 
 function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReviews: LiveReview[]; offers: Loaded["offers"]; seller: Loaded["seller"] }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
   const { toast, openSheet, closeSheet } = useOverlay();
@@ -73,6 +73,8 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
   const isMe = !!user && user.id === m.id;
   const unlock = useApi<Unlock>(isStudent ? `/api/mentors/${encodeURIComponent(m.id)}/unlock` : null);
   const blocks = useApi<{ iBlocked: boolean; theyBlocked: boolean }>(isStudent ? `/api/blocks?userId=${encodeURIComponent(m.id)}` : null);
+  // Back from a chat, an intro call or the background: buying may be unlocked now.
+  useRefresh(useCallbackAll(unlock.reload, blocks.reload));
   const [busy, setBusy] = useState(false);
   // Hour packs and packages sit folded under the hourly rate until opened (like the website).
   const [more, setMore] = useState(false);
@@ -210,9 +212,9 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
   if (highlights.length) {
     secs.push({ id: "credentials", label: "Credentials", body: (
       <>
-        <SecTitle a="Credentials & " b="highlights" />
+        <SecTitle a="Credentials & " b="Highlights" />
         {highlights.map((h) => (
-          <View key={h} style={{ flexDirection: "row", gap: 12, backgroundColor: c.wash, borderWidth: 1, borderColor: c.line, borderRadius: 10, padding: 14 }}>
+          <View key={h} style={{ flexDirection: "row", gap: 12, backgroundColor: c.wash, borderWidth: 1, borderColor: c.line, borderRadius: 10, padding: 16 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.primary, marginTop: 6 }} />
             <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{h}</Text>
           </View>
@@ -235,8 +237,9 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
         {m.langs ? <><SecTitle a="Languages" /><Chips>{m.langs.split(", ").map((l) => <Chip key={l} label={l} tone="gray" />)}</Chips></> : null}
         {m.fun ? (
           <>
+            {m.langs ? <View style={{ height: 14 }} /> : null}
             <SecTitle a="Fun Fact" />
-            <View style={{ borderRadius: 10, padding: 18, overflow: "hidden" }}>
+            <View style={{ borderRadius: 10, padding: 16, overflow: "hidden" }}>
               <HeroGlow id={`fun${m.id}`} />
               <Text style={{ fontFamily: fonts.displayRegular, fontSize: 18, lineHeight: 26, color: c.ink }}>{m.fun}</Text>
             </View>
@@ -251,8 +254,8 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
       {liveReviews.length ? liveReviews.slice(0, 5).map((r) => (
         <Card key={r.id}><Stars>{"★".repeat(r.rating)}</Stars>{r.comment ? <Note ink>“{r.comment}”</Note> : null}<Small>{r.author} · {r.bought}</Small></Card>
       )) : (
-        <View style={{ borderWidth: 1, borderStyle: "dashed", borderColor: c.avatar, borderRadius: 10, padding: 18, gap: 2 }}>
-          <Text style={{ fontFamily: fonts.displayRegular, fontSize: 21, color: c.ink }}>No reviews yet</Text>
+        <View style={{ borderWidth: 1, borderStyle: "dashed", borderColor: c.avatar, borderRadius: 10, padding: 16, gap: 2 }}>
+          <Text style={{ fontFamily: fonts.displayRegular, fontSize: 21, color: c.ink }}>No Reviews Yet</Text>
           <Note>{name1} is new to MentorsMD.</Note>
         </View>
       )}
@@ -273,7 +276,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
 
   return (
     <SafeAreaView edges={footer ? ["top", "bottom"] : ["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView ref={scroll} stickyHeaderIndices={[1]} scrollEventThrottle={64} onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)} contentContainerStyle={{ paddingBottom: 32 }}>
+      <ScrollView ref={scroll} stickyHeaderIndices={[1]} scrollEventThrottle={64} onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)} contentContainerStyle={{ paddingBottom: 32 + (footer ? 0 : insets.bottom) }}>
         {/* 0: header, the badge with the person beside it, bio, then prices */}
         <View>
           <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16, overflow: "hidden" }}>
@@ -346,7 +349,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
 
           {/* Prices: hourly, hour packs, then bigger packages */}
           <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 22, gap: 20 }}>
-            <View style={{ backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.line, padding: 18, gap: 10 }}>
+            <View style={{ backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.line, padding: 16, gap: 10 }}>
               {m.rate ? (
                 <View style={{ gap: 2, marginBottom: 4 }}>
                   <Label>Hourly</Label>
@@ -377,7 +380,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                   {packs.map((o) => (
                     <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={`${hrsLabel(o)} for ${dollars(o.price)}`} onPress={() => buy(o, hoursTitle(o))}
-                      style={({ pressed }) => ({ flexGrow: 1, flexBasis: "30%", minWidth: 0, backgroundColor: pressed ? c.tintSoft : c.surface, borderWidth: 1.5, borderColor: pressed ? c.primary : c.line, borderRadius: 10, padding: 12, gap: 1 })}>
+                      style={({ pressed }) => ({ flexGrow: 1, flexBasis: "30%", minWidth: 0, backgroundColor: pressed ? c.tintSoft : c.surface, borderWidth: 1, borderColor: pressed ? c.primary : c.line, borderRadius: 10, padding: 12, gap: 1 })}>
                       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>{hrsLabel(o)}</Text>
                       <Text style={{ fontFamily: fonts.displayRegular, fontSize: 24, lineHeight: 28, color: c.ink }}>{dollars(o.price)}</Text>
                       <Text style={{ fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: c.muted }}>{dollars(o.rateCents || Math.round(o.price / hrs(o)))}/hr{saveOf(o) ? ` · save ${saveOf(o)}%` : ""}</Text>
@@ -427,7 +430,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12 }}>
             {secs.map((s) => (
               <Pressable key={s.id} accessibilityRole="tab" accessibilityState={{ selected: on === s.id }} onPress={() => jump(s.id)}
-                style={{ paddingHorizontal: 10, paddingVertical: 13, borderBottomWidth: 2, borderColor: on === s.id ? c.primary : "transparent" }}>
+                style={{ paddingHorizontal: 10, paddingVertical: 13, minHeight: 44, borderBottomWidth: 2, borderColor: on === s.id ? c.primary : "transparent" }}>
                 <Text style={{ fontFamily: on === s.id ? fonts.bodySemi : fonts.bodyMedium, fontSize: 14, color: on === s.id ? c.ink : c.muted }}>{s.label}</Text>
               </Pressable>
             ))}
@@ -441,7 +444,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
           </View>
         ))}
       </ScrollView>
-      {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, backgroundColor: c.bg, borderTopWidth: 1, borderColor: c.line }}>{footer}</View> : null}
+      {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, backgroundColor: c.bg, borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.rule }}>{footer}</View> : null}
     </SafeAreaView>
   );
 }

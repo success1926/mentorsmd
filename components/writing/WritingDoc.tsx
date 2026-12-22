@@ -11,6 +11,7 @@ import { Modal } from "@/components/Modal";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Alert, LoadingBlock, PersonAvatar } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
+import { postJson } from "@/lib/postJson";
 import { onLive } from "@/lib/realtimeClient";
 import {
   ESTIMATE_OPTIONS, EVENT_LABEL, LOG_OPTIONS, WRITING_FOLDERS, cleanHtml, countOf, folderLabel, htmlToText, kindLabel, minutesLabel, statusLabel, unitLabel,
@@ -99,21 +100,34 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
   const flushRef = useRef<() => Promise<boolean>>();
   const conflictRef = useRef(false);
   const shown = useRef<string | null>(null);
+  const loaded = useRef(false);
+  const missedUpdate = useRef(false); // something changed while they were typing
   const [conflict, setConflict] = useState(false);
   const [saveError, setSaveError] = useState("");
   const { confirm, dialog } = useConfirm();
 
   const load = useCallback(async () => {
     const r = await fetch(api, { cache: "no-store" }).catch(() => null);
-    if (!r) return setErr("Can't reach MentorsMD. Check your connection and reload.");
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return setErr(d.error || "Couldn't load this document.");
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (!r?.ok) {
+      const text = r ? d.error || "Couldn't load this document." : "Can't reach MentorsMD. Check your connection and reload.";
+      // A failed refresh keeps the document open, unless it's gone or no longer shared with them.
+      if (loaded.current && r?.status !== 403 && r?.status !== 404) setToast(text);
+      else setErr(text);
+      return;
+    }
+    loaded.current = true;
     setErr("");
     setData(d);
     setDraftId((cur) => (cur && d.drafts.some((x: Draft) => x.id === cur) ? cur : d.drafts.find((x: Draft) => x.isMain)?.id || d.drafts[0]?.id || null));
   }, [api]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => onLive((event, payload: any) => { if (event === "writing" && payload?.docId === docId && document.activeElement !== paper.current) load(); }), [docId, load]);
+  // Not while they're typing: that waits until they click out of the text (onLeave).
+  useEffect(() => onLive((event, payload: any) => {
+    if (event !== "writing" || payload?.docId !== docId) return;
+    if (document.activeElement === paper.current) missedUpdate.current = true;
+    else load();
+  }), [docId, load]);
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(""), 2800); return () => clearTimeout(t); } }, [toast]);
 
   const draft = data?.drafts.find((d) => d.id === draftId) || null;
@@ -135,11 +149,14 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
     setCount(countOf(htmlToText(draft.html), data?.doc.limitUnit));
   }, [draft?.id, draft?.html, threads, active, isMain, data?.doc.limitUnit]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function post(url: string, body: unknown, method = "POST") {
-    const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Something went wrong. Try again.");
+  async function post(url: string, body: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") {
+    const { ok, data: d } = await postJson(url, body, method);
+    if (!ok) throw new Error(d.error || "Something went wrong. Try again.");
     return d;
+  }
+  // For buttons with nowhere of their own to show a problem.
+  async function act(fn: () => Promise<void>) {
+    try { await fn(); } catch (e: any) { setToast(e.message); }
   }
 
   // ---- Student: saving as they type ----
@@ -209,6 +226,13 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
       parting();
     };
   }, [docId]);
+  // Clicked out of the text: save, then show what changed while they typed.
+  async function onLeave() {
+    if (unsaved.current) await flush();
+    if (!missedUpdate.current) return;
+    missedUpdate.current = false;
+    load();
+  }
   // Before anything that moves away from this draft. False: stay here.
   async function settle() {
     if (await flush()) return true;
@@ -291,9 +315,9 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
         </div>
         {viewer === "student" && (
           <div className="row-wrap" style={{ gap: 8 }}>
-            {editable && <button className="btn btn-sm" onClick={async () => { if (!(await settle())) return; const d = await post(`/api/writing/${docId}/drafts`, { fromDraftId: draft.id }); setDraftId(d.id); await load(); setToast("Copied into a new draft"); }}>+ New Draft</button>}
-            {!isMain && <button className="btn btn-sm" onClick={async () => { if (!(await settle())) return; await post(`/api/writing/${docId}/drafts/${draft.id}`, { isMain: true }, "PATCH"); await load(); setToast(`${draft.name} is now the main draft`); }}>★ Make Main Draft</button>}
-            {!isMain && <button className="btn btn-sm btn-ghost" onClick={async () => { if (await confirm({ title: `Delete ${draft.name}?`, body: "This draft is deleted for good. Your other drafts stay.", confirmLabel: "Delete Draft", danger: true })) { await post(`/api/writing/${docId}/drafts/${draft.id}`, {}, "DELETE"); setDraftId(null); await load(); } }}>Delete Draft</button>}
+            {editable && <button className="btn btn-sm" onClick={() => act(async () => { if (!(await settle())) return; const d = await post(`/api/writing/${docId}/drafts`, { fromDraftId: draft.id }); setDraftId(d.id); await load(); setToast("Copied into a new draft"); })}>+ New Draft</button>}
+            {!isMain && <button className="btn btn-sm" onClick={() => act(async () => { if (!(await settle())) return; await post(`/api/writing/${docId}/drafts/${draft.id}`, { isMain: true }, "PATCH"); await load(); setToast(`${draft.name} is now the main draft`); })}>★ Make Main Draft</button>}
+            {!isMain && <button className="btn btn-sm btn-ghost" onClick={() => act(async () => { if (await confirm({ title: `Delete ${draft.name}?`, body: "This draft is deleted for good. Your other drafts stay.", confirmLabel: "Delete Draft", danger: true })) { await post(`/api/writing/${docId}/drafts/${draft.id}`, {}, "DELETE"); if (unsaved.current?.draftId === draft.id) dropMine(); setDraftId(null); await load(); } })}>Delete Draft</button>}
             <button className="btn btn-sm btn-ghost" onClick={() => setModal("details")}>Details</button>
           </div>
         )}
@@ -356,7 +380,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
             aria-multiline={editable || undefined}
             onInput={editable ? onInput : undefined}
             onFocus={editable ? () => { try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* old browsers */ } } : undefined}
-            onBlur={editable ? () => { if (unsaved.current) flush(); } : undefined}
+            onBlur={editable ? onLeave : undefined}
             onPaste={editable ? onPaste : undefined}
             onMouseUp={() => setTimeout(onSelect, 0)}
             onKeyUp={(e) => { if (e.shiftKey) onSelect(); }}
@@ -396,9 +420,9 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
                   <button className="btn btn-sm btn-primary" onClick={() => setModal("ask")}>Ask for a Review</button>
                 )}
                 {doc.status !== "FINAL" ? (
-                  <button className="btn btn-sm btn-ghost" onClick={async () => { if (await confirm({ title: "Mark This Final?", body: "Editing locks until you reopen it, and any open review requests are closed.", confirmLabel: "Mark Final" })) { await flush(); await post(api, { status: "FINAL" }, "PATCH"); load(); } }}>Mark Final</button>
+                  <button className="btn btn-sm btn-ghost" onClick={() => act(async () => { if (await confirm({ title: "Mark This Final?", body: "Editing locks until you reopen it, and any open review requests are closed.", confirmLabel: "Mark Final" })) { if (!(await settle())) return; await post(api, { status: "FINAL" }, "PATCH"); load(); } })}>Mark Final</button>
                 ) : (
-                  <button className="btn btn-sm btn-ghost" onClick={async () => { await post(api, { status: "DRAFTING" }, "PATCH"); load(); }}>Reopen</button>
+                  <button className="btn btn-sm btn-ghost" onClick={() => act(async () => { await post(api, { status: "DRAFTING" }, "PATCH"); load(); })}>Reopen</button>
                 )}
               </div>
             </div>
@@ -452,12 +476,12 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
           ) : open.length === 0 ? (
             <p className="small text-muted">{viewer === "mentor" && data.canComment ? "Highlight words in the text to comment." : "No open comments."}</p>
           ) : (
-            open.map((t) => <ThreadCard key={t.id} t={t} on={active === t.id} onClick={() => setActive(active === t.id ? null : t.id)} canAct={data.canReply} onAct={async (body) => { await post(`/api/writing/threads/${t.id}`, body); await load(); }} />)
+            open.map((t) => <ThreadCard key={t.id} t={t} onError={setToast} on={active === t.id} onClick={() => setActive(active === t.id ? null : t.id)} canAct={data.canReply} onAct={async (body) => { await post(`/api/writing/threads/${t.id}`, body); await load(); }} />)
           )}
           {isMain && done.length > 0 && (
             <>
               <h4>Resolved ({done.length})</h4>
-              {done.map((t) => <ThreadCard key={t.id} t={t} on={active === t.id} onClick={() => setActive(active === t.id ? null : t.id)} canAct={data.canReply} onAct={async (body) => { await post(`/api/writing/threads/${t.id}`, body); await load(); }} />)}
+              {done.map((t) => <ThreadCard key={t.id} t={t} onError={setToast} on={active === t.id} onClick={() => setActive(active === t.id ? null : t.id)} canAct={data.canReply} onAct={async (body) => { await post(`/api/writing/threads/${t.id}`, body); await load(); }} />)}
             </>
           )}
 
@@ -493,7 +517,7 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
       {modal === "back" && <BackModal data={data} openCount={open.length} onClose={() => setModal(null)} onSend={async (b) => { await post(`/api/writing/${docId}/send-back`, b); setModal(null); setToast(`Sent back to ${first(doc.student.name)}`); load(); }} />}
       {modal === "details" && (
         <DetailsModal data={data} onClose={() => setModal(null)} onSave={async (b) => { await post(api, b, "PATCH"); setModal(null); load(); }}
-          onDelete={async () => { if (await confirm({ title: `Delete "${doc.title}"?`, body: "It disappears from your Writing Room and from every mentor it's shared with.", confirmLabel: "Delete", danger: true })) { await post(api, {}, "DELETE"); window.location.href = "/dashboard/writing"; } }} />
+          onDelete={() => act(async () => { if (await confirm({ title: `Delete "${doc.title}"?`, body: "It disappears from your Writing Room and from every mentor it's shared with.", confirmLabel: "Delete", danger: true })) { await post(api, {}, "DELETE"); unsaved.current = null; window.location.href = "/dashboard/writing"; } })} />
       )}
       {toast && <div role="status" className="badge badge-lg" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 24, background: "var(--ink)", color: "var(--ground)", zIndex: 60, padding: "10px 16px" }}>{toast}</div>}
     </div>
@@ -516,7 +540,7 @@ function CommentBox({ onSend, onCancel, placeholder, button, autoFocus }: { onSe
   );
 }
 
-function ThreadCard({ t, on, onClick, canAct, onAct }: { t: Thread; on: boolean; onClick: () => void; canAct: boolean; onAct: (b: { action: string; body?: string }) => Promise<void> }) {
+function ThreadCard({ t, on, onClick, canAct, onAct, onError }: { t: Thread; on: boolean; onClick: () => void; canAct: boolean; onAct: (b: { action: string; body?: string }) => Promise<void>; onError: (text: string) => void }) {
   return (
     <div className={`wr-th t${t.tone}${on ? " on" : ""}${t.resolvedAt ? " res" : ""}`} onClick={onClick} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) onClick(); }}>
       <span className="wr-quote">{t.quote}</span>
@@ -530,11 +554,11 @@ function ThreadCard({ t, on, onClick, canAct, onAct }: { t: Thread; on: boolean;
       {on && canAct && (
         <div style={{ marginTop: 10 }}>
           {t.resolvedAt ? (
-            <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); onAct({ action: "reopen" }); }}>Reopen</button>
+            <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); onAct({ action: "reopen" }).catch((err) => onError(err.message)); }}>Reopen</button>
           ) : (
             <>
               <CommentBox placeholder="Reply" button="Reply" onSend={(body) => onAct({ action: "reply", body })} />
-              <button className="btn btn-sm" style={{ marginTop: 6 }} onClick={(e) => { e.stopPropagation(); onAct({ action: "resolve" }); }}>✓ Resolve</button>
+              <button className="btn btn-sm" style={{ marginTop: 6 }} onClick={(e) => { e.stopPropagation(); onAct({ action: "resolve" }).catch((err) => onError(err.message)); }}>✓ Resolve</button>
             </>
           )}
         </div>
