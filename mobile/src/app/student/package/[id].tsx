@@ -4,15 +4,15 @@ import { Pressable, Text, View } from "react-native";
 import { useSafetySheet } from "../../../components/safety";
 import { useConfirm } from "../../../components/mentorSheets";
 import { CallCard, MoveSheet, useRefresh, usePaySheet, type CalCall } from "../../../components/shared";
-import { FileChip, openMessageFile, openWorkFile } from "../../../components/attach";
-import { Bar, Btn, Btns2, Card, Chip, Collapsible, Eyebrow, Field, H, Half, Hdr, KV, Link, LoadError, Loading, Note, RowV, Screen, Sec, SecH, Small, SS, Stat3, StatusBadge, TT, Icon, Row } from "../../../components/ui";
+import { HoursCard, HoursLog, KIND_LABEL, SharedFiles } from "../../../components/package";
+import { useTick } from "../../../components/paint";
+import { Btn, Btns2, Card, Collapsible, Eyebrow, Field, H, Half, Hdr, KV, Link, LoadError, Loading, Note, RowV, Screen, Sec, Small, StatusBadge, TT } from "../../../components/ui";
 import { api, dollars, errorText, useApi } from "../../../lib/api";
 import { useOverlay } from "../../../lib/overlay";
-import { callMinutes, finishPhase, hoursLabel, hoursSummary, hoursToRespond, joinState, lastRequestAvailable, LOW_HOURS_MINUTES, pkgTitle, priceFor, RECORDING_NOTICE, shortHours, splitCredit, TOP_UP_HOURS, type Pkg } from "../../../lib/orders";
-import { fonts, useColors } from "../../../lib/theme";
+import { callMinutes, finishPhase, hoursLabel, hoursSummary, hoursToRespond, joinState, lastRequestAvailable, LOW_HOURS_MINUTES, pkgTitle, priceFor, RECORDING_NOTICE, respondIn, shortHours, splitCredit, TOP_UP_HOURS, type Pkg } from "../../../lib/orders";
+import { useColors } from "../../../lib/theme";
 import { firstName, fmtDateTime, fmtDay } from "../../../lib/format";
 
-const KIND_LABEL: Record<string, string> = { HOURLY: "Hourly", BUNDLE: "Hour Bundle", SPECIALIZED: "Specialized Package", PAY_PER_CALL: "Pay-Per-Call" };
 const OUTCOME: Record<string, string> = { HELD: "Held", STUDENT_NO_SHOW: "You didn’t join (hours used)", MENTOR_NO_SHOW: "Your mentor didn’t join (no hours used)", NOBODY_JOINED: "Nobody joined", UNCLEAR: "Being checked by the MentorsMD team", FREE_REBOOK: "Free rebook (no hours used)" };
 
 // One of the student's packages (/api/orders/[id]): the 48-hour decision,
@@ -27,6 +27,7 @@ export default function Package() {
   const pay = usePaySheet();
   const q = useApi<{ order: Pkg }>(`/api/orders/${encodeURIComponent(id)}`);
   const o = q.data?.order;
+  useTick();
   // Still confirming the payment: check every 3 seconds.
   useRefresh(q.reload, o?.status === "PENDING_PAYMENT" ? 3000 : undefined);
 
@@ -34,7 +35,7 @@ export default function Package() {
     return (
       <Screen>
         <Hdr title="Package" />
-        {q.loading ? <Loading /> : q.error ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t load this package" /> : null}
+        {q.loading ? <Loading /> : q.error ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t Load This Package" /> : null}
       </Screen>
     );
 
@@ -79,7 +80,7 @@ export default function Package() {
 
       {phase === "WORKING" && o.lastRequestNote && (o.lastCallUsedAt || o.lastRevisionUsedAt) ? (
         <Card tone="tint">
-          <TT>You asked for {o.lastCallUsedAt ? "one last call" : "one last revision"}</TT>
+          <TT>You Asked for {o.lastCallUsedAt ? "One Last Call" : "One Last Revision"}</TT>
           <Note>{o.lastRequestNote}</Note>
           <Small>When your mentor marks the work complete again, you’ll have 48 hours to approve.</Small>
         </Card>
@@ -105,18 +106,7 @@ export default function Package() {
         </Btns2>
       ) : o.conversationId && phase !== "PAYING" ? <Btn kind="line" label={`Message ${mf}`} onPress={() => router.push(`/student/chat/${o.conversationId}`)} /> : null}
 
-      <Card>
-        <SecH><TT>Hours</TT>{o.rateCents ? <SS>{dollars(o.rateCents)} an hour</SS> : null}</SecH>
-        <RowV style={{ alignItems: "baseline" }} gap={6}>
-          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 30, color: c.ink }}>{shortHours(h.left)}</Text>
-          <SS>left of {shortHours(h.purchased)}</SS>
-        </RowV>
-        <Bar pct={h.purchased ? ((h.purchased - h.left) / h.purchased) * 100 : 0} />
-        <RowV gap={8}>
-          <Stat3 value={shortHours(h.used)} label="Hours Used" />
-          <Stat3 value={String(h.callsHeld)} label="Calls Held" />
-          <Stat3 value={shortHours(h.reserved)} label="Booked" />
-        </RowV>
+      <HoursCard h={h} rateCents={o.rateCents}>
         {phase === "WORKING" ? <Small>{h.left >= 30 ? "Calls are 30 or 60 minutes, on your mentor’s calendar. No payment needed." : "No hours left for a call."}</Small> : null}
         {(phase === "WORKING" || phase === "AWAITING_STUDENT") && o.rateCents ? (
           <Card tone={h.left <= LOW_HOURS_MINUTES ? "warn" : "tint"}>
@@ -124,7 +114,7 @@ export default function Package() {
             <Btn sm kind="line" label="Add Hours" onPress={addHours} />
           </Card>
         ) : null}
-      </Card>
+      </HoursCard>
 
       {upcoming.length || past.length ? (
         <Sec>
@@ -143,43 +133,21 @@ export default function Package() {
         </Sec>
       ) : null}
 
-      {(o.hourEntries || []).length ? (
-        <Collapsible title="Hours Log" count={(o.hourEntries || []).length}>
-          <View>
-            {(o.hourEntries || []).map((e) => (
-              <View key={e.id} style={{ paddingVertical: 10, gap: 2, opacity: e.voidedAt ? 0.55 : 1, borderBottomWidth: 1, borderColor: c.line }}>
-                <RowV gap={8}><Chip label={e.type === "CALL" ? "Call" : "Written"} tone={e.type === "CALL" ? "plain" : "gray"} /><TT style={{ fontSize: 14 }}>{e.minutes} min · {fmtDay(e.workDate)}</TT></RowV>
-                <Small>{e.loggedBy?.name ? `Logged by ${e.loggedBy.name}` : e.type === "CALL" ? "Added automatically" : ""}</Small>
-                {e.fileUrl && !e.voidedAt ? <FileChip name={e.fileName || "File"} onOpen={() => openWorkFile(e.id)} /> : null}
-                {e.note ? <Note>{e.note}</Note> : null}
-                {e.voidedAt ? <Small>Taken back (doesn’t count)</Small> : null}
-              </View>
-            ))}
-          </View>
-        </Collapsible>
-      ) : (
-        <Sec>
-          <Eyebrow>Hours Log</Eyebrow>
-          <Note>Nothing logged yet. Held calls are added automatically; your mentor logs written work here.</Note>
-        </Sec>
-      )}
+      <HoursLog entries={o.hourEntries || []} empty="Nothing logged yet. Held calls are added automatically; your mentor logs written work here." />
 
-      {(o.files || []).length ? (
-        <Sec>
-          <Eyebrow>Shared Files</Eyebrow>
-          <View>{(o.files || []).map((f, i) => <Row key={f.id} left={<Icon name="paperclip" size={16} />} tt={f.attachmentName || "File"} ss={`${f.senderId === o.sellerId ? mf : "You"} · ${fmtDay(f.createdAt)}`} onPress={() => openMessageFile(f.id)} last={i === (o.files || []).length - 1} />)}</View>
-        </Sec>
-      ) : null}
+      <SharedFiles files={o.files || []} themId={o.sellerId} them={mf} />
 
       <Card>
+        <TT>Details</TT>
         <KV k="Bought" v={`${hoursLabel(bought)} · ${dollars(o.amount)}`} />
         {topUps.map((t) => <KV key={t.id} k={`Hours Added ${fmtDay(t.paidAt)}`} v={`${hoursLabel(t.minutes)}${t.amountCents != null ? ` · ${dollars(t.amountCents)}` : ""}`} />)}
         {o.creditAppliedCents > 0 ? <KV k="Credit Applied" v={dollars(o.creditAppliedCents)} /> : null}
         <KV k="Started" v={fmtDay(o.paidAt || o.createdAt)} />
-        {o.packageDescription ? <><Small style={{ marginTop: 6 }}>What’s included</Small><Note>{o.packageDescription}</Note></> : null}
+        {o.packageDescription ? <><Small style={{ marginTop: 6 }}>What’s Included</Small><Note>{o.packageDescription}</Note></> : null}
         <Link label="Receipt" onPress={() => router.push(`/student/receipt/${o.id}`)} />
       </Card>
 
+      {o.disputed && o.disputeResolvedAt ? <Link label="See the Closed Dispute" onPress={() => router.push(`/student/dispute/${o.id}`)} /> : null}
       {phase === "WORKING" ? (
         <Sec>
           <Small>Something wrong? Message your mentor first. If that doesn’t sort it out:</Small>
@@ -216,9 +184,9 @@ function Decision({ order, onChanged }: { order: Pkg; onChanged: () => void }) {
   const ask = (mode: LastRequest) => openSheet(() => <LastRequestSheet order={order} mode={mode} onDone={onChanged} />);
   return (
     <Card tone="warn">
-      <TT>{mf} marked this package complete</TT>
+      <TT>{mf} Marked This Package Complete</TT>
       <Note style={{ color: c.warnFg }}>
-        You have {left} hours to respond. If you don’t, it’s approved automatically.{extra ? " You can ask for one last call or one last revision (once)." : ""} Any unused hours aren’t refunded (mentors aren’t penalised for finishing efficiently). If something isn’t right, open a dispute.
+        You have {respondIn(left)} to respond. If you don’t, it’s approved automatically.{extra ? " You can ask for one last call or one last revision (once)." : ""} Any unused hours aren’t refunded (mentors aren’t penalized for finishing efficiently). If something isn’t right, open a dispute.
       </Note>
       <Btn label="Approve" onPress={approve} />
       {extra ? (
@@ -291,7 +259,7 @@ function ReviewCard({ order, onDone }: { order: Pkg; onDone: () => void }) {
       <TT>Leave a review for {firstName(order.seller?.name)}</TT>
       <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: rating === n }} accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`} onPress={() => setRating(n)} hitSlop={4}>
+          <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: rating === n }} accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`} onPress={() => setRating(n)} hitSlop={{ top: 4, bottom: 4, left: 3, right: 3 }}>
             <Text style={{ fontSize: 32, color: n <= rating ? c.primary : c.line }}>★</Text>
           </Pressable>
         ))}
@@ -321,7 +289,7 @@ function AddHoursSheet({ order, onPick }: { order: Pkg; onPick: (hours: number) 
       <Card tone="tint">
         <TT>{hoursLabel(hours * 60)} × {dollars(rate)}/hr = {dollars(price)}</TT>
         {split.creditCents > 0 ? <Note>Credit applied: {dollars(split.creditCents)}. {split.chargeCents === 0 ? "Nothing to pay by card." : `You pay ${dollars(split.chargeCents)} by card.`}</Note> : null}
-        <Small>Unused hours aren’t refunded if you finish early; mentors aren’t penalised for working efficiently.</Small>
+        <Small>Unused hours aren’t refunded if you finish early; mentors aren’t penalized for working efficiently.</Small>
       </Card>
       <Btn kind="dark" label={`Add ${hours} Hour${hours === 1 ? "" : "s"}`} disabled={!rate} onPress={() => { closeSheet(); setTimeout(() => onPick(hours), 350); }} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />

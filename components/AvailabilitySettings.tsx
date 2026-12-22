@@ -1,7 +1,8 @@
 "use client";
 
 import { titleCase } from "@/lib/titleCase";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
 import Link from "next/link";
 import { Alert, Collapsible, Icon, ICONS, SaveStatus } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
@@ -44,7 +45,7 @@ export function TimeZoneCard({ initial, onSaved }: { initial: string | null; onS
   const detected = browserTimeZone();
   async function save(value: string) {
     setSave({ state: "saving" });
-    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ timeZone: value }) });
+    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ timeZone: value }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setSave(res.ok ? { state: "saved" } : { state: "error", error: d.error || "Couldn't save" });
     if (res.ok) onSaved?.();
@@ -97,7 +98,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ weeklyHours: hours, timeZone: tz, bufferMinutes: buffer, minNoticeHours: notice, bookingWindowDays: windowDays, daysOff }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setSaving(false);
     if (!res.ok) return setMsg({ ok: false, text: d.error || "Couldn't save" });
@@ -135,14 +136,16 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
                   {windows.length === 0 && <span className="text-muted" style={{ paddingTop: 8 }}>Unavailable</span>}
                   {windows.map((w, i) => (
                     <div key={i} className="row-wrap" style={{ gap: 8 }}>
-                      <input type="time" step={1800} className="input time-input" value={w[0]} aria-label={`${name} from`}
+                      <span className="row" style={{ gap: 8, flexWrap: "nowrap", minWidth: 0 }}>
+                      <input type="time" step={1800} className="input time-input" style={{ minWidth: 0 }} value={w[0]} aria-label={`${name} from`}
                         onChange={(e) => setDay(d, windows.map((x, j) => (j === i ? [e.target.value, x[1]] : x)) as [string, string][])} />
                       <span className="text-muted">to</span>
-                      <input type="time" step={1800} className="input time-input" value={w[1]} aria-label={`${name} until`}
+                      <input type="time" step={1800} className="input time-input" style={{ minWidth: 0 }} value={w[1]} aria-label={`${name} until`}
                         onChange={(e) => setDay(d, windows.map((x, j) => (j === i ? [x[0], e.target.value] : x)) as [string, string][])} />
-                      <button type="button" className="btn btn-ghost btn-sm" aria-label="Remove these hours" onClick={() => setDay(d, windows.filter((_, j) => j !== i))}>
+                      <button type="button" className="btn btn-ghost btn-sm" style={{ flexShrink: 0, padding: "8px 10px" }} aria-label="Remove these hours" onClick={() => setDay(d, windows.filter((_, j) => j !== i))}>
                         <Icon d={ICONS.x} size={16} />
                       </button>
+                      </span>
                       {i === windows.length - 1 && windows.length < 4 && (
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDay(d, [...windows, [w[1] < "22:00" ? w[1] : "09:00", w[1] < "22:00" ? "23:00" : "10:00"]])}>
                           + Add Hours
@@ -190,7 +193,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
 
       <div className="stack-sm">
         <span className="field-label">Days Off</span>
-        <span className="text-secondary small">Single days with no calls (a holiday, an exam day). For a longer stretch, use Busy dates below.</span>
+        <span className="text-secondary small">Single days with no calls (a holiday, an exam day). For a longer stretch, use Busy Dates below.</span>
         <div className="row-wrap">
           <input type="date" className="input time-input" min={today} value={newOff} onChange={(e) => setNewOff(e.target.value)} aria-label="Day off" />
           <button type="button" className="btn btn-sm" disabled={!newOff || daysOff.includes(newOff)} onClick={() => { setDaysOff((d) => [...d, newOff].sort()); setNewOff(""); }}>Add Day Off</button>
@@ -228,9 +231,14 @@ export function BusyDatesCard() {
   // Today on this device, not in UTC (only rendered in the browser).
   const today = dayInZone(new Date(), browserTimeZone() || "UTC");
 
-  useEffect(() => {
-    fetch("/api/profile/busy-dates").then((r) => r.json()).then((d) => setList(d.busyDates || [])).catch(() => setList([]));
+  const [failed, setFailed] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setFailed(false);
+    fetch("/api/profile/busy-dates").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setList(d.busyDates || [])).catch(() => setFailed(true));
   }, []);
+  useEffect(load, [load]);
 
   async function add() {
     setSaving(true);
@@ -240,11 +248,12 @@ export function BusyDatesCard() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ startDay: start, endDay: end || start, note }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setSaving(false);
     if (!res.ok) return setMsg({ ok: false, text: d.error || "Couldn't add those dates" });
     setList(d.busyDates || []);
+    setFailed(false);
     setStart("");
     setEnd("");
     setNote("");
@@ -253,9 +262,13 @@ export function BusyDatesCard() {
   }
 
   async function remove(id: string) {
-    const res = await fetch("/api/profile/busy-dates", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    setRemoving(id);
+    setMsg(null);
+    const res = await fetch("/api/profile/busy-dates", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
-    if (res.ok) setList(d.busyDates || []);
+    setRemoving(null);
+    if (!res.ok) return setMsg({ ok: false, text: d.error || "Couldn't remove those dates. Try again." });
+    setList(d.busyDates || []);
   }
 
   return (
@@ -291,6 +304,7 @@ export function BusyDatesCard() {
           <span className="small">Those stay booked. Move them from the package page (until {CANCEL_CUTOFF_HOURS} hours before), or message the student.</span>
         </div>
       )}
+      {failed && <LoadFailed text="Couldn't load your busy dates." onRetry={load} />}
       {list && list.length > 0 && (
         <div style={{ borderTop: "1px solid var(--line)" }}>
           {list.map((b) => (
@@ -300,7 +314,7 @@ export function BusyDatesCard() {
                 {b.note && <span className="text-muted">{b.note}</span>}
               </div>
               <span className="badge badge-warning">No Calls</span>
-              <button className="btn btn-sm" onClick={() => remove(b.id)}>Remove</button>
+              <button className="btn btn-sm" disabled={removing === b.id} onClick={() => remove(b.id)}>{removing === b.id ? "Removing…" : "Remove"}</button>
             </div>
           ))}
         </div>
@@ -354,7 +368,7 @@ export function ExternalCalendarCard({ profile, onChanged }: { profile: any; onC
       method,
       headers: { "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) setMsg({ ok: false, text: d.error || "Couldn't read that calendar" });
@@ -369,7 +383,7 @@ export function ExternalCalendarCard({ profile, onChanged }: { profile: any; onC
     if (!(await confirm({ title: "Disconnect Google Calendar?", body: "Your busy times will no longer be hidden from students.", confirmLabel: "Disconnect", danger: true }))) return;
     setBusy(true);
     setMsg(null);
-    const res = await fetch("/api/calendar/google/disconnect", { method: "POST" });
+    const res = await fetch("/api/calendar/google/disconnect", { method: "POST" }).catch(() => Response.error());
     setBusy(false);
     setMsg(res.ok ? { ok: true, text: "Google Calendar disconnected." } : { ok: false, text: "Couldn't disconnect. Please try again." });
     onChanged?.();
@@ -379,7 +393,7 @@ export function ExternalCalendarCard({ profile, onChanged }: { profile: any; onC
     <div className="card card-tint stack" style={{ padding: 20 }}>
       {dialog}
       <div className="between" style={{ flexWrap: "wrap", gap: 8 }}>
-        <b className="row"><Icon d={ICONS.calendar} size={18} /> Block busy times from your own calendar</b>
+        <b className="card-title row"><Icon d={ICONS.calendar} size={18} /> Block Busy Times from Your Own Calendar</b>
         {google || connected ? <span className="badge badge-success">Connected</span> : <span className="badge">Not Connected</span>}
       </div>
       <span className="text-secondary small">
@@ -408,7 +422,7 @@ export function ExternalCalendarCard({ profile, onChanged }: { profile: any; onC
       <Collapsible
         variant="inline"
         defaultOpen={everConnected || (!GOOGLE_CONNECT_ON && !google)}
-        title={GOOGLE_CONNECT_ON || google ? "Using Apple or Outlook? Paste a calendar link instead" : "Paste Your Calendar Link (Google, Apple or Outlook)"}
+        title={GOOGLE_CONNECT_ON || google ? "Using Apple or Outlook? Paste a Calendar Link Instead" : "Paste Your Calendar Link (Google, Apple or Outlook)"}
       >
           <span className="text-secondary small">
             Paste your calendar&apos;s secret address.{google ? " Busy times from it are added to the ones from Google Calendar." : ""}

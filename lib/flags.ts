@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { adminEmailsWith } from "@/lib/adminRecipients";
 import { logAdminAction } from "@/lib/adminLog";
@@ -85,28 +86,41 @@ export async function createFlag(f: NewFlag) {
 export const flagAdminEmails = () => adminEmailsWith("flags");
 const adminEmails = flagAdminEmails;
 
-// Instant email for a high-severity flag (once per flag).
+// Instant email for a high-severity flag (once per flag). If it reached
+// nobody, the flag is marked unsent again, so the daily check retries it
+// (resendMissedAlerts, lib/safetyChecks.ts).
 export async function emailAdminsAboutFlag(flagId: string) {
   const claim = await prisma.flag.updateMany({ where: { id: flagId, emailedAt: null }, data: { emailedAt: new Date() } });
   if (claim.count === 0) return;
   const flag = await prisma.flag.findUnique({ where: { id: flagId }, include: { subject: { select: { name: true } } } });
   if (!flag) return;
-  const emails = await adminEmails();
-  await Promise.all(
-    emails.map((to) =>
-      sendHighSeverityFlagEmail(to, { kind: flag.kind, reason: flag.reason, evidence: flag.evidence, details: flag.details, subjectName: flag.subject?.name }, FLAGS_URL).catch((err) =>
-        console.error("Couldn't send the high-severity flag email:", err)
+  let sent = 0;
+  try {
+    const emails = await adminEmails();
+    await Promise.all(
+      emails.map((to) =>
+        sendHighSeverityFlagEmail(to, { kind: flag.kind, reason: flag.reason, evidence: flag.evidence, details: flag.details, subjectName: flag.subject?.name }, FLAGS_URL).then(
+          () => void sent++,
+          (err) => console.error("Couldn't send the high-severity flag email:", err)
+        )
       )
-    )
-  );
+    );
+  } catch (err) {
+    console.error("Couldn't send the high-severity flag email:", err);
+  }
+  if (!sent) await prisma.flag.updateMany({ where: { id: flagId }, data: { emailedAt: null } });
 }
 
-// Several findings from one message (word filter, off-site, AI...).
+// For a dedupeKey: the same text gives the same short code.
+export const textKey = (text: string) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+
+// Several findings from one message (word filter, off-site, AI...). Each
+// finding gets its own dedupeKey, so a mild one can't hide a serious one.
 export async function createFlagsForFindings(
   findings: { kind: FlagKind; severity: Severity; reason: string; matches: string[] }[],
   base: Omit<NewFlag, "kind" | "severity" | "reason" | "matches">
 ) {
-  for (const f of findings) await createFlag({ ...base, kind: f.kind, severity: f.severity, reason: f.reason, matches: f.matches });
+  for (const f of findings) await createFlag({ ...base, kind: f.kind, severity: f.severity, reason: f.reason, matches: f.matches, dedupeKey: base.dedupeKey ? `${base.dedupeKey}:${f.kind}:${f.reason}` : null });
 }
 
 // ---------------- Holds ----------------

@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Attendance, Recordings } from "@/components/Calls";
 import { NEEDS_ADMIN, outcomeLabel } from "@/lib/callOutcomes";
 import { useConfirm } from "@/components/ConfirmDialog";
-import { Collapsible, EmptyState } from "@/components/ui";
+import { Collapsible, EmptyState, LoadingBlock } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 import { fmtDateTime } from "@/lib/format";
 
 // The admin's choices for a past call (see /api/admin/calls/[id]/outcome).
@@ -17,10 +18,15 @@ const OVERRIDES = [
   { outcome: "MENTOR_NO_SHOW", label: "Mark Mentor No-Show", title: "Mark as a Mentor No-Show?", confirm: "The call's time goes back to the student's hours (a free rebook), and both get the no-show email." },
 ];
 
+// Waiting for an admin's decision. Free intro calls are automatic, so never.
+const needsDecision = (c: any) => !c.intro && !!c.outcome && NEEDS_ADMIN.includes(c.outcome);
+// How many calls the server sends (app/api/admin/calls).
+const MAX_CALLS = 200;
+
 // Filter tabs for the past calls, each with how many it holds.
 const PAST_FILTERS: { key: string; label: string; test: (c: any) => boolean }[] = [
   { key: "ALL", label: "All", test: () => true },
-  { key: "NEEDS", label: "Needs a Decision", test: (c) => !!c.outcome && NEEDS_ADMIN.includes(c.outcome) },
+  { key: "NEEDS", label: "Needs a Decision", test: needsDecision },
   { key: "HELD", label: "Held", test: (c) => c.outcome === "HELD" },
   { key: "NO_SHOW", label: "No-Shows", test: (c) => c.outcome === "STUDENT_NO_SHOW" || c.outcome === "MENTOR_NO_SHOW" },
   { key: "REBOOK", label: "Free Rebooks", test: (c) => c.outcome === "FREE_REBOOK" },
@@ -50,9 +56,13 @@ export function CallsAdmin() {
   const [busy, setBusy] = useState<string | null>(null);
   const [outcomeMsg, setOutcomeMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pastFilter, setPastFilter] = useState("ALL");
+  const [failed, setFailed] = useState(false);
   const { ask, dialog } = useConfirm();
-  const load = () =>
-    fetch("/api/admin/calls").then((r) => r.json()).then((d) => setData({ calls: d.calls || [], setup: d.setup || {} })).catch(() => setData({ calls: [], setup: {} }));
+  const router = useRouter();
+  const load = () => {
+    setFailed(false);
+    fetch("/api/admin/calls").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setData({ calls: d.calls || [], setup: d.setup || {} })).catch(() => setFailed(true));
+  };
   useEffect(() => {
     load();
   }, []);
@@ -65,7 +75,7 @@ export function CallsAdmin() {
       body: o.confirm,
       confirmLabel: o.label,
       run: async () => {
-        const res = await fetch(`/api/admin/calls/${c.id}/outcome`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outcome: o.outcome }) });
+        const res = await fetch(`/api/admin/calls/${c.id}/outcome`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outcome: o.outcome }) }).catch(() => Response.error());
         if (!res.ok) return (await res.json().catch(() => ({}))).error || "Couldn't save that";
       },
     });
@@ -73,12 +83,15 @@ export function CallsAdmin() {
     if (done === null) return;
     setOutcomeMsg({ ok: true, text: `Saved: ${outcomeLabel(o.outcome)}.` });
     load();
+    router.refresh(); // the count in the menu
   }
 
   async function connectWebhook() {
     setHookMsg("");
-    const res = await fetch("/api/admin/daily-webhook", { method: "POST" });
+    setBusy("webhook");
+    const res = await fetch("/api/admin/daily-webhook", { method: "POST" }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
+    setBusy(null);
     if (!res.ok) return setHookMsg(d.error || "Couldn't connect the webhook");
     setSecret(d.secret);
   }
@@ -88,7 +101,7 @@ export function CallsAdmin() {
   const past = calls.filter((c) => new Date(c.endTime).getTime() < now && c.status !== "CANCELLED");
   const upcoming = calls.filter((c) => new Date(c.endTime).getTime() >= now && c.status === "BOOKED").reverse();
   const setup = data?.setup || {};
-  const undecided = past.filter((c) => c.outcome && NEEDS_ADMIN.includes(c.outcome)).length;
+  const undecided = past.filter(needsDecision).length;
   const activeFilter = PAST_FILTERS.find((f) => f.key === pastFilter) || PAST_FILTERS[0];
   const shownPast = past.filter(activeFilter.test);
 
@@ -111,7 +124,7 @@ export function CallsAdmin() {
           <span className={`badge ${setup.video ? "badge-success" : "badge-danger"}`}>{setup.video ? "Video On" : "Video Off: Set DAILY_API_KEY"}</span>
           <span className={`badge ${setup.recording ? "badge-success" : ""}`}>{setup.recording ? "Recording On" : "Recording Off"}</span>
           <span className={`badge ${setup.webhookSecret ? "badge-success" : "badge-warning"}`}>{setup.webhookSecret ? "Attendance Webhook Secured" : "Attendance Webhook Not Secured"}</span>
-          {setup.video && !setup.webhookSecret && !secret && <button className="btn btn-sm" onClick={connectWebhook}>Connect Daily Webhook</button>}
+          {setup.video && !setup.webhookSecret && !secret && <button className="btn btn-sm" disabled={busy === "webhook"} onClick={connectWebhook}>{busy === "webhook" ? "Connecting…" : "Connect Daily Webhook"}</button>}
         </div>
       )}
       {hookMsg && <div className="alert alert-danger">{hookMsg}</div>}
@@ -128,8 +141,11 @@ export function CallsAdmin() {
         student no-show (the mentor joined, the student hadn&apos;t by 15 minutes in: the call is used), mentor no-show (the student joined, the
         mentor hadn&apos;t by 15 minutes in: the student gets a free rebook) or nobody joined (needs your decision). You can change any of them below.
       </span>
-      {undecided > 0 && <div className="alert alert-warning">{undecided} past call{undecided === 1 ? " needs" : "s need"} a decision: open &quot;Past 60 days&quot; below.</div>}
+      {undecided > 0 && <div className="alert alert-warning">{undecided} past call{undecided === 1 ? " needs" : "s need"} a decision: open &quot;Past 60 Days&quot; below.</div>}
       {outcomeMsg && <div role="status" className={`alert ${outcomeMsg.ok ? "alert-success" : "alert-danger"}`}>{outcomeMsg.text}</div>}
+      {failed && <LoadFailed onRetry={load} />}
+      {!data && !failed && <LoadingBlock lines={4} title={false} />}
+      {data && <>
       <Collapsible title="Upcoming" count={upcoming.length} defaultOpen={upcoming.some((c) => c.id === openId)} bodyClassName="adm-collapse-list">
           {upcoming.length === 0 && <EmptyState>Nothing here yet.</EmptyState>}
           {upcoming.map((c) => (
@@ -185,6 +201,8 @@ export function CallsAdmin() {
             </div>
           ))}
       </Collapsible>
+      {calls.length >= MAX_CALLS && <p className="text-muted small">Showing the newest {MAX_CALLS} calls.</p>}
+      </>}
     </section>
   );
 }

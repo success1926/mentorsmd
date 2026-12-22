@@ -151,12 +151,12 @@ export default async function GiftParentPage({ params, searchParams }: { params:
           <NumbersBand
             title="Hours"
             lines={[
-              { label: "Hours bought", value: shortHours(h.purchased) },
-              { label: "Hours used", value: shortHours(h.used) },
-              ...(h.reserved > 0 ? [{ label: "Booked for upcoming calls", value: shortHours(h.reserved) }] : []),
-              { label: "Hours left", value: shortHours(h.left) },
-              { label: "Calls held", value: String(h.callsHeld) },
-              { label: "Written feedback", value: String(h.writtenCount) },
+              { label: "Hours Bought", value: shortHours(h.purchased) },
+              { label: "Hours Used", value: shortHours(h.used) },
+              ...(h.reserved > 0 ? [{ label: "Booked for Upcoming Calls", value: shortHours(h.reserved) }] : []),
+              { label: "Hours Left", value: shortHours(h.left) },
+              { label: "Calls Held", value: String(h.callsHeld) },
+              { label: "Written Feedback", value: String(h.writtenCount) },
             ]}
           />
         </>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { LoadFailed } from "@/components/LoadFailed";
 import { BusyDatesCard, CallHoursCard, ExternalCalendarCard } from "@/components/AvailabilitySettings";
 import { CalendarSync } from "@/components/CalendarSync";
 import { UpcomingCalls } from "@/components/UpcomingCalls";
@@ -38,14 +39,20 @@ export default function AvailabilityPage() {
       .catch(() => setError("Couldn't load your availability. Refresh the page to try again."));
   }
 
+  const [callsFailed, setCallsFailed] = useState(false);
+  const loadCalls = useCallback(() => {
+    setCallsFailed(false);
+    fetch("/api/me/calendar")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setCalls({ upcoming: d.upcoming || [], past: d.past || [] }))
+      .catch(() => setCallsFailed(true));
+  }, []);
+
   useEffect(() => {
     if (role !== "SELLER") return;
     loadProfile();
-    fetch("/api/me/calendar")
-      .then((r) => r.json())
-      .then((d) => setCalls({ upcoming: d.upcoming || [], past: d.past || [] }))
-      .catch(() => setCalls({ upcoming: [], past: [] }));
-  }, [role]);
+    loadCalls();
+  }, [role, loadCalls]);
 
   // Jump to #call-hours / #busy-dates / #calendar once the page has content.
   useEffect(() => {
@@ -63,14 +70,14 @@ export default function AvailabilityPage() {
     <div className="page-mid stack-lg" style={{ gap: 24 }}>
       <PageHeader title="Calendar &amp; Availability" lede="When students can book calls, and the dates you're busy. Everything about time lives here." />
 
-      <CallHoursCard key={JSON.stringify([profile.weeklyHours, profile.timeZone, profile.daysOff])} profile={profile} onSaved={loadProfile} />
+      <CallHoursCard profile={profile} onSaved={loadProfile} />
 
       <section className="mentor-box">
         <div className="mentor-box-head">
           <h2>Upcoming Calls</h2>
           <span className="text-muted small">Next 14 days</span>
         </div>
-        <UpcomingCalls calls={calls ? calls.upcoming : null} empty="No calls in the next 14 days." />
+        {callsFailed ? <LoadFailed text="Couldn't load your calls." onRetry={loadCalls} /> : <UpcomingCalls calls={calls ? calls.upcoming : null} empty="No calls in the next 14 days." />}
       </section>
 
       {past.length > 0 && (

@@ -24,6 +24,8 @@ export default function MyProfile() {
   useReloadOnFocus(q.reload);
   const p = q.data?.profile;
   const prog = p?.progress;
+  // Mentors from before the packages rule stay on Browse while they finish.
+  const nav = useApi<{ mentor: { listed: boolean } | null }>("/api/me/nav");
   const school = p ? (["UNDERGRAD", "GAP_YEAR", "OTHER"].includes(p.mentorStage || "") ? p.undergradSchool : p.medicalSchool) || p.medicalSchool : null;
   return (
     <Screen>
@@ -34,7 +36,7 @@ export default function MyProfile() {
             <Av init={initialsOf(p.name)} photo={p.photoUrl} size={56} />
             <Grow>
               <TT>{p.name}</TT>
-              {p.credential ? <SS>{p.credential}</SS> : null}
+              {p.credential && p.credential !== STAGE[p.mentorStage || ""] ? <SS>{p.credential}</SS> : null}
               {[p.mentorStage ? STAGE[p.mentorStage] : null, school].filter(Boolean).length ? <SS>{[p.mentorStage ? STAGE[p.mentorStage] : null, school].filter(Boolean).join(" · ")}</SS> : null}
             </Grow>
           </Card>
@@ -44,7 +46,7 @@ export default function MyProfile() {
             <Sec>
               <Eyebrow>{prog.complete ? "Your Profile Is Complete" : "Finish Your Profile"}</Eyebrow>
               <Bar pct={(prog.done / Math.max(1, prog.total)) * 100} />
-              {!prog.complete ? <Note>Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet.</Note> : null}
+              {!prog.complete && nav.data?.mentor ? <Note>{nav.data.mentor.listed ? "Every mentor now offers single hours plus at least 2 packages (an hour pack and a bigger package). You’re still on Browse while you add yours." : "Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet."}</Note> : null}
               <View>
                 {prog.sections.map((s, i) => (
                   <Row key={s.key} left={<Icon name={s.done ? "check-circle" : "circle"} size={20} color={s.done ? c.okFg : c.faint} />} tt={s.label} ss={!s.done && s.hint ? s.hint : undefined}

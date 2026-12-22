@@ -146,16 +146,12 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     return fetch(SITE + path, { method: opts.method || (opts.body !== undefined ? "POST" : "GET"), headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
   };
   let token = opts.token || (opts.auth === false ? null : await currentToken());
-  let r: Response;
-  try {
-    r = await send(token);
-  } catch {
-    throw new ApiError("Can't reach MentorsMD. Check your connection and try again.", 0);
-  }
+  const offline = () => { throw new ApiError("Can't reach MentorsMD. Check your connection and try again.", 0); };
+  let r: Response = await send(token).catch(offline);
   // The access token ran out early (or the role changed): refresh once and retry.
   if (r.status === 401 && token && (await refresh()) && access) {
     token = access.token;
-    r = await send(token);
+    r = await send(token).catch(offline);
   }
   const text = await r.text();
   let data: any = null;
@@ -173,11 +169,13 @@ export const errorText = (e: unknown) => (e instanceof Error ? e.message : "Some
 export const platform = Platform.OS === "android" ? "ANDROID" : "IOS";
 
 // Reads a route for a screen: { data, error, loading, reload }. Reloads
-// when the path changes; `reload()` after anything that changes it.
+// when the path changes; `reload()` after anything that changes it. The old
+// data stays while a new path loads: `fresh` says the data is for this path.
 export function useApi<T = any>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!path);
+  const [dataPath, setDataPath] = useState<string | null>(null);
   const seq = useRef(0);
   const load = useCallback(async () => {
     if (!path) return;
@@ -187,6 +185,7 @@ export function useApi<T = any>(path: string | null) {
       const d = await api<T>(path);
       if (mine === seq.current) {
         setData(d);
+        setDataPath(path);
         setError(null);
       }
     } catch (e) {
@@ -198,7 +197,7 @@ export function useApi<T = any>(path: string | null) {
   useEffect(() => {
     load();
   }, [load]);
-  return { data, error, loading, reload: load, setData };
+  return { data, error, loading, reload: load, setData, fresh: dataPath === path };
 }
 
 // Money from the website is in cents.

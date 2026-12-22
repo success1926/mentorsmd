@@ -161,7 +161,7 @@ export function DataTable({ table, csvHref, pageSize = 50 }: { table: TableData;
         <EmptyState>Nothing here for these dates yet.</EmptyState>
       ) : (
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table stack-phone">
             <thead>
               <tr>
                 {table.columns.map((c) => {
@@ -185,9 +185,10 @@ export function DataTable({ table, csvHref, pageSize = 50 }: { table: TableData;
                     const num = NUMERIC.includes(c.kind || "text");
                     const text = fmt(r[c.key], c.kind);
                     const href = c.link ? (r[c.link] as string | null) : null;
-                    const long = !num && typeof r[c.key] === "string" && (r[c.key] as string).length > 40;
+                    // Longer text wraps, so every column fits the page.
+                    const long = !num && c.kind !== "date" && text.length > 18;
                     return (
-                      <td key={c.key} className={num ? "num" : long ? "wrap-cell" : undefined}>
+                      <td key={c.key} data-label={c.label} className={num ? "num" : undefined} style={long ? { whiteSpace: "normal", minWidth: text.length > 40 ? 170 : 120, overflowWrap: text.includes("@") ? "anywhere" : "break-word" } : undefined}>
                         {href ? <Link href={href} className="link">{text}</Link> : text}
                       </td>
                     );

@@ -4,7 +4,16 @@ import { prisma } from "@/lib/prisma";
 // (Conversation.buyerUnread / sellerUnread). Sending adds one to the other
 // person's count; opening the conversation resets your own.
 
-export async function markRead(convo: { id: string; buyerId: string; sellerId: string }, userId: string) {
+// orderId: opened on a package's page, which shows only that package's
+// messages. The count stays when any of the unread ones aren't among them.
+export async function markRead(convo: { id: string; buyerId: string; sellerId: string }, userId: string, orderId?: string | null) {
+  if (orderId) {
+    const c = await prisma.conversation.findUnique({ where: { id: convo.id }, select: { buyerUnread: true, sellerUnread: true } });
+    const unread = (userId === convo.buyerId ? c?.buyerUnread : c?.sellerUnread) ?? 0;
+    if (!unread) return;
+    const newest = await prisma.message.findMany({ where: { conversationId: convo.id, senderId: { not: userId } }, orderBy: { createdAt: "desc" }, take: unread, select: { orderId: true } });
+    if (newest.some((m) => m.orderId !== orderId)) return;
+  }
   if (userId === convo.buyerId) {
     await prisma.conversation.updateMany({ where: { id: convo.id, buyerUnread: { gt: 0 } }, data: { buyerUnread: 0 } });
   } else if (userId === convo.sellerId) {

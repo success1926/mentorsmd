@@ -9,6 +9,7 @@ import { ChangedTag, ListEditor, ScalarEditor, same } from "@/components/website
 import { EditorPreview, type EditorPreviewHandle } from "@/components/website/EditorPreview";
 import { LayoutEditor } from "@/components/website/LayoutEditor";
 import { EDIT_MESSAGE } from "@/components/website/SiteEditButtons";
+import { LoadFailed } from "@/components/LoadFailed";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { LoadingBlock, PageHeader } from "@/components/ui";
 import { hasLayout, sectionLabel, sectionsFor, type BuiltinSection, type LayoutItem } from "@/lib/pageLayout";
@@ -134,7 +135,18 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
       saveNow();
     }, AUTOSAVE_MS);
   };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Leaving for another page inside Admin: save what the timer hasn't yet.
+  // After any save already on its way, so the newest text wins.
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      if (timer.current === undefined) return;
+      timer.current = undefined;
+      const body = JSON.stringify({ values: latest.current });
+      void chain.current.then(() => fetch(`/api/admin/website/${params.page}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body }).catch(() => {}));
+    },
+    [params.page]
+  );
 
   // Warn before leaving only while a change hasn't been saved yet.
   const unsaved = saveState !== "idle";
@@ -252,7 +264,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
 
   if (status === "loading") return <div className="page"><LoadingBlock lines={6} /></div>;
   if (!isAdmin) return <div className="page-narrow"><div className="alert alert-danger">Admin access required.</div></div>;
-  if (loadError) return <div className="page-narrow stack"><Link href="/admin/website" className="link small">← Website</Link><div className="alert alert-danger">{loadError}</div></div>;
+  if (loadError) return <div className="page-narrow stack"><Link href="/admin/website" className="link small">← Website</Link><LoadFailed text={loadError} onRetry={() => { setLoadError(""); load(); }} /></div>;
   if (!data) return <div className="page"><LoadingBlock lines={6} /></div>;
 
   async function run(label: string, fn: () => Promise<void>) {
@@ -282,7 +294,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
   };
 
   const onPublish = async () => {
-    if (!(await confirm({ title: `Publish your changes to the ${data.page.label} page?`, body: "Everyone will see them.", confirmLabel: "Publish" }))) return;
+    if (!(await confirm({ title: `Publish Your Changes to the ${data.page.label} Page?`, body: "Everyone will see them.", confirmLabel: "Publish" }))) return;
     run("publish", async () => {
       if (!(await flush())) return setNotice({ ok: false, text: "Couldn't save your latest changes, so nothing was published. Fix the problems above and try again." });
       const res = await fetch(`/api/admin/website/${params.page}/publish`, { method: "POST" });
@@ -294,7 +306,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
   };
 
   const onDiscard = async () => {
-    if (!(await confirm({ title: "Discard all unpublished changes to this page?", body: "It goes back to what's live now. This can't be undone.", confirmLabel: "Discard Changes", danger: true }))) return;
+    if (!(await confirm({ title: "Discard All Unpublished Changes to This Page?", body: "It goes back to what's live now. This can't be undone.", confirmLabel: "Discard Changes", danger: true }))) return;
     run("discard", async () => {
       window.clearTimeout(timer.current);
       timer.current = undefined;
@@ -333,7 +345,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
               <span role="status" aria-live="polite" className={`ws-status ws-status-${saveState === "error" ? "error" : saveState === "pending" ? "saving" : unpublished ? "draft" : "live"}`}>
                 {statusText ?? (
                   <>
-                    Couldn&apos;t save —{" "}
+                    Couldn&apos;t save.{" "}
                     <button type="button" className="ws-linkbtn" onClick={() => saveNow()}>Retry</button>
                   </>
                 )}
@@ -433,7 +445,7 @@ export default function AdminWebsiteEditPage({ params }: { params: { page: strin
                         className="link small"
                         style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0, cursor: "pointer" }}
                         onClick={async () => {
-                          if (await confirm({ title: `Put “${f.label}” back to the built-in default?`, confirmLabel: "Reset" })) change(name, structuredClone(data.defaults[name]));
+                          if (await confirm({ title: `Put “${f.label}” Back to the Built-In Default?`, confirmLabel: "Reset" })) change(name, structuredClone(data.defaults[name]));
                         }}
                       >
                         Reset to Default

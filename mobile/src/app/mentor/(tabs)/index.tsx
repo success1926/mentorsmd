@@ -39,7 +39,9 @@ export default function MentorHome() {
   const m = nav.data?.mentor;
   const first = firstName(m?.name || user?.name);
   const loading = (nav.loading && !nav.data) || (pk.loading && !pk.data);
-  const error = nav.error || pk.error || cal.error;
+  const error = (!nav.data && nav.error) || (!pk.data && pk.error) || (!cal.data && cal.error) || (!pay.data && pay.error) || null;
+  // Not loaded (the card above says so): leave the numbers out, not "…" for good.
+  const noPay = !!pay.error && !pay.data;
 
   useTick();
   const now = Date.now();
@@ -91,7 +93,7 @@ export default function MentorHome() {
               <SecH><TT>Finish Your Profile</TT><TT>{m.progress.done} of {m.progress.total}</TT></SecH>
               <Bar pct={(m.progress.done / Math.max(1, m.progress.total)) * 100} />
               <SS>Still to do: {m.progress.missing.join(" · ")}</SS>
-              <Note>Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet.</Note>
+              <Note>{m.listed ? "Every mentor now offers single hours plus at least 2 packages (an hour pack and a bigger package). You’re still on Browse while you add yours." : "Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet."}</Note>
             </Card>
           ) : null}
 
@@ -115,10 +117,10 @@ export default function MentorHome() {
           </Sec>
 
           <Nums title="Your Month" rows={[
-            { label: "Earned this month (not yet paid)", value: pay.data ? dollars(pay.data.unpaidCents) : "…", onPress: () => router.push("/mentor/payouts") },
-            ...(pay.data && pay.data.heldCents > 0 ? [{ label: "Held by a dispute", value: dollars(pay.data.heldCents), onPress: () => router.push("/mentor/payouts") }] : []),
-            { label: "Next payout", value: pay.data ? payoutDayLabel(pay.data.nextPayoutDay) : "…", onPress: () => router.push("/mentor/payouts") },
-            { label: "Active packages", value: String(active.length), onPress: () => router.push("/mentor/students") },
+            ...(noPay ? [] : [{ label: "Earned, Not Yet Paid", value: pay.data ? dollars(pay.data.unpaidCents) : "…", onPress: () => router.push("/mentor/payouts") }]),
+            ...(pay.data && pay.data.heldCents > 0 ? [{ label: "Held by a Dispute", value: dollars(pay.data.heldCents), onPress: () => router.push("/mentor/payouts") }] : []),
+            ...(noPay ? [] : [{ label: "Next Payout", value: pay.data ? payoutDayLabel(pay.data.nextPayoutDay) : "…", onPress: () => router.push("/mentor/payouts") }]),
+            { label: "Active Packages", value: String(active.length), onPress: () => router.push("/mentor/students") },
           ]} />
 
           <Sec>

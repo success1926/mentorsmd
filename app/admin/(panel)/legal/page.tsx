@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { AdminGuard } from "@/components/admin/AdminNav";
@@ -10,6 +10,8 @@ import { LEGAL_INFO, LEGAL_KINDS } from "@/lib/legalKinds";
 import { RowTitle } from "@/components/admin/RowTitle";
 import { ShowMore } from "@/components/admin/ShowMore";
 import { Collapsible, EmptyState, LoadingBlock, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
+import { useUnsavedWarning } from "@/lib/hooks/useUnsavedWarning";
 import { fmtDateTime, fmtDay } from "@/lib/format";
 
 // Admin -> Legal (#99, #102, #103): edit and publish versions of each
@@ -20,8 +22,11 @@ export default function AdminLegalPage() {
   const [kinds, setKinds] = useState<any[] | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const [failed, setFailed] = useState(false);
+
   const load = useCallback(() => {
-    fetch("/api/admin/legal").then((r) => r.json()).then((d) => setKinds(d.kinds || [])).catch(() => setKinds([]));
+    setFailed(false);
+    fetch("/api/admin/legal").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setKinds(d.kinds || [])).catch(() => setFailed(true));
   }, []);
   useEffect(() => {
     if (isAdmin) load();
@@ -43,7 +48,8 @@ export default function AdminLegalPage() {
         </span>
       </div>
       {notice && <div role="status" className={`alert ${notice.ok ? "alert-success" : "alert-danger"}`}>{notice.text}</div>}
-      {kinds === null && <LoadingBlock lines={3} cards={2} />}
+      {failed && <LoadFailed onRetry={load} />}
+      {kinds === null && !failed && <LoadingBlock lines={3} cards={2} />}
       {kinds?.map((k) => <DocCard key={k.kind} k={k} onChanged={load} setNotice={setNotice} />)}
       <Acceptances />
     </div>
@@ -58,7 +64,7 @@ function DocCard({ k, onChanged, setNotice }: { k: any; onChanged: () => void; s
 
   async function startDraft() {
     setBusy(true);
-    const res = await fetch("/api/admin/legal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: k.kind }) });
+    const res = await fetch("/api/admin/legal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: k.kind }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setNotice({ ok: false, text: d.error || "Couldn't start a draft" });
@@ -75,7 +81,7 @@ function DocCard({ k, onChanged, setNotice }: { k: any; onChanged: () => void; s
         {latest ? (
           <span className="badge badge-success" style={{ whiteSpace: "normal" }}>Version {latest.version} Live Since {fmtDay(latest.publishedAt)}</span>
         ) : (
-          <span className="badge badge-warning" style={{ whiteSpace: "normal" }}>Built-in Placeholder Text (No Version Published)</span>
+          <span className="badge badge-warning" style={{ whiteSpace: "normal" }}>Built-In Placeholder Text (No Version Published)</span>
         )}
       </div>
       {latest && (
@@ -125,11 +131,15 @@ function DraftEditor({ draft, isFirst, onChanged, setNotice, label }: { draft: a
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const { confirm, dialog } = useConfirm();
+  // What's stored, to warn before leaving with unsaved text.
+  const [stored, setStored] = useState({ title: draft.title, body: draft.body, changeType, changeNote: draft.changeNote || "" });
+  const dirty = title !== stored.title || body !== stored.body || changeType !== stored.changeType || changeNote !== stored.changeNote;
+  useUnsavedWarning(dirty, confirm);
 
   async function save(publish: boolean) {
     if (publish) {
       const who = isFirst || changeType === "MAJOR" ? "Everyone it applies to will have to accept it before they can continue." : "It's a minor change, so nobody has to accept it again.";
-      if (!(await confirm({ title: `Publish this as the new ${label}?`, body: `${who} Published versions can't be changed.`, confirmLabel: "Publish" }))) return;
+      if (!(await confirm({ title: `Publish This as the New ${label}?`, body: `${who} Published versions can't be changed.`, confirmLabel: "Publish" }))) return;
     }
     setBusy(true);
     setMsg(null);
@@ -137,10 +147,11 @@ function DraftEditor({ draft, isFirst, onChanged, setNotice, label }: { draft: a
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title, body, changeType, changeNote, ...(publish ? { action: "publish" } : {}) }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setMsg({ ok: false, text: d.error || "Couldn't save" });
+    setStored({ title, body, changeType, changeNote });
     if (publish) {
       setNotice({ ok: true, text: `${label} version ${d.doc.version} is live.` });
       onChanged();
@@ -151,8 +162,12 @@ function DraftEditor({ draft, isFirst, onChanged, setNotice, label }: { draft: a
 
   async function discard() {
     if (!(await confirm({ title: "Delete This Draft?", body: "The published version stays as it is.", confirmLabel: "Delete Draft", danger: true }))) return;
-    const res = await fetch(`/api/admin/legal/${draft.id}`, { method: "DELETE" });
-    if (res.ok) onChanged();
+    setBusy(true);
+    setMsg(null);
+    const res = await fetch(`/api/admin/legal/${draft.id}`, { method: "DELETE" }).catch(() => Response.error());
+    setBusy(false);
+    if (res.ok) return onChanged();
+    setMsg({ ok: false, text: (await res.json().catch(() => ({}))).error || "Couldn't delete the draft. Try again." });
   }
 
   return (
@@ -185,7 +200,7 @@ function DraftEditor({ draft, isFirst, onChanged, setNotice, label }: { draft: a
       )}
       {!isFirst && (
         <div className="field" style={{ marginBottom: 6 }}>
-          <span className="field-label">What kind of change is this?</span>
+          <span className="field-label">What Kind of Change Is This?</span>
           <div className="seg">
             <button type="button" className="seg-opt" aria-pressed={changeType === "MINOR"} onClick={() => setChangeType("MINOR")}>Minor Change (No Re-Accept)</button>
             <button type="button" className="seg-opt" aria-pressed={changeType === "MAJOR"} onClick={() => setChangeType("MAJOR")}>Everyone Must Accept Again</button>
@@ -198,6 +213,7 @@ function DraftEditor({ draft, isFirst, onChanged, setNotice, label }: { draft: a
         <input className="input" value={changeNote} onChange={(e) => setChangeNote(e.target.value)} maxLength={2000} placeholder="e.g. New section on refunds for cancelled calls" />
       </label>
       {msg && <div role="status" className={`alert ${msg.ok ? "alert-success" : "alert-danger"}`}>{msg.text}</div>}
+      {dirty && <span className="text-muted small">You have changes that aren&apos;t saved yet.</span>}
       <div className="row-wrap">
         <button type="button" className="btn" disabled={busy} onClick={() => save(false)}>Save Draft</button>
         <button type="button" className="btn btn-primary" disabled={busy || !title.trim() || body.trim().length < 50} onClick={() => save(true)}>Publish</button>
@@ -212,6 +228,10 @@ function Acceptances() {
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<any[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // Bumped on every new search or filter; an older answer is ignored.
+  const latest = useRef(0);
 
   const params = useCallback((extra: Record<string, string> = {}) => {
     const p = new URLSearchParams(extra);
@@ -220,24 +240,34 @@ function Acceptances() {
     return p.toString();
   }, [kind, q]);
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      fetch(`/api/admin/legal/acceptances?${params()}`)
-        .then((r) => r.json())
-        .then((d) => {
-          setRows(d.rows || []);
-          setHasMore(!!d.hasMore);
-        })
-        .catch(() => setRows([]));
-    }, 250);
-    return () => clearTimeout(t);
+  const load = useCallback(() => {
+    const n = ++latest.current;
+    setBusy(false);
+    setFailed(false);
+    fetch(`/api/admin/legal/acceptances?${params()}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
+        if (n !== latest.current) return;
+        setRows(d.rows || []);
+        setHasMore(!!d.hasMore);
+      })
+      .catch(() => n === latest.current && setFailed(true));
   }, [params]);
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
 
   async function more() {
     const last = rows?.[rows.length - 1];
-    if (!last) return;
-    const d = await fetch(`/api/admin/legal/acceptances?${params({ before: last.createdAt })}`).then((r) => r.json()).catch(() => null);
-    if (!d) return;
+    if (!last || busy) return;
+    const n = latest.current;
+    setBusy(true);
+    setFailed(false);
+    const d = await fetch(`/api/admin/legal/acceptances?${params({ before: last.createdAt })}`).then((r) => (r.ok ? r.json() : Promise.reject())).catch(() => null);
+    if (n !== latest.current) return; // the filter changed meanwhile
+    setBusy(false);
+    if (!d) return setFailed(true);
     setRows((r) => [...(r || []), ...(d.rows || [])]);
     setHasMore(!!d.hasMore);
   }
@@ -253,10 +283,11 @@ function Acceptances() {
           <option value="">All Documents</option>
           {LEGAL_KINDS.map((k) => <option key={k} value={k}>{LEGAL_INFO[k].label}</option>)}
         </select>
-        <input className="input grow" type="search" style={{ marginBottom: 0 }} placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search acceptances" />
+        <input className="input grow" type="search" style={{ marginBottom: 0, flexBasis: 220 }} placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search acceptances" />
       </div>
-      {rows === null && <LoadingBlock lines={4} title={false} />}
-      {rows?.length === 0 && <EmptyState>No records yet.</EmptyState>}
+      {failed && <LoadFailed onRetry={rows?.length ? more : load} />}
+      {rows === null && !failed && <LoadingBlock lines={4} title={false} />}
+      {rows?.length === 0 && <EmptyState>{kind || q.trim() ? "No records match this search." : "No records yet."}</EmptyState>}
       {!!rows?.length && (
       <div className="card" style={{ padding: "4px 20px" }}>
         {rows.map((r) => (
@@ -269,7 +300,7 @@ function Acceptances() {
             <span className="text-muted" title={r.userAgent || ""}>{r.context.toLowerCase().replace(/_/g, " ")} · {r.ip || "no IP"}</span>
           </div>
         ))}
-        {hasMore && <ShowMore onClick={more} />}
+        {hasMore && <ShowMore busy={busy} onClick={more} />}
       </div>
       )}
     </section>

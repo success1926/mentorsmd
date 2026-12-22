@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { SlotPicker, usePaySheet } from "../../components/shared";
 import { Btn, Card, Hdr, LoadError, Loading, Note, Row, Screen, Seg, Small, TT } from "../../components/ui";
-import { api, dollars, errorText, useApi } from "../../lib/api";
+import { api, ApiError, dollars, errorText, useApi } from "../../lib/api";
 import { useOverlay } from "../../lib/overlay";
 import { shortHours } from "../../lib/orders";
 import { useColors } from "../../lib/theme";
@@ -26,7 +26,7 @@ export default function Book() {
   const orderId = p.o || "";
   const left = p.left ? Number(p.left) : undefined;
   const [minutes, setMinutes] = useState<30 | 60>(left !== undefined && left < 60 ? 30 : 60);
-  const [slot, setSlot] = useState<string | null>(null);
+  const [picked, setSlot] = useState<string | null>(null);
   const [pkg, setPkg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +39,10 @@ export default function Book() {
       : `/api/mentors/${encodeURIComponent(p.m)}/call-slots?minutes=${minutes}`;
   const q = useApi<Slots>(url);
   const d = q.data;
+  // Right after 30/60 changes, the old times are for the other length: not shown.
+  const slots = q.fresh && d ? d.slots : null;
+  // A time that's gone (just taken) is no longer picked.
+  const slot = picked && slots?.includes(picked) ? picked : null;
   const fitting = (d?.packages || []).filter((x) => x.left >= minutes);
   const chosen = orderId || (fitting.find((x) => x.id === pkg) || fitting[0])?.id || "";
   const payPerCall = !intro && !orderId && !chosen;
@@ -61,6 +65,7 @@ export default function Book() {
         mentorName,
         priceCents: price,
         onPaid: (r) => router.replace(`/student/package/${r.orderId}`),
+        onFailed: q.reload,
       });
     }
     setBusy(true);
@@ -71,6 +76,8 @@ export default function Book() {
       booked(slot);
     } catch (e) {
       setError(errorText(e));
+      // The website said no (often: that time was just taken), so pick again.
+      if (e instanceof ApiError && e.status) setSlot(null);
       q.reload();
     } finally {
       setBusy(false);
@@ -87,7 +94,7 @@ export default function Book() {
             ? `${minutes === 60 ? "1 hour" : "30 minutes"} on ${mf}’s calendar, taken from your package hours. No payment needed.${left !== undefined ? ` You have ${shortHours(left)} left.` : ""}`
             : `30 or 60 minutes on ${mf}’s calendar.`}
       </Note>
-      {!intro ? <Seg options={[[30, "30 minutes"], [60, "60 minutes"]]} value={minutes} onChange={(v) => { setMinutes(v); setSlot(null); }} /> : null}
+      {!intro ? <Seg options={[[30, "30 minutes"], [60, "60 minutes"]]} value={minutes} onChange={(v) => { setMinutes(v); setSlot(null); setError(null); }} /> : null}
       {tooShort ? <Card tone="warn"><Note>Not enough hours left for a {minutes}-minute call. Pick 30 minutes, or add hours on the package page.</Note></Card> : null}
 
       {!intro && !orderId && d ? (
@@ -102,13 +109,13 @@ export default function Book() {
       ) : null}
 
       <Small>Times are in your time zone{localZone() ? ` (${localZone().replace(/_/g, " ")})` : ""}.</Small>
-      {q.loading && !d ? <Loading label="Loading open times" /> : null}
-      {q.error && !d ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t load open times" /> : null}
-      {d && !d.slots.length ? (
+      {q.loading && !slots ? <Loading label="Loading open times" /> : null}
+      {q.error && !q.loading && !slots ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t Load Open Times" /> : null}
+      {d && slots && !slots.length ? (
         <Card><Note>{d.hasAvailability === false ? `${mf} hasn’t set call hours yet. Message them to find a time.` : `No open times in the next ${d.bookingWindowDays || 60} days. Message ${mf} to find one.`}</Note></Card>
       ) : null}
-      {d?.slots.length ? <SlotPicker slots={d.slots} value={slot} onChange={setSlot} /> : null}
-      {d?.slots.length ? <Small>Moving a call inside 24 hours needs a reason. The Join button opens 10 minutes before the start.</Small> : null}
+      {slots?.length ? <SlotPicker slots={slots} value={slot} onChange={(t) => { setSlot(t); setError(null); }} /> : null}
+      {slots?.length ? <Small>Moving a call inside 24 hours needs a reason. The Join button opens 10 minutes before the start.</Small> : null}
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
       <Btn kind="dark" disabled={!slot || busy || tooShort} label={busy ? "Booking…" : !slot ? "Pick a Time" : payPerCall ? `Book and Pay ${dollars(price)}` : `Book ${fmtDateTime(slot)}`} onPress={book} />
     </Screen>

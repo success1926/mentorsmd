@@ -23,6 +23,7 @@ export default function OrderDetailPage() {
         else {
           setOrder(data.order);
           setViewer(data.viewer);
+          setLoadError("");
         }
       })
       .catch(() => setLoadError("Couldn't load this package. Check your connection and try again."));
@@ -32,14 +33,14 @@ export default function OrderDetailPage() {
     loadOrder();
   }, [loadOrder]);
 
-  if (loadError)
-    return (
-      <div className="page-mid">
-        <Alert tone="danger">{loadError}</Alert>
-      </div>
-    );
+  // A failed refresh never takes away a package that's already on screen.
   if (!order || !viewer)
-    return (
+    return loadError ? (
+      <div className="page-mid stack">
+        <Alert tone="danger">{loadError}</Alert>
+        <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => { setLoadError(""); loadOrder(); }}>Try Again</button>
+      </div>
+    ) : (
       <div className="page-mid">
         <LoadingBlock lines={4} cards={2} />
       </div>

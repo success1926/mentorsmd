@@ -7,7 +7,7 @@ import { StudentCard } from "@/components/StudentCard";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useConversation, SendError } from "@/lib/hooks/useConversation";
+import { useConversation, SendError, stillToSend } from "@/lib/hooks/useConversation";
 import { onLive } from "@/lib/realtimeClient";
 import { Collapsible, EmptyState, Icon, ICONS, LoadingBlock, MinorBadge, PageHeader, PersonAvatar, StaffBadge, StatusBadge } from "@/components/ui";
 import { PackageRow } from "@/components/PackageRow";
@@ -32,9 +32,11 @@ function contextLine(c: any, userId: string, role: string): { text: string; mute
 }
 
 // Today: the time; before that: the date.
+// "Nov 24" this year, "Nov 24, 2025" before: the list is narrow and names need the room.
+const fmtDate = (d: Date) => (d.getFullYear() === new Date().getFullYear() ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : fmtDay(d));
 function when(d: string) {
   const date = new Date(d);
-  return date.toDateString() === new Date().toDateString() ? fmtTime(date) : fmtDay(date);
+  return date.toDateString() === new Date().toDateString() ? fmtTime(date) : fmtDate(date);
 }
 
 // /messages and /messages/[id]: conversation list, the open thread, and a
@@ -46,12 +48,16 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
   const [conversations, setConversations] = useState<any[] | null>(null);
   const [search, setSearch] = useState("");
 
+  const [listFailed, setListFailed] = useState(false);
+  const load = useCallback(() => {
+    setListFailed(false);
+    fetch("/api/conversations")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Not loaded"))))
+      .then((d) => setConversations(d.conversations || []))
+      .catch(() => setListFailed(true));
+  }, []);
+
   useEffect(() => {
-    const load = () =>
-      fetch("/api/conversations")
-        .then((r) => r.json())
-        .then((d) => setConversations(d.conversations || []))
-        .catch(() => setConversations((prev) => prev ?? []));
     load();
     // A new message anywhere moves that conversation up and updates its
     // unread count (live updates, lib/realtimeClient.ts).
@@ -65,7 +71,26 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
       off();
       clearTimeout(timer);
     };
-  }, [selectedId]);
+  }, [selectedId, load]);
+
+  const q = search.trim().toLowerCase();
+  const shown = (conversations || []).filter((c) => {
+    if (!q) return true;
+    const other = role === "SELLER" ? c.buyer : c.seller;
+    return [other?.name, c.context?.package?.title, c.messages?.[0]?.body].some((v) => (v || "").toLowerCase().includes(q));
+  });
+
+  // Nobody to pick from yet: one clear message instead of an empty two-column box.
+  if (conversations?.length === 0 && !selectedId) {
+    return (
+      <div className="page">
+        <PageHeader title="Messages" />
+        <EmptyState title="No Messages Yet" action={role === "BUYER" ? <Link href="/mentors" className="btn btn-primary btn-sm">Browse Mentors</Link> : undefined}>
+          {role === "BUYER" ? "Message any mentor for free from their profile." : "When a student messages you, it shows up here."}
+        </EmptyState>
+      </div>
+    );
+  }
 
   return (
     <div className="page">
@@ -77,22 +102,15 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
               <input className="input" type="search" placeholder={role === "SELLER" ? "Search students" : "Search mentors"} value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search conversations" />
             </div>
           )}
-          {conversations === null && <div style={{ padding: 20 }}><LoadingBlock title={false} lines={4} /></div>}
-          {conversations?.length === 0 && (
-            <div style={{ padding: 16 }}>
-              <EmptyState title="No Messages Yet" action={role === "BUYER" ? <Link href="/mentors" className="btn btn-primary btn-sm">Browse Mentors</Link> : undefined}>
-                {role === "BUYER" ? "Message any mentor for free from their profile." : "When a student messages you, it shows up here."}
-              </EmptyState>
+          {conversations === null && !listFailed && <div style={{ padding: 20 }}><LoadingBlock title={false} lines={4} /></div>}
+          {conversations === null && listFailed && (
+            <div className="stack-sm" style={{ padding: 20, alignItems: "flex-start" }}>
+              <span className="text-secondary">Couldn&apos;t load your messages. Check your connection and try again.</span>
+              <button className="btn btn-sm" onClick={load}>Try Again</button>
             </div>
           )}
-          {conversations
-            ?.filter((c) => {
-              const q = search.trim().toLowerCase();
-              if (!q) return true;
-              const other = role === "SELLER" ? c.buyer : c.seller;
-              return [other?.name, c.context?.package?.title, c.messages?.[0]?.body].some((v) => (v || "").toLowerCase().includes(q));
-            })
-            .map((c) => {
+          {q && conversations && shown.length === 0 && <p className="text-muted" style={{ padding: 20, margin: 0 }}>No matches for &ldquo;{search.trim()}&rdquo;.</p>}
+          {shown.map((c) => {
             const other = role === "SELLER" ? c.buyer : c.seller;
             const last = c.messages?.[0];
             const ctx = contextLine(c, userId, role);
@@ -103,8 +121,8 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
                 <PersonAvatar person={other} size={44} fontSize={17} />
                 <div className="grow stack-sm" style={{ gap: 2, minWidth: 0 }}>
                   <div className="between">
-                    <span className="row" style={{ gap: 6, minWidth: 0 }}>
-                      <b className="nowrap" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{other?.name}</b>
+                    <span className="inbox-name">
+                      <b className="nowrap">{other?.name}</b>
                       {role === "SELLER" && <MinorBadge person={other} />}
                     </span>
                     {last && <span className="text-muted nowrap">{when(last.createdAt)}</span>}
@@ -164,7 +182,7 @@ function Thread({ conversationId }: { conversationId: string }) {
   const { confirm, notify, dialog } = useConfirm();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const { messages, sendMessage } = useConversation(conversationId);
+  const { messages, sendMessage, loadFailed, reload } = useConversation(conversationId);
   // Moment 10 (lib/moments.ts): messages that arrive after the thread has loaded slide up; yours gets a "Sent" tick.
   const knownIds = useRef<Set<string>>(new Set());
   const [liveAfter, setLiveAfter] = useState(false);
@@ -191,11 +209,12 @@ function Thread({ conversationId }: { conversationId: string }) {
   const loadCtx = useCallback(() => {
     fetch(`/api/conversations/${conversationId}`)
       .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok) setError(d.error || "Conversation not found");
-        else setCtx(d);
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return setError(d.error || "Couldn't load this conversation");
+        setCtx(d);
+        setError("");
       })
-      .catch(() => setError("Couldn't load this conversation"));
+      .catch(() => setError("Couldn't load this conversation. Check your connection and try again."));
   }, [conversationId]);
 
   useEffect(loadCtx, [loadCtx]);
@@ -228,11 +247,18 @@ function Thread({ conversationId }: { conversationId: string }) {
     if ((!draft.trim() && !pendingFile) || sending) return;
     setSending(true);
     setSendError("");
+    const sentFile = pendingFile;
     try {
-      await sendMessage(draft, pendingFile || undefined, { acknowledgeWarnings });
-      setDraft("");
-      setPendingFile(null);
+      await sendMessage(draft, sentFile || undefined, { acknowledgeWarnings });
+      // Anything typed or attached while it was sending stays.
+      setDraft((now) => stillToSend(now, draft));
+      setPendingFile((now) => (now === sentFile ? null : now));
       setWarnings(null);
+      if (needsEmail || ctx?.safety?.emailConfirmed === false) {
+        // It went through, so their email is confirmed now.
+        setNeedsEmail(false);
+        loadCtx();
+      }
       if (MOMENTS.messages) setSentTick(Date.now());
     } catch (err) {
       // Keep the draft. Inline problems are shown above the box; anything
@@ -261,7 +287,13 @@ function Thread({ conversationId }: { conversationId: string }) {
 
   const other = ctx ? (role === "SELLER" ? ctx.conversation.buyer : ctx.conversation.seller) : null;
 
-  if (error) return <div className="thread" style={{ padding: 24 }}><div className="alert alert-danger">{error}</div></div>;
+  // A failed refresh keeps the thread that's already open.
+  if (error && !ctx) return (
+    <div className="thread stack" style={{ padding: 24 }}>
+      <div role="alert" className="alert alert-danger">{error}</div>
+      <button className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => { setError(""); loadCtx(); reload(); }}>Try Again</button>
+    </div>
+  );
   if (!ctx) return <div className="thread" style={{ padding: 24 }}><LoadingBlock lines={4} /></div>;
 
   const convo = ctx.conversation;
@@ -320,7 +352,13 @@ function Thread({ conversationId }: { conversationId: string }) {
             if (file) setPendingFile(file);
           }}
         >
-          {messages.length === 0 && (
+          {messages.length === 0 && loadFailed && (
+            <div className="stack-sm" style={{ textAlign: "center", margin: "auto", alignItems: "center" }}>
+              <p className="text-muted" style={{ margin: 0 }}>Couldn&apos;t load your messages. Check your connection and try again.</p>
+              <button className="btn btn-sm" onClick={reload}>Try Again</button>
+            </div>
+          )}
+          {messages.length === 0 && !loadFailed && (
             <div className="stack-sm" style={{ textAlign: "center", margin: "auto", alignItems: "center" }}>
               <p className="text-muted" style={{ margin: 0 }}>
                 {isBuyer ? "Say hello. Buying unlocks once your mentor replies, or after your free intro call." : "No messages yet."}
@@ -373,7 +411,7 @@ function Thread({ conversationId }: { conversationId: string }) {
           <div className="thread-compose"><span className="text-secondary">Your account is paused while our team reviews it, so you can&apos;t send messages right now.</span></div>
         ) : (
         <div className="thread-compose">
-          <input type="file" ref={fileInputRef} style={{ display: "none" }} onChange={(e) => setPendingFile(e.target.files?.[0] || null)} />
+          <input type="file" ref={fileInputRef} style={{ display: "none" }} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) setPendingFile(file); }} />
           <button onClick={() => fileInputRef.current?.click()} className="btn btn-ghost" title="Attach a file" aria-label="Attach a file">📎</button>
           <textarea
             className="input"

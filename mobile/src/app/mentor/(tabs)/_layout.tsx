@@ -1,17 +1,18 @@
 import { useEffect } from "react";
-import { AppState } from "react-native";
+import { useReloadOnFocus } from "../../../components/mentorSheets";
 import { AreaTabs } from "../../../components/tabs";
 import { useApi } from "../../../lib/api";
 
 // The Messages badge is the website's unread count (/api/me/nav), checked
-// every 30 seconds and whenever the app comes back to the front.
+// every 30 seconds, when you come back from a conversation, and when the
+// app comes back to the front.
 export default function MentorTabs() {
   const nav = useApi<{ unread: number }>("/api/me/nav");
   const { reload } = nav;
+  useReloadOnFocus(reload);
   useEffect(() => {
     const t = setInterval(reload, 30_000);
-    const sub = AppState.addEventListener("change", (s) => { if (s === "active") reload(); });
-    return () => { clearInterval(t); sub.remove(); };
+    return () => clearInterval(t);
   }, [reload]);
   return (
     <AreaTabs tabs={[

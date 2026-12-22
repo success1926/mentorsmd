@@ -106,7 +106,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: { 
 
       <div className="row-wrap no-print">
         <Link href={`/orders/${r.orderId}`} className="btn btn-sm">Open the Package</Link>
-        <Link href="/contact" className="btn btn-sm btn-ghost">Questions? Contact us</Link>
+        <Link href="/contact" className="btn btn-sm btn-ghost">Questions? Contact Us</Link>
       </div>
     </div>
   );

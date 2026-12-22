@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { postJson } from "@/lib/postJson";
 import { browserTimeZone } from "@/lib/tz";
 import { useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
@@ -36,18 +37,13 @@ export function ClaimForm({ token, email, name: startName, parentName, parentEma
     if (!agreed) return setError("Tick the box to agree to the Terms, Privacy Policy and Community Guidelines.");
     setLoading(true);
     setError("");
-    const res = await fetch("/api/gift/claim", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, name, password, dateOfBirth: dob, agreed, timeZone: browserTimeZone(), ...(minor ? parent : {}) }),
-    });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    const { ok, data: d } = await postJson("/api/gift/claim", { token, name, password, dateOfBirth: dob, agreed, timeZone: browserTimeZone(), ...(minor ? parent : {}) });
+    if (!ok) {
       setError(d.error || "Something went wrong");
       setLoading(false);
       return;
     }
-    const login = await signIn("credentials", { email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false });
+    const login = await signIn("credentials", { email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false }).catch(() => null);
     if (!login || login.error) {
       router.push("/login");
       return;

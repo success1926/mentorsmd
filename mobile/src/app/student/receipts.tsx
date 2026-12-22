@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { useCallbackAll, useRefresh } from "../../components/shared";
-import { Hdr, LoadError, Loading, Note, Row, Screen, Small } from "../../components/ui";
+import { EmptyState, Hdr, LoadError, Loading, Row, Screen, Small } from "../../components/ui";
 import { dollars, useApi } from "../../lib/api";
 import { hoursLabel, pkgTitle, priceFor, type Pkg } from "../../lib/orders";
 import { fmtDay } from "../../lib/format";
@@ -32,8 +32,8 @@ export default function Receipts() {
     <Screen>
       <Hdr title="Receipts" />
       {loading ? <Loading /> : null}
-      {error ? <LoadError error={error} onRetry={() => { orders.reload(); pk.reload(); }} title="Couldn’t load your receipts" /> : null}
-      {!loading && !error && !lines.length ? <Note>No payments yet. Receipts for packages, hours and calls you buy show here.</Note> : null}
+      {error ? <LoadError error={error} onRetry={() => { orders.reload(); pk.reload(); }} title="Couldn’t Load Your Receipts" /> : null}
+      {!loading && !error && !lines.length ? <EmptyState title="No Payments Yet">Receipts for packages, hours and calls you buy show here.</EmptyState> : null}
       {lines.length ? (
         <View>
           {lines.map((l, i) => <Row key={l.key} tt={l.title} ss={l.sub} rr={dollars(l.cents)} onPress={() => router.push(l.href)} last={i === lines.length - 1} />)}

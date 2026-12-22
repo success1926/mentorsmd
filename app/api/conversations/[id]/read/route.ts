@@ -4,8 +4,9 @@ import { markRead } from "@/lib/unread";
 import { requireUser } from "@/lib/session";
 
 // Marks a conversation read for the logged-in person. Called when a new
-// message arrives while they already have the thread open.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+// message arrives while they already have the thread open (?orderId= on a
+// package's page, lib/unread.ts).
+export async function POST(req: Request, { params }: { params: { id: string } }) {
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;
@@ -14,6 +15,6 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
   if (!convo || (convo.buyerId !== userId && convo.sellerId !== userId)) {
     return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
   }
-  await markRead(convo, userId);
+  await markRead(convo, userId, new URL(req.url).searchParams.get("orderId"));
   return NextResponse.json({ ok: true });
 }

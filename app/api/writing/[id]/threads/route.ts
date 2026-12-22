@@ -35,7 +35,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   });
   await prisma.writingDoc.update({ where: { id: a.doc.id }, data: { updatedAt: new Date() } });
   await logEvent(a.doc.id, me.id, "COMMENTED", quote.slice(0, 80));
-  runAfterResponse(() => aiCheckAndFlag(body, "message", { subjectUserId: me.id }));
+  runAfterResponse(() => aiCheckAndFlag(body, "message", { subjectUserId: me.id, refId: thread.id }));
   await sendLive([a.doc.studentId], "writing", { docId: a.doc.id });
   return NextResponse.json({ id: thread.id });
 }

@@ -1,12 +1,15 @@
 import { useEffect } from "react";
+import { useReloadOnFocus } from "../../../components/mentorSheets";
 import { AreaTabs } from "../../../components/tabs";
 import { useApi } from "../../../lib/api";
 
 // The Messages badge is the unread count the website's top bar shows
-// (/api/me/nav), checked every 30 seconds.
+// (/api/me/nav), checked every 30 seconds, when you come back from a
+// conversation, and when the app comes back to the front.
 export default function StudentTabs() {
   const nav = useApi<{ unread: number }>("/api/me/nav");
   const { reload } = nav;
+  useReloadOnFocus(reload);
   useEffect(() => {
     const t = setInterval(reload, 30_000);
     return () => clearInterval(t);

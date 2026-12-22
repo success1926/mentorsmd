@@ -24,7 +24,7 @@ export function MentorAgreement({
   const date = fmtDay(published && doc!.publishedAt ? doc!.publishedAt : `${MENTOR_AGREEMENT_VERSION}T12:00:00Z`);
   return (
     <div className="card card-tint stack-sm" style={{ padding: compact ? 16 : 18, marginBottom: 14 }}>
-      <b className="small">Mentor agreement ({published ? `version ${doc!.version}, ` : ""}updated {date})</b>
+      <b className="small">Mentor Agreement ({published ? `Version ${doc!.version}, ` : ""}Updated {date})</b>
       {!compact && published && (
         <div style={{ maxHeight: 220, overflowY: "auto", background: "var(--surface)", borderRadius: 10, padding: "8px 12px" }}>
           <LegalBody body={doc!.body!} />
@@ -39,7 +39,7 @@ export function MentorAgreement({
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 2 }} />
         <span className="small">
           {compact ? (
-            <>I confirm this package follows the <Link href="/mentor-agreement" className="link">Mentor Agreement</Link>: I give feedback (I never write the student&apos;s essays or applications), and payments and calls stay on MentorsMD.</>
+            <>I confirm this package follows the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link>: I give feedback (I never write the student&apos;s essays or applications), and payments and calls stay on MentorsMD.</>
           ) : (
             <>
               I agree to the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link> above, the{" "}

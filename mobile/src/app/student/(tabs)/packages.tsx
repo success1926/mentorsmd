@@ -16,7 +16,7 @@ export default function Packages() {
     <Screen>
       <T>My Packages</T>
       {pk.loading && !pk.data ? <Loading /> : null}
-      {pk.error && !pk.data ? <LoadError error={pk.error} onRetry={pk.reload} title="Couldn’t load your packages" /> : null}
+      {pk.error && !pk.data ? <LoadError error={pk.error} onRetry={pk.reload} title="Couldn’t Load Your Packages" /> : null}
       {pk.data && !all.length ? (
         <EmptyState title="No Packages Yet" action={{ label: "Find a Mentor", onPress: () => router.push("/student/find") }}>
           Buy hours or a package from a mentor’s profile. Message any mentor for free first, or book a free 15-minute intro call.

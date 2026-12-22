@@ -54,6 +54,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return NextResponse.json({ error: "This order doesn't have an open dispute" }, { status: 400 });
   }
 
+  if (order.disputeResolvedAt) return NextResponse.json({ error: "This dispute is closed" }, { status: 400 });
+
   const { body } = await readBody(req);
   if (typeof body !== "string" || !body.trim()) return NextResponse.json({ error: "Message can't be empty" }, { status: 400 });
   if (body.length > LIMITS.messageBody) {
@@ -74,16 +76,17 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   try {
     const senderName = message.sender.name;
+    const title = order.packageTitle || order.gig.title;
     if (role === "ADMIN") {
       await Promise.all([
-        sendDisputeMessageEmail(order.buyer.email, senderName, order.gig.title, body, `${SITE_URL}/orders/${order.id}`),
-        sendDisputeMessageEmail(order.seller.email, senderName, order.gig.title, body, `${SITE_URL}/orders/${order.id}`),
+        sendDisputeMessageEmail(order.buyer.email, senderName, title, body, `${SITE_URL}/orders/${order.id}`),
+        sendDisputeMessageEmail(order.seller.email, senderName, title, body, `${SITE_URL}/orders/${order.id}`),
       ]);
     } else {
       const admins = (await adminEmailsWith("disputes")).map((email) => ({ email })); // only admins who can open Disputes
       await Promise.all(
         admins.map((admin) =>
-          sendDisputeMessageEmail(admin.email, senderName, order.gig.title, body, `${SITE_URL}/orders/${order.id}`)
+          sendDisputeMessageEmail(admin.email, senderName, title, body, `${SITE_URL}/orders/${order.id}`)
         )
       );
     }

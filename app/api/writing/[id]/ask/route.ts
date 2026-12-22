@@ -34,7 +34,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const blocked = await sendCheck(me.id);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
 
-  await prisma.writingRequest.create({ data: { docId: a.doc.id, mentorId, estMinutes: est, note } });
+  const request = await prisma.writingRequest.create({ data: { docId: a.doc.id, mentorId, estMinutes: est, note } });
   await prisma.writingDoc.update({ where: { id: a.doc.id }, data: { status: "ASKED" } });
   await logEvent(a.doc.id, me.id, "ASKED", `${share.mentor.name} (about ${minutesLabel(est)})`);
 
@@ -50,7 +50,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     await prisma.conversation.update({ where: { id: order.conversationId }, data: { sellerUnread: { increment: 1 } } });
     await sendLive([me.id, mentorId], "message", { conversationId: order.conversationId, message });
   }
-  if (note) runAfterResponse(() => aiCheckAndFlag(note, "message", { subjectUserId: me.id }));
+  if (note) runAfterResponse(() => aiCheckAndFlag(note, "message", { subjectUserId: me.id, refId: request.id }));
   const mentor = await prisma.user.findUnique({ where: { id: mentorId }, select: { email: true } });
   if (mentor) {
     await sendWritingReviewRequestedEmail(mentor.email, {

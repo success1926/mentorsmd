@@ -5,9 +5,9 @@ export const LEGAL_KINDS = ["TERMS", "PRIVACY", "COMMUNITY_GUIDELINES", "MENTOR_
 export type LegalKind = (typeof LEGAL_KINDS)[number];
 
 export const LEGAL_INFO: Record<LegalKind, { label: string; path: string; who: string }> = {
-  TERMS: { label: "Terms of Service", path: "/terms", who: "Students and mentors" },
-  PRIVACY: { label: "Privacy Policy", path: "/privacy", who: "Students and mentors" },
-  COMMUNITY_GUIDELINES: { label: "Community Guidelines", path: "/community-guidelines", who: "Students and mentors" },
+  TERMS: { label: "Terms of Service", path: "/terms", who: "Students and Mentors" },
+  PRIVACY: { label: "Privacy Policy", path: "/privacy", who: "Students and Mentors" },
+  COMMUNITY_GUIDELINES: { label: "Community Guidelines", path: "/community-guidelines", who: "Students and Mentors" },
   MENTOR_AGREEMENT: { label: "Mentor Agreement", path: "/mentor-agreement", who: "Mentors" },
   PARENTAL_CONSENT: { label: "Parental Consent Form", path: "/parental-consent", who: "Parents of students aged 13-17" },
 };

@@ -65,6 +65,19 @@ export function hoursSummary(order: HoursOrderLike, now: Date = new Date()) {
   };
 }
 
+// Would counting this call as used fit in what was bought? (An admin
+// changing a freed call back to held, after its hours were spent again.)
+export function callFits(order: HoursOrderLike, callId: string) {
+  const call = (order.callBookings || []).find((b) => b.id === callId);
+  if (!call) return false;
+  const others = {
+    ...order,
+    hourEntries: (order.hourEntries || []).filter((e) => e.callBookingId !== callId),
+    callBookings: (order.callBookings || []).filter((b) => b.id !== callId),
+  };
+  return hoursSummary(others).left >= callMinutes(call);
+}
+
 // Running low: 1 hour or less left on an active package that started with
 // more than that. Shown on the hours bar for both sides, and the trigger
 // for the "1 hour left" emails.

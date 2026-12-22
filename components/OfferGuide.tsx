@@ -42,7 +42,7 @@ function Points({ items }: { items: string[] }) {
   );
 }
 
-export function OfferGuideBody({ values, rateCents, tab, onTab, page }: { values: GuideValues; rateCents?: number | null; tab: GuideTab; onTab: (t: GuideTab) => void; page?: boolean }) {
+export function OfferGuideBody({ values, rateCents, tab, onTab, page, back }: { values: GuideValues; rateCents?: number | null; tab: GuideTab; onTab: (t: GuideTab) => void; page?: boolean; back?: { href: string; label: string } }) {
   const rate = rateCents || EXAMPLE_RATE_CENTS;
   const rateNote = rateCents
     ? `Example prices below use your rate of ${money(rateCents)} an hour.`
@@ -52,7 +52,7 @@ export function OfferGuideBody({ values, rateCents, tab, onTab, page }: { values
 
   return (
     <div className="stack offer-guide">
-      {page ? <PageHeader title={values.title} lede={values.intro} /> : (
+      {page ? <PageHeader title={values.title} lede={values.intro} back={back} /> : (
         <div className="stack-sm">
           <h2 className="block-title" style={{ paddingRight: 36 }}>{values.title}</h2>
           <span className="text-secondary">{values.intro}</span>
@@ -145,9 +145,9 @@ export function OfferGuideBody({ values, rateCents, tab, onTab, page }: { values
 }
 
 // A tab switcher around the body, for the admin preview page.
-export function OfferGuideStatic({ values, rateCents }: { values: GuideValues; rateCents?: number | null }) {
+export function OfferGuideStatic({ values, rateCents, back }: { values: GuideValues; rateCents?: number | null; back?: { href: string; label: string } }) {
   const [tab, setTab] = useState<GuideTab>("packages");
-  return <OfferGuideBody values={values} rateCents={rateCents} tab={tab} onTab={setTab} page />;
+  return <OfferGuideBody values={values} rateCents={rateCents} tab={tab} onTab={setTab} page back={back} />;
 }
 
 // The button (or link) that opens the pop-up. `tab` picks where it opens.
@@ -177,7 +177,7 @@ export function OfferGuideButton({ rateCents, tab = "packages", className = "btn
   return (
     <>
       <button type="button" className={className} onClick={show}>{children}</button>
-      <Modal open={open} onClose={() => setOpen(false)} label="How to set up your offers" wide resetKey={`${current}${values ? 1 : 0}`}>
+      <Modal open={open} onClose={() => setOpen(false)} label="How to Set Up Your Offers" wide resetKey={`${current}${values ? 1 : 0}`}>
         {values ? (
           <OfferGuideBody values={values} rateCents={rateCents} tab={current} onTab={setCurrent} />
         ) : failed ? (

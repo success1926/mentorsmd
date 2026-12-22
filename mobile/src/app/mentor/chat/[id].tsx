@@ -1,16 +1,16 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, ScrollView, View, type ScrollViewInstance } from "react-native";
-import { AttachPicker, FileChip, openMessageFile, type Attached } from "../../../components/attach";
+import { AttachPicker, FileChip, type Attached } from "../../../components/attach";
+import { MessageList, type Msg } from "../../../components/messages";
 import { useSafetySheet } from "../../../components/safety";
-import { Bubble, Card, Hdr, Link, LoadError, Loading, Note, Row, RowV, Screen, Small } from "../../../components/ui";
+import { afterSend, Bubble, Card, Hdr, Link, LoadError, Loading, Note, Row, RowV, Screen, Small } from "../../../components/ui";
 import { ErrText, MessageBox, WarningsCard, warningsOf, type Warning } from "../../../components/mentorSheets";
 import { api, errorText, useApi } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { firstName } from "../../../lib/format";
 import { hoursSummary, shortHours } from "../../../lib/orders";
 
-type Msg = { id: string; body: string; senderId: string; createdAt: string; attachmentName: string | null; attachmentUrl: string | null; orderId: string | null; sender?: { role: string; name: string } };
 type Convo = {
   conversation: { id: string; buyerId: string; buyer: { id: string; name: string; minorStatus?: string | null } };
   safety: { iBlocked: boolean; theyBlocked: boolean };
@@ -34,6 +34,7 @@ export default function MentorChat() {
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<Attached | null>(null);
   const [attaching, setAttaching] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
@@ -76,14 +77,14 @@ export default function MentorChat() {
 
   const send = async (ack = false) => {
     const text = draft.trim();
-    if ((!text && !file) || busy) return;
+    if ((!text && !file) || busy || uploading) return;
     setBusy(true);
     setError(null);
     try {
       const d = await api<{ message: Msg }>(`/api/conversations/${encodeURIComponent(id)}/messages`, { body: { body: text, acknowledgeWarnings: ack, ...(file ? { attachmentUrl: file.path, attachmentName: file.name } : {}) } });
       setMsgs((m) => [...(m || []).filter((x) => x.id !== d.message.id), d.message]);
-      setDraft("");
-      setFile(null);
+      setDraft((now) => afterSend(now, draft));
+      setFile((f) => (f === file ? null : f));
       setAttaching(false);
       setWarnings(null);
     } catch (e) {
@@ -103,23 +104,23 @@ export default function MentorChat() {
           {warnings ? <WarningsCard warnings={warnings} busy={busy} onEdit={() => setWarnings(null)} onSendAnyway={() => send(true)} /> : null}
           <ErrText>{error}</ErrText>
           {blocked ? (
-            <Small>{head.data?.safety.iBlocked ? `You blocked ${firstName(name)}. Unblock them to send a message.` : "You can’t message this person."}</Small>
+            <Small style={{ textAlign: "center" }}>{head.data?.safety.iBlocked ? `You blocked ${firstName(name)}. Unblock them to send a message.` : "You can’t message this person."}</Small>
           ) : (
             <>
-              {file ? <FileChip name={file.name} onRemove={busy ? undefined : () => setFile(null)} /> : attaching ? <AttachPicker target={{ conversationId: id }} onDone={(f) => { setFile(f); setAttaching(false); setError(null); }} /> : null}
-              <MessageBox attached={file} onAttach={file ? undefined : { open: attaching, toggle: () => setAttaching((v) => !v) }} placeholder={`Message ${firstName(name) || "student"}`} value={draft} onChange={setDraft} onSend={() => send(false)} busy={busy} />
+              {file ? <FileChip name={file.name} onRemove={busy ? undefined : () => setFile(null)} /> : attaching ? <AttachPicker target={{ conversationId: id }} onBusy={setUploading} onDone={(f) => { setFile(f); setAttaching(false); setError(null); }} /> : null}
+              <MessageBox attached={file} onAttach={file ? undefined : { open: attaching, toggle: () => setAttaching((v) => !v) }} placeholder={`Message ${firstName(name) || "student"}`} value={draft} onChange={setDraft} onSend={() => send(false)} busy={busy} uploading={uploading} />
             </>
           )}
         </>
       }>
-      <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10 }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 10 }}>
         <Hdr title={name} sub={student?.minorStatus ? "Student · Under 18" : "Student"} />
         {student ? (
           <RowV style={{ justifyContent: "flex-end" }}>
             <Link label="Report or Block" onPress={() => safety({ userId: student.id, name, conversationId: id }, () => head.reload())} />
           </RowV>
         ) : null}
-        {head.error && !head.data ? <LoadError error={head.error} onRetry={head.reload} /> : null}
+        {head.error && !head.data ? <LoadError error={head.error} onRetry={head.reload} title="Couldn’t Open This Conversation" /> : null}
         {active.length ? (
           <View>
             {active.map((o, i) => (
@@ -130,20 +131,10 @@ export default function MentorChat() {
       </View>
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12, gap: 8, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
-        {msgs === null ? (loadError ? <LoadError error={loadError} onRetry={load} /> : <Loading />) : (
+        {msgs === null ? (loadError ? <LoadError error={loadError} onRetry={load} title="Couldn’t Load the Messages" /> : <Loading />) : (
           <>
             {loadError ? <Small>{loadError}</Small> : null}
-            {msgs.length ? msgs.map((m) => {
-              const mine = m.senderId === user?.id;
-              const staff = m.sender?.role === "ADMIN";
-              const text = [staff ? "MentorsMD team: " : "", m.body].join("");
-              return (
-                <View key={m.id} style={{ gap: 4 }}>
-                  {m.body || staff ? <Bubble who={staff ? "sys" : mine ? "me" : "them"}>{text}</Bubble> : null}
-                  {m.attachmentUrl ? <FileChip name={m.attachmentName || "Attachment"} align={staff ? "center" : mine ? "flex-end" : "flex-start"} onOpen={() => openMessageFile(m.id)} /> : null}
-                </View>
-              );
-            }) : <Bubble who="sys">No messages yet.</Bubble>}
+            {msgs.length ? <MessageList list={msgs} myId={user?.id} /> : <Bubble who="sys">No messages yet.</Bubble>}
           </>
         )}
         {blocked ? <Card tone="warn"><Note>Messages and calls between you are stopped. Booked calls can be cancelled any time.</Note></Card> : null}

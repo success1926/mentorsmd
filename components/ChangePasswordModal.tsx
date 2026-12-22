@@ -3,7 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import { RecaptchaNotice, useRecaptcha } from "@/components/FormGuards";
 import { Modal } from "@/components/Modal";
+import { logOut } from "@/components/TopNav";
+import { postJson } from "@/lib/postJson";
 
 function PasswordInput({ id, label, value, onChange, autoComplete }: { id: string; label: string; value: string; onChange: (v: string) => void; autoComplete: string }) {
   const [show, setShow] = useState(false);
@@ -43,6 +46,8 @@ export function ChangePasswordModal({ open, onClose, email }: { open: boolean; o
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(true); // whether logging back in worked
+  const recaptcha = useRecaptcha();
 
   function close() {
     setCurrentPw("");
@@ -60,19 +65,15 @@ export function ChangePasswordModal({ open, onClose, email }: { open: boolean; o
     if (newPw !== confirmPw) return setError("The two new passwords don't match.");
     if (newPw === currentPw) return setError("Pick a new password that's different from your current one.");
     setSaving(true);
-    const res = await fetch("/api/profile/password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    const { ok, data } = await postJson("/api/profile/password", { currentPassword: currentPw, newPassword: newPw });
+    if (!ok) {
       setSaving(false);
       return setError(data.error || "Couldn't change your password.");
     }
     // Changing the password ends older logins, including this one, so
     // log this browser straight back in with the new password.
-    await signIn("credentials", { email, password: newPw, redirect: false });
+    const login = await signIn("credentials", { email, password: newPw, recaptchaToken: (await recaptcha("login")) || "", redirect: false }).catch(() => null);
+    setLoggedIn(!!login && !login.error);
     setSaving(false);
     setDone(true);
   }
@@ -89,8 +90,17 @@ export function ChangePasswordModal({ open, onClose, email }: { open: boolean; o
             </svg>
           </span>
           <h2 className="modal-title" style={{ paddingRight: 0 }}>Your Password Has Been Changed</h2>
-          <p className="text-secondary">You&apos;re still logged in here. Other devices will be logged out within a few minutes.</p>
-          <button className="btn btn-primary" onClick={close} style={{ minWidth: 140 }}>Done</button>
+          {loggedIn ? (
+            <>
+              <p className="text-secondary">You&apos;re still logged in here. Other devices will be logged out within a few minutes.</p>
+              <button className="btn btn-primary" onClick={close} style={{ minWidth: 140 }}>Done</button>
+            </>
+          ) : (
+            <>
+              <p className="text-secondary">Log in again with your new password to keep going. Every device will be logged out within a few minutes.</p>
+              <button className="btn btn-primary" onClick={() => logOut("/login")} style={{ minWidth: 140 }}>Log In</button>
+            </>
+          )}
         </div>
       ) : (
         <form onSubmit={submit} className="stack" style={{ gap: 4 }}>
@@ -116,6 +126,7 @@ export function ChangePasswordModal({ open, onClose, email }: { open: boolean; o
             <button className="btn btn-primary" disabled={saving || !currentPw || !newPw || !confirmPw}>{saving ? "Saving…" : "Change Password"}</button>
             <Link href="/forgot-password" className="link small">Forgot Your Current Password?</Link>
           </div>
+          <RecaptchaNotice />
         </form>
       )}
     </Modal>

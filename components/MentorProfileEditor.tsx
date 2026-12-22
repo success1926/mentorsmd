@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ADMISSIONS_ROLE_TYPES,
   BEST_FOR,
@@ -168,12 +168,30 @@ export function MentorProfileEditor({
     onDraftChange?.(s);
   }, [s, onDraftChange]);
 
+  // Choosing an undergrad stage in Basics makes the server tick "BS/MD" under
+  // Who You're Best For. Tick it here too, or the next save would remove it.
+  const seen = useRef(profile);
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = profile;
+    if (before.mentorStage === profile.mentorStage) return;
+    const added = ((profile.bestFor || []) as string[]).filter((v) => !(before.bestFor || []).includes(v));
+    if (added.length) setS((prev) => ({ ...prev, bestFor: Array.from(new Set([...prev.bestFor, ...added])) }));
+  }, [profile]);
+
   const bioWords = countWords(s.bio);
   const researchWords = countWords(s.researchSummary);
   const highlightCount = s.highlights.filter((h) => h.trim()).length;
   const knownCount = s.knownFor.filter((h) => h.trim()).length;
 
   async function save(section: string) {
+    // A role needs its years. Saving another step leaves unfinished roles
+    // out, so they can't stop it (they stay on the page).
+    const rolesOk = s.hasAdmissionsRoles === false || s.admissionsRoles.every((r) => r.years.trim());
+    if (section === "admissions" && s.hasAdmissionsRoles && !rolesOk) {
+      setMsg({ section, ok: false, text: "Add the years for each role, or remove the role." });
+      return;
+    }
     setSaving(section);
     setMsg(null);
     const res = await fetch("/api/profile", {
@@ -181,10 +199,7 @@ export function MentorProfileEditor({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         bio: s.bio,
-        hasAdmissionsRoles: s.hasAdmissionsRoles,
-        // No: no roles. A row added but left empty mustn't stop other
-        // sections saving.
-        admissionsRoles: s.hasAdmissionsRoles === false ? [] : s.admissionsRoles.filter((r) => (r.place || "").trim() || (r.years || "").trim()),
+        ...(rolesOk ? { hasAdmissionsRoles: s.hasAdmissionsRoles, admissionsRoles: s.hasAdmissionsRoles === false ? [] : s.admissionsRoles } : {}),
         yearsAdvising: s.yearsAdvising.trim() === "" ? null : Number(s.yearsAdvising),
         applicantsSupported: s.applicantsSupported.trim() === "" ? null : Number(s.applicantsSupported),
         strongestStages: s.strongestStages,
@@ -198,7 +213,7 @@ export function MentorProfileEditor({
         funFact: s.funFact,
         clientSchools: s.clientSchools.map((x) => x.trim()).filter(Boolean),
       }),
-    });
+    }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setSaving(null);
     setMsg({ section, ok: res.ok, text: res.ok ? "Saved." : d.error || "Couldn't save" });
@@ -294,7 +309,7 @@ export function MentorProfileEditor({
                 </label>
                 <label className="field" style={{ marginBottom: 0, width: 140 }}>
                   <span className="field-help">Years</span>
-                  <input className="input" maxLength={40} value={r.years} placeholder="2023 to 2025" onChange={(e) => set({ admissionsRoles: s.admissionsRoles.map((x, j) => (j === i ? { ...x, years: e.target.value } : x)) })} />
+                  <input className={`input${msg?.section === "admissions" && !msg.ok && !r.years.trim() ? " input-error" : ""}`} aria-invalid={msg?.section === "admissions" && !msg.ok && !r.years.trim()} maxLength={40} value={r.years} placeholder="2023 to 2025" onChange={(e) => set({ admissionsRoles: s.admissionsRoles.map((x, j) => (j === i ? { ...x, years: e.target.value } : x)) })} />
                 </label>
                 <label className="check" style={{ paddingBottom: 10 }}>
                   <input type="checkbox" checked={r.former} onChange={(e) => set({ admissionsRoles: s.admissionsRoles.map((x, j) => (j === i ? { ...x, former: e.target.checked } : x)) })} />

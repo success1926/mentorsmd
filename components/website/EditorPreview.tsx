@@ -67,7 +67,10 @@ export const EditorPreview = forwardRef<EditorPreviewHandle, { pageKey: string; 
       };
       f.addEventListener("load", restore, { once: true });
       setLoading(true);
-      f.src = `${src}&r=${Date.now()}`;
+      const url = `${src}&r=${Date.now()}`;
+      // replace(), so each reload doesn't add a step to the Back button.
+      if (f.contentWindow) f.contentWindow.location.replace(new URL(url, window.location.href).href);
+      else f.src = url;
     },
   }));
 

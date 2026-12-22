@@ -1,13 +1,13 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { AppState, Pressable, Text, TextInput, View } from "react-native";
 import { api, ApiError, errorText } from "../lib/api";
 import { dayString, dayWord, firstName, fmtDateTime, fmtDay, fmtMonth, fmtMonthDay, fmtTime, fromDayString, minutesBetween } from "../lib/format";
 import { CANCEL_CUTOFF_HOURS, canChangeOnline, isLateChange, LATE_REASON_MIN } from "../lib/orders";
 import { useOverlay } from "../lib/overlay";
 import { fonts, useColors } from "../lib/theme";
 import { AttachButton, type Attached } from "./attach";
-import { Btn, Card, FChip, LoadError, Loading, FChipRow, H, Icon, Link, Note, RowV, Small, TT } from "./ui";
+import { Btn, Card, FChip, Field, LoadError, Loading, FChipRow, H, Icon, Link, Note, RowV, Small, TT } from "./ui";
 
 // The mentor side of the app, against the real website (mentorsmd.com):
 // mentor-only settings and wording, and the small pieces several mentor
@@ -35,18 +35,17 @@ export const PAYOUT_STATUS_LABEL: Record<string, string> = { PROCESSING: "Sendin
 
 // ---------- hooks ----------
 // Reloads a screen's data when you come back to it (not on the first visit,
-// which already loaded).
+// which already loaded), and when the app comes back to the front on it.
 export function useReloadOnFocus(reload: () => void) {
   const first = useRef(true);
   const fn = useRef(reload);
   fn.current = reload;
   useFocusEffect(
     useCallback(() => {
-      if (first.current) {
-        first.current = false;
-        return;
-      }
-      fn.current();
+      if (first.current) first.current = false;
+      else fn.current();
+      const sub = AppState.addEventListener("change", (s) => { if (s === "active") fn.current(); });
+      return () => sub.remove();
     }, [])
   );
 }
@@ -78,17 +77,18 @@ export function WarningsCard({ warnings, busy, onEdit, onSendAnyway }: { warning
   );
 }
 
-// A message box that keeps what you typed when sending fails.
-export function MessageBox({ placeholder, value, onChange, onSend, disabled, busy, attached, onAttach }: { placeholder: string; value: string; onChange: (v: string) => void; onSend: () => void; disabled?: boolean; busy?: boolean; attached?: Attached | null; onAttach?: { open: boolean; toggle: () => void } }) {
+// A message box that keeps what you typed when sending fails. `uploading`:
+// a file is still on its way, so Send waits for it.
+export function MessageBox({ placeholder, value, onChange, onSend, disabled, busy, uploading, attached, onAttach }: { placeholder: string; value: string; onChange: (v: string) => void; onSend: () => void; disabled?: boolean; busy?: boolean; uploading?: boolean; attached?: Attached | null; onAttach?: { open: boolean; toggle: () => void } }) {
   const c = useColors();
-  const off = disabled || busy || (!value.trim() && !attached);
+  const off = disabled || busy || uploading || (!value.trim() && !attached);
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
       {onAttach ? <AttachButton on={onAttach.open} disabled={disabled || busy} onPress={onAttach.toggle} /> : null}
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.faint} accessibilityLabel={placeholder} multiline editable={!disabled}
         style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 9, borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: fonts.body, fontSize: 15, color: c.ink }} />
       <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: off }} disabled={off} onPress={onSend}
-        style={{ width: 46, height: 46, borderRadius: 9, backgroundColor: c.primary, opacity: off ? 0.5 : 1, alignItems: "center", justifyContent: "center" }}>
+        style={{ width: 44, height: 44, borderRadius: 9, backgroundColor: c.primary, opacity: off ? 0.5 : 1, alignItems: "center", justifyContent: "center" }}>
         <Icon name="send" size={18} color={c.onPrimary} />
       </Pressable>
     </View>
@@ -128,22 +128,22 @@ export function DayGrid({ start, end, onChange, range, minDay }: { start: string
   return (
     <View style={{ gap: 8 }}>
       <RowV style={{ justifyContent: "space-between" }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => shift(-1)} hitSlop={10}><Icon name="chevron-left" /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => shift(-1)} hitSlop={12}><Icon name="chevron-left" /></Pressable>
         <TT>{fmtMonth(month)}</TT>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => shift(1)} hitSlop={10}><Icon name="chevron-right" /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => shift(1)} hitSlop={12}><Icon name="chevron-right" /></Pressable>
       </RowV>
       <View style={{ flexDirection: "row" }}>
         {["S", "M", "T", "W", "T", "F", "S"].map((l, i) => <Text key={i} style={{ flex: 1, textAlign: "center", fontFamily: fonts.bodySemi, fontSize: 12, color: c.muted }}>{l}</Text>)}
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
         {days.map((d, i) => {
-          if (!d) return <View key={i} style={{ width: `${100 / 7}%`, height: 40 }} />;
+          if (!d) return <View key={i} style={{ width: `${100 / 7}%`, height: 44 }} />;
           const s = dayString(d);
           const off = !!minDay && s < minDay;
           const on = s === start || s === end || (!!start && !!end && s > start && s < end);
           return (
             <Pressable key={i} disabled={off} accessibilityRole="button" accessibilityState={{ selected: on, disabled: off }} accessibilityLabel={d.toDateString()} onPress={() => pick(s)}
-              style={{ width: `${100 / 7}%`, height: 40, alignItems: "center", justifyContent: "center" }}>
+              style={{ width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" }}>
               <View style={{ width: 34, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primary : "transparent" }}>
                 <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: off ? c.line : on ? c.onPrimary : c.ink }}>{d.getDate()}</Text>
               </View>
@@ -188,7 +188,7 @@ function ConfirmSheet({ title, body, confirmLabel, cancelLabel, danger, onConfir
 
 // ---------- moving and cancelling a call ----------
 // A call from /api/me/calendar or an order's callBookings.
-export type CallRowData = { id: string; startTime: string; endTime: string; kind?: string; orderId?: string | null; disputed?: boolean; withName?: string };
+export type CallRowData = { id: string; startTime: string; endTime: string; kind?: string | null; orderId?: string | null; disputed?: boolean; withName?: string };
 
 // Move: open times from /api/orders/[id]/slots?exclude=<call>, then PATCH
 // /api/orders/[id]/calls. Inside 24 hours a reason is needed (sent to the
@@ -268,7 +268,7 @@ export function CallSheet({ call, onChanged }: { call: CallRowData; onChanged: (
         <H>Reschedule the Call</H>
         <Note>Now: {fmtDateTime(call.startTime)}. Pick a new time; you’ll both get an email with the updated calendar invite.</Note>
         {late ? <Card tone="warn"><Note style={{ color: c.warnFg }}>Less than {CANCEL_CUTOFF_HOURS} hours to go: moving it needs a short reason that’s sent to {who}.</Note></Card> : null}
-        {slotsError ? <LoadError error={slotsError} onRetry={loadSlots} title="Couldn’t load open times" /> : !slots ? <Loading label="Loading open times" /> : !slots.length ? (
+        {slotsError ? <LoadError error={slotsError} onRetry={loadSlots} title="Couldn’t Load Open Times" /> : !slots ? <Loading label="Loading open times" /> : !slots.length ? (
           <Note>No open times in your call hours right now. Change your call hours on mentorsmd.com, or agree a time with {who} in messages.</Note>
         ) : (
           <>
@@ -279,11 +279,7 @@ export function CallSheet({ call, onChanged }: { call: CallRowData; onChanged: (
           </>
         )}
         {late ? (
-          <View style={{ gap: 6 }}>
-            <Small>Why do you need to move it? (sent to {who})</Small>
-            <TextInput value={reason} onChangeText={setReason} multiline placeholder="At least 20 characters" placeholderTextColor={c.faint}
-              style={{ borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, borderRadius: 9, padding: 14, minHeight: 80, fontFamily: fonts.body, fontSize: 15, color: c.ink, textAlignVertical: "top" }} />
-          </View>
+          <Field label={`Why Do You Need to Move It? (Sent to ${who})`} value={reason} onChange={setReason} multiline placeholder={`At least ${LATE_REASON_MIN} characters`} />
         ) : null}
         {warnings ? <WarningsCard warnings={warnings} busy={busy} onEdit={() => setWarnings(null)} onSendAnyway={() => move(true)} /> : null}
         <ErrText>{error}</ErrText>

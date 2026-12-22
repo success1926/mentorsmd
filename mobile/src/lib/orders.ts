@@ -122,6 +122,8 @@ export function hoursToRespond(o: FinishLike, now: Date = new Date()) {
   if (finishPhase(o) !== "AWAITING_STUDENT" || !o.responseDeadline) return null;
   return Math.max(0, Math.ceil((ms(o.responseDeadline) - now.getTime()) / 3600_000));
 }
+// "5 hours", "1 hour" or "less than an hour": how long is left to respond.
+export const respondIn = (hours: number | null) => (!hours || hours < 1 ? "less than an hour" : `${hours} hour${hours === 1 ? "" : "s"}`);
 export const isActive = (o: FinishLike) => ["WORKING", "AWAITING_STUDENT", "DISPUTED", "PAYING"].includes(finishPhase(o));
 // Running low: 1 hour or less left on an active package that started with more.
 export const isLowOnHours = (o: HoursLike & FinishLike) => finishPhase(o) === "WORKING" && (o.minutesPurchased || 0) > LOW_HOURS_MINUTES && hoursSummary(o).left <= LOW_HOURS_MINUTES;
@@ -150,7 +152,7 @@ export const canChangeOnline = (b: { startTime: DateLike }, now = Date.now()) =>
 // Inside the cutoff but not started: moving needs a reason (sent as a message).
 export const isLateChange = (b: { startTime: DateLike }, now = Date.now()) => !canChangeOnline(b, now) && ms(b.startTime) > now;
 export const LATE_REASON_MIN = 20;
-export const RECORDING_NOTICE = "Calls may be recorded for safety and quality. Only the mentor on the call and the MentorsMD team can watch a recording; the team only looks if there's a problem with an order.";
+export const RECORDING_NOTICE = "Calls may be recorded for safety and quality. Only the mentor on the call and the MentorsMD team can watch a recording; the team only looks if there's a problem with an order. Recordings are deleted 60 days after the order is closed.";
 
 // ---------- date boxes ----------
 // "Mon" and "24" for the little date box on a call card.

@@ -62,7 +62,7 @@ export function NextCallCard({ call, calendarHref, empty }: { call: any | null; 
           <span><b>{left % 60}</b>min</span>
         </div>
       ) : (
-        <b style={{ margin: "8px 0" }}>Happening now</b>
+        <b style={{ margin: "8px 0" }}>Happening Now</b>
       )}
       <div className="row-wrap">
         <Link href={`/calls/${call.id}`} className="btn btn-sm btn-primary">{open ? "Join Call" : "Call Page"}</Link>

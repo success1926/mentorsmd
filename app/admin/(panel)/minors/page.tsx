@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { AdminGuard } from "@/components/admin/AdminNav";
 import { RowTitle } from "@/components/admin/RowTitle";
 import { Collapsible, EmptyState, LoadingBlock, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
 import { fmtDateTime, fmtDay } from "@/lib/format";
 
 // Birth dates (and the 18th birthday) are date-only, so they're shown in UTC.
@@ -19,9 +20,9 @@ const REQUEST: Record<string, string> = {
   PENDING: "Waiting",
   CONSENTED: "Consented",
   DECLINED: "Declined",
-  EXPIRED: "Link expired",
+  EXPIRED: "Link Expired",
   WITHDRAWN: "Withdrawn",
-  REPLACED: "Replaced by a newer request",
+  REPLACED: "Replaced by a Newer Request",
 };
 
 function ageOf(dob: string | null) {
@@ -41,8 +42,12 @@ export default function AdminMinorsPage() {
   const [tab, setTab] = useState<"current" | "adult">("current");
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const [failed, setFailed] = useState(false);
+  const [sending, setSending] = useState<string | null>(null);
+
   const load = useCallback(() => {
-    fetch("/api/admin/minors").then((r) => r.json()).then((d) => setUsers(d.users || [])).catch(() => setUsers([]));
+    setFailed(false);
+    fetch("/api/admin/minors").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setUsers(d.users || [])).catch(() => setFailed(true));
   }, []);
   useEffect(() => {
     if (isAdmin) load();
@@ -52,8 +57,11 @@ export default function AdminMinorsPage() {
   if (guard) return guard;
 
   async function resend(u: any) {
-    const res = await fetch("/api/admin/minors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "resend", userId: u.id }) });
+    setSending(u.id);
+    setNotice(null);
+    const res = await fetch("/api/admin/minors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "resend", userId: u.id }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
+    setSending(null);
     setNotice(res.ok ? (d.emailSent === false ? { ok: false, text: "Saved, but the email failed to send." } : { ok: true, text: `New consent link sent to ${u.name}'s parent or guardian.` }) : { ok: false, text: d.error || "That didn't work" });
     load();
   }
@@ -68,9 +76,10 @@ export default function AdminMinorsPage() {
       {notice && <div role="status" className={`alert ${notice.ok ? "alert-success" : "alert-danger"}`}>{notice.text}</div>}
       <div className="tabs" role="tablist" aria-label="Students under 18">
         <button type="button" role="tab" className="tab" aria-selected={tab === "current"} onClick={() => setTab("current")}>Under 18 {users && <span className="tab-count">{current.length}</span>}</button>
-        <button type="button" role="tab" className="tab" aria-selected={tab === "adult"} onClick={() => setTab("adult")}>Turned 18 / Closed {users && <span className="tab-count">{adults.length}</span>}</button>
+        <button type="button" role="tab" className="tab" aria-selected={tab === "adult"} onClick={() => setTab("adult")}>Turned 18 or Closed {users && <span className="tab-count">{adults.length}</span>}</button>
       </div>
-      {users === null && <LoadingBlock lines={4} title={false} />}
+      {failed && <LoadFailed onRetry={load} />}
+      {users === null && !failed && <LoadingBlock lines={4} title={false} />}
       {users && list.length === 0 && <EmptyState>Nobody here yet.</EmptyState>}
       {list.length > 0 && (
       <div className="card" style={{ padding: "4px 20px" }}>
@@ -104,9 +113,9 @@ export default function AdminMinorsPage() {
                     </span>
                     {c.consentedAt && (
                       <div className="kv-grid">
-                        <div><span>Signed (typed name)</span>{c.signatureName}</div>
-                        <div><span>Consented at</span>{fmtDateTime(c.consentedAt)}</div>
-                        <div><span>IP address</span>{c.ip || "-"}</div>
+                        <div><span>Signed (Typed Name)</span>{c.signatureName}</div>
+                        <div><span>Consented At</span>{fmtDateTime(c.consentedAt)}</div>
+                        <div><span>IP Address</span>{c.ip || "-"}</div>
                         <div><span>Versions</span>Terms {c.termsVersion === 0 ? "built-in" : `v${c.termsVersion}`} · form {c.consentFormVersion === 0 ? "built-in" : `v${c.consentFormVersion}`}</div>
                         <div style={{ gridColumn: "1 / -1" }}><span>Browser</span>{c.userAgent || "-"}</div>
                       </div>
@@ -115,7 +124,7 @@ export default function AdminMinorsPage() {
                   </div>
                 ))}
                 {u.minorStatus && u.minorStatus !== "CONSENTED" && (
-                  <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => resend(u)}>Email the Parent a New Link</button>
+                  <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} disabled={sending === u.id} onClick={() => resend(u)}>{sending === u.id ? "Sending…" : "Email the Parent a New Link"}</button>
                 )}
               </div>
             </Collapsible>

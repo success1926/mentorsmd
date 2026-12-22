@@ -15,13 +15,13 @@ export function AccountSecurity({ name, email, roleName, hasPassword, twoStep, j
   const { confirm, dialog } = useConfirm();
 
   async function post(action: string) {
-    const res = await fetch("/api/admin/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+    const res = await fetch("/api/admin/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     return { ok: res.ok, d };
   }
 
   async function signOutOthers() {
-    if (!(await confirm({ title: "Sign out of all other devices?", body: "Every other browser and phone logged in to this account is logged out right away. You stay logged in here.", confirmLabel: "Sign Out Other Devices" }))) return;
+    if (!(await confirm({ title: "Sign Out of All Other Devices?", body: "Every other browser and phone logged in to this account is logged out right away. You stay logged in here.", confirmLabel: "Sign Out Other Devices" }))) return;
     setMsg(null);
     const { ok, d } = await post("sign-out-others");
     if (!ok) return setMsg({ ok: false, text: d.error || "That didn't work. Try again.", which: "devices" });

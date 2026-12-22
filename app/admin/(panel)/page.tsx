@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui";
 import { addDays, dayInZone, fmtDayLabel, zonedToUtc } from "@/lib/tz";
 import { AreaHead, AttentionList, NumbersBand } from "@/components/AreaHome";
 import { firstName, fmtDateTime } from "@/lib/format";
+import { unpaidValueCents } from "@/lib/payoutRules";
 
 export const metadata = { title: "Overview" };
 export const dynamic = "force-dynamic";
@@ -47,7 +48,7 @@ export default async function AdminOverviewPage() {
   const today = dayInZone(new Date(now), tz);
   const firstDay = addDays(today, -29);
   const thirtyDaysAgo = zonedToUtc(firstDay, "00:00", tz);
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const monthStart = zonedToUtc(`${today.slice(0, 7)}-01`, "00:00", tz);
   const paidStatuses = ["IN_ESCROW", "COMPLETED", "RELEASED", "REFUNDED"] as const;
   // Each query runs only if the role includes its area (null otherwise),
   // and a failure (say, a table not set up yet) shows as nothing rather
@@ -64,14 +65,14 @@ export default async function AdminOverviewPage() {
     disputes, flags, highFlags, applications, contacts, waitlist, undecidedCalls, failedPayouts, giftsToReview, drafts, consents,
     sales, held, newStudents, newMentors, recentLeads, recentApps, recentOrders, monthOrders, visitDays, searches,
   ] = await Promise.all([
-    when("disputes", () => prisma.order.count({ where: { disputed: true, status: { in: ["IN_ESCROW", "COMPLETED"] } } })),
+    when("disputes", () => prisma.order.count({ where: { disputed: true, disputeResolvedAt: null, status: { in: ["IN_ESCROW", "COMPLETED"] } } })),
     when("flags", () => prisma.flag.count({ where: { status: "OPEN" } })),
     when("flags", () => prisma.flag.count({ where: { status: "OPEN", severity: { gte: 3 } } })),
     when("applications", () => prisma.mentorApplication.count({ where: { status: "PENDING" } })),
     when("leads", () => prisma.lead.count({ where: { kind: "CONTACT", status: "NEW" } })),
     when("leads", () => prisma.lead.count({ where: { kind: "WAITLIST", status: "NEW" } })),
-    // Past calls the site couldn't decide (nobody joined, or unclear), as listed in Calls.
-    when("calls", () => prisma.callBooking.count({ where: { outcome: { in: [...NEEDS_ADMIN] }, status: { not: "CANCELLED" }, endTime: { gte: sixtyDaysAgo, lt: new Date(now) } } })),
+    // Past calls the site couldn't decide (nobody joined, or unclear), as listed in Calls. Free intro calls have no package and nothing to decide.
+    when("calls", () => prisma.callBooking.count({ where: { outcome: { in: [...NEEDS_ADMIN] }, orderId: { not: null }, status: { not: "CANCELLED" }, endTime: { gte: sixtyDaysAgo, lt: new Date(now) } } })),
     when("orders", () => prisma.mentorPayout.count({ where: { status: "FAILED" } })),
     when("orders", () => prisma.gift.count({ where: { status: "NEEDS_REVIEW" } })),
     // Pages with a saved draft that differs from the live page (publishing or discarding clears the draft).
@@ -87,7 +88,19 @@ export default async function AdminOverviewPage() {
         _sum: { amount: true },
       })
     ),
-    when("orders", () => prisma.order.aggregate({ where: { status: { in: ["IN_ESCROW", "COMPLETED"] } }, _count: true, _sum: { amount: true } })),
+    // Worked out the same way as "Not Yet Paid Out" in Insights and Orders.
+    when("orders", async () => {
+      const open = await prisma.order.findMany({
+        where: { status: { in: ["IN_ESCROW", "COMPLETED"] } },
+        select: {
+          kind: true, status: true, rateCents: true, minutesPurchased: true, unusedMinutesPaid: true,
+          hourEntries: { select: { minutes: true, voidedAt: true, payoutId: true } },
+          creditEntries: { where: { reason: "DISPUTE_REFUND" }, select: { amountCents: true } },
+        },
+        take: 20_000,
+      });
+      return open.reduce((sum, o) => sum + unpaidValueCents({ ...o, refundedCreditCents: o.creditEntries.reduce((x, c) => x + c.amountCents, 0) }), 0);
+    }),
     when("people", () => prisma.user.count({ where: { role: "BUYER", createdAt: { gte: weekAgo } } })),
     when(["people", "mentors"], () => prisma.user.count({ where: { role: "SELLER", createdAt: { gte: weekAgo } } })),
     when("leads", () => prisma.lead.findMany({ orderBy: { createdAt: "desc" }, take: 8, select: { id: true, kind: true, name: true, email: true, status: true, createdAt: true } })),
@@ -176,7 +189,7 @@ export default async function AdminOverviewPage() {
 
   const glance: { label: string; value: string; note?: string; still?: boolean }[] = [];
   if (sales) glance.push({ label: "Package Sales This Month", value: money(sales._sum.amount ?? 0), note: `${sales._count} ${plural(sales._count, "package")}` });
-  if (held) glance.push({ label: "Held for Mentors", value: money(held._sum.amount ?? 0), note: "Not paid out yet" });
+  if (held !== null) glance.push({ label: "Held for Mentors", value: money(held), note: "Not Paid Out Yet" });
   if (newStudents !== null) glance.push({ label: "New Students", value: String(newStudents), note: "Last 7 days" });
   if (newMentors !== null) glance.push({ label: "New Mentors", value: String(newMentors), note: "Last 7 days" });
   glance.push({ label: "Your Role", value: admin.roleName, still: true });
@@ -300,7 +313,7 @@ export default async function AdminOverviewPage() {
               {activity.map((a) => (
                 <li key={a.key}>
                   <Link href={a.href}>
-                    <time dateTime={a.at.toISOString()}>{fmtWhen(a.at)}</time>
+                    <time dateTime={a.at.toISOString()} style={{ whiteSpace: "nowrap" }}>{fmtWhen(a.at)}</time>
                     <span>
                       <b>{a.title}</b>
                       <small>{a.sub}</small>

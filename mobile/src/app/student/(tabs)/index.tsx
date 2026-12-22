@@ -6,7 +6,7 @@ import { dollars, useApi } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { useOverlay } from "../../../lib/overlay";
 import { searchLive, useLoad } from "../../../lib/live";
-import { callMinutes, finishPhase, hoursSummary, hoursToRespond, isActive, joinState, JOIN_OPENS_MINUTES_BEFORE, LOW_HOURS_MINUTES, pkgTitle, shortHours, type Pkg } from "../../../lib/orders";
+import { callMinutes, finishPhase, hoursSummary, hoursToRespond, isActive, joinState, JOIN_OPENS_MINUTES_BEFORE, LOW_HOURS_MINUTES, pkgTitle, shortHours, respondIn, type Pkg } from "../../../lib/orders";
 import { dayWord, firstName, fmtTime, initialsOf } from "../../../lib/format";
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Good Morning" : h < 18 ? "Good Afternoon" : "Good Evening"; };
@@ -43,7 +43,7 @@ export default function StudentHome() {
   const next: Attn[] = [];
   const open = (p: Pkg) => () => router.push(`/student/package/${p.id}`);
   for (const p of active.filter((p) => finishPhase(p) === "AWAITING_STUDENT"))
-    next.push({ key: "done" + p.id, tone: "warn", title: `${p.seller?.name} marked ${pkgTitle(p)} complete`, sub: `Review and approve. Respond in ${hoursToRespond(p)} h, or it’s approved automatically.`, go: open(p) });
+    next.push({ key: "done" + p.id, tone: "warn", title: `${p.seller?.name} marked ${pkgTitle(p)} complete`, sub: `Review and approve. You have ${respondIn(hoursToRespond(p))} to respond, or it’s approved automatically.`, go: open(p) });
   for (const p of active.filter((p) => finishPhase(p) === "DISPUTED"))
     next.push({ key: "disp" + p.id, tone: "bad", title: `Your dispute on ${pkgTitle(p)} is open`, sub: "The MentorsMD team is reviewing it. You can add details on the package page.", go: open(p) });
   for (const p of active.filter((p) => (p.newMessages || 0) > 0 && !!p.conversationId))
@@ -62,7 +62,7 @@ export default function StudentHome() {
           <Btns2>
             {joinState(call) === "open" ? (
               <Half><Btn kind="dark" label="Join Call" onPress={() => router.push(`/call/${call.id}`)} /></Half>
-            ) : (
+            ) : call.disputed ? null : (
               <Half><Btn kind="dark" label={intro ? "Change" : "Move"} onPress={() => move(call)} /></Half>
             )}
             <Half><Btn kind="line" label="Calendar" onPress={() => router.push("/student/calendar")} /></Half>
@@ -76,7 +76,7 @@ export default function StudentHome() {
     <Screen hero={hero}>
       {firstLoad ? <Loading /> : null}
       {nav.error && !nav.data ? <LoadError error={nav.error} onRetry={nav.reload} /> : null}
-      {pk.error && !pk.data ? <LoadError error={pk.error} onRetry={pk.reload} title="Couldn’t load your packages" /> : null}
+      {pk.error && !pk.data ? <LoadError error={pk.error} onRetry={pk.reload} title="Couldn’t Load Your Packages" /> : null}
 
       {pk.data ? (
         <Sec>
@@ -88,8 +88,8 @@ export default function StudentHome() {
       {more.length || !call ? (
         <Sec>
           <SecTop title={more.length ? "Also Coming Up" : "Coming Up"}><Link label="Calendar" onPress={() => router.push("/student/calendar")} /></SecTop>
-          {cal.loading && !cal.data ? <Loading /> : cal.error && !cal.data ? <LoadError error={cal.error} onRetry={cal.reload} title="Couldn’t load your calls" /> : more.length ? (
-            more.map((x) => <CallCard key={x.id} call={x} onMove={() => move(x)} />)
+          {cal.loading && !cal.data ? <Loading /> : cal.error && !cal.data ? <LoadError error={cal.error} onRetry={cal.reload} title="Couldn’t Load Your Calls" /> : more.length ? (
+            more.map((x) => <CallCard key={x.id} call={x} onMove={x.disputed ? undefined : () => move(x)} />)
           ) : (
             <Note>No calls booked. Book one from a package, or a free intro call from a mentor’s profile.</Note>
           )}
@@ -117,9 +117,9 @@ export default function StudentHome() {
 
       {me ? (
         <Nums title="Every Hour Is Logged" rows={[
-          { label: "Active packages", value: String(pk.data ? active.length : me.activePackages), onPress: () => router.push("/student/packages") },
-          { label: "Calls coming up", value: String(cal.data ? calls.length : me.upcomingCalls), onPress: () => router.push("/student/calendar") },
-          { label: "MentorsMD credit, used first at checkout", value: dollars(me.creditCents), onPress: () => router.push("/student/credit") },
+          { label: "Active Packages", value: String(pk.data ? active.length : me.activePackages), onPress: () => router.push("/student/packages") },
+          { label: "Calls Coming Up", value: String(cal.data ? calls.length : me.upcomingCalls), onPress: () => router.push("/student/calendar") },
+          { label: "MentorsMD Credit, Used First at Checkout", value: dollars(me.creditCents), onPress: () => router.push("/student/credit") },
         ]} />
       ) : null}
 

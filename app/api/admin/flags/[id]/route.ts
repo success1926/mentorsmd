@@ -3,6 +3,7 @@ import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { resolveFlag, type FlagAction } from "@/lib/flags";
+import { isDisputeOpen } from "@/lib/disputeOpen";
 import { LIMITS } from "@/lib/validate";
 
 async function adminId() {
@@ -42,6 +43,15 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
   if (note !== undefined && note !== null && (typeof note !== "string" || note.length > LIMITS.reason * 2)) {
     return NextResponse.json({ error: "Note is too long" }, { status: 400 });
+  }
+  // A dispute is settled by refunding or approving the package; dismissing its
+  // flag would only hide it while the money stays held.
+  if (action === "DISMISS") {
+    const flag = await prisma.flag.findUnique({ where: { id: params.id }, select: { kind: true, orderId: true } });
+    if (flag?.kind === "DISPUTE" && flag.orderId) {
+      const order = await prisma.order.findUnique({ where: { id: flag.orderId }, select: { disputed: true, disputeResolvedAt: true, status: true } });
+      if (order && isDisputeOpen(order)) return NextResponse.json({ error: "This dispute is still open. Decide it under Disputes and this flag closes with it." }, { status: 409 });
+    }
   }
   const result = await resolveFlag(params.id, admin, action as FlagAction, typeof note === "string" ? note : null);
   if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });

@@ -1,7 +1,7 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BackHandler, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { openFileAt } from "../components/attach";
@@ -29,6 +29,14 @@ export default function SitePage() {
   const [tries, setTries] = useState(0);
   const view = useRef<React.ComponentRef<typeof WebView>>(null);
   const [canBack, setCanBack] = useState(false);
+  // Android's back button goes back a page here first, then closes this.
+  useFocusEffect(
+    useCallback(() => {
+      if (!canBack) return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => { view.current?.goBack(); return true; });
+      return () => sub.remove();
+    }, [canBack])
+  );
   const leaving = useRef(false);
   const lastOut = useRef({ url: "", at: 0 });
 
@@ -107,7 +115,10 @@ export default function SitePage() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top", "bottom"]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingVertical: 10, borderBottomWidth: 1, borderColor: c.line }}>
         {canBack ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => view.current?.goBack()}><Icon name="chevron-left" size={24} color={c.ink} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => view.current?.goBack()}
+            style={{ width: 44, height: 44, borderRadius: 9, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
+            <Icon name="chevron-left" size={22} />
+          </Pressable>
         ) : null}
         <Grow><TT>MentorsMD Website</TT><SS>Signed in as {user?.name || "you"}</SS></Grow>
         <Link label="Done" onPress={close} />

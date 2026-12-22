@@ -18,7 +18,7 @@ export const HANDBOOK_DEFAULTS = {
   intro: "What to know about freelancing on MentorsMD: pricing without haggling, taxes, and running your mentoring like a small business.",
   sections: [
     {
-      title: "Set your price so there's nothing to negotiate",
+      title: "Set Your Price So There's Nothing to Negotiate",
       intro: "Your rate is on your profile before a student ever messages you. That's your best protection: the price is already decided, so the conversation can be about the work.",
       points: [
         "**Pick one hourly rate and stand by it.** A clear, published rate reads as confident. A rate that moves when someone pushes teaches every student to push.",
@@ -31,7 +31,7 @@ export const HANDBOOK_DEFAULTS = {
       ],
     },
     {
-      title: "How you get paid",
+      title: "How You Get Paid",
       intro: "",
       points: [
         "You keep 70% of every hour you work; MentorsMD keeps 30%, which covers payments, the calendar, video calls, messages and support.",
@@ -41,7 +41,7 @@ export const HANDBOOK_DEFAULTS = {
       ],
     },
     {
-      title: "Taxes for freelancers (US)",
+      title: "Taxes for Freelancers (US)",
       intro: "You're an independent contractor, not an employee of MentorsMD. Nobody takes tax out of your payouts, so planning for it is on you. This is general information, not tax advice: for your own situation, ask a tax professional.",
       points: [
         "**Set aside 25–30% of every payout.** Move it to a separate savings account the day it arrives, so tax time isn't a surprise.",
@@ -55,7 +55,7 @@ export const HANDBOOK_DEFAULTS = {
       ],
     },
     {
-      title: "Your school, your future, your reputation",
+      title: "Your School, Your Future, Your Reputation",
       intro: "",
       points: [
         "Check your medical school's (or college's) policy on outside work and admissions advising. Some ask you to tell them first.",
@@ -65,7 +65,7 @@ export const HANDBOOK_DEFAULTS = {
       ],
     },
     {
-      title: "Work like a professional",
+      title: "Work Like a Professional",
       intro: "",
       points: [
         "**Agree the plan in writing.** Before you start, say in Messages what you'll do and roughly how many hours it will take. It prevents almost every dispute.",
@@ -77,7 +77,7 @@ export const HANDBOOK_DEFAULTS = {
       ],
     },
   ],
-  helpTitle: "Need a hand?",
+  helpTitle: "Need a Hand?",
   helpText: "Questions about pricing, a tricky student or a payout? Contact the MentorsMD team. The full rules are in the Community Guidelines and the Mentor Agreement, and the Offer Guide walks through setting up your packages.",
 };
 

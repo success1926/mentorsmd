@@ -36,7 +36,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   const where = user.role === "SELLER" ? { sellerId: user.id } : { buyerId: user.id };
   const [orders, reviews, health, flags, actions, activity] = await Promise.all([
     prisma.order.findMany({
-      where: { ...where, status: { not: "PENDING_PAYMENT" } },
+      where: { ...where, status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } },
       include: { gig: { select: { title: true } }, buyer: { select: { name: true } }, seller: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
       take: 20,

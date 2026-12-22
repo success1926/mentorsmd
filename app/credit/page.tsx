@@ -54,8 +54,8 @@ export default async function CreditPage() {
         ) : (
           <div className="card" style={{ paddingTop: 6, paddingBottom: 6 }}>
             {entries.map((e) => (
-              <div key={e.id} className="list-row" style={{ flexWrap: "wrap" }}>
-                <div className="grow stack-sm" style={{ gap: 0, minWidth: 200 }}>
+              <div key={e.id} className="list-row credit-row">
+                <div className="grow stack-sm" style={{ gap: 0 }}>
                   <b style={{ fontSize: 15 }}>
                     {CREDIT_REASON_LABEL[e.reason] || "Credit"}
                     {e.packageTitle ? ` · ${e.packageTitle}` : ""}

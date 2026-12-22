@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { CallCard, MoveSheet, useRefresh, type CalCall } from "../../components/shared";
-import { Card, Chip, Collapsible, Eyebrow, Grow, Hdr, Link, LoadError, Loading, Note, Row, Screen, Sec, SS, TT } from "../../components/ui";
+import { Card, Chip, Collapsible, EmptyState, Eyebrow, Grow, Hdr, Link, LoadError, Loading, Row, Screen, Sec, SS, TT } from "../../components/ui";
 import { openSite } from "../../lib/site";
 import { useApi } from "../../lib/api";
 import { useOverlay } from "../../lib/overlay";
@@ -20,14 +20,14 @@ export default function Calendar() {
     <Screen>
       <Hdr title="Calendar" />
       {q.loading && !d ? <Loading /> : null}
-      {q.error && !d ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t load your calendar" /> : null}
+      {q.error && !d ? <LoadError error={q.error} onRetry={q.reload} title="Couldn’t Load Your Calendar" /> : null}
       {d ? (
         <>
           <Sec>
             <Eyebrow>Upcoming</Eyebrow>
             {d.upcoming.length ? d.upcoming.map((x) => (
               <CallCard key={x.id} call={x} onMove={x.disputed ? undefined : () => openSheet(() => <MoveSheet call={x} onChanged={q.reload} />)} />
-            )) : <Note>No calls booked. Book one from a package, or a free intro call from a mentor’s profile.</Note>}
+            )) : <EmptyState title="No Calls Booked">Book one from a package, or a free intro call from a mentor’s profile.</EmptyState>}
           </Sec>
           {d.past.length ? (
             <Collapsible title="Past Calls" count={d.past.length}>

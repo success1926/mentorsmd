@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { LoadFailed } from "@/components/LoadFailed";
 import { useSession } from "next-auth/react";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 import { notifyProfileChanged } from "@/components/MentorShell";
@@ -34,12 +36,21 @@ export default function MentorSettingsPage() {
   const [activeOrders, setActiveOrders] = useState<number | null>(null);
   const [stripe, setStripe] = useState<{ connected: boolean; started: boolean } | null>(null);
 
-  function loadProfile() {
+  const [failed, setFailed] = useState(false);
+  const router = useRouter();
+
+  const loadProfile = useCallback(() => {
+    setFailed(false);
     return fetch("/api/profile")
-      .then((r) => r.json())
-      .then((d) => setProfile(d.profile || null))
-      .catch(() => {});
-  }
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => (d.profile ? setProfile(d.profile) : setFailed(true)))
+      .catch(() => setFailed(true));
+  }, []);
+
+  // Students have their settings on their own Account page.
+  useEffect(() => {
+    if (role === "BUYER") router.replace("/account");
+  }, [role, router]);
 
   useEffect(() => {
     if (role !== "SELLER") return;
@@ -52,7 +63,7 @@ export default function MentorSettingsPage() {
         if (typeof d.activePackages === "number") setActiveOrders(d.activePackages);
       })
       .catch(() => {});
-  }, [role]);
+  }, [role, loadProfile]);
 
   // Old links: /account#availability -> #pause, #minors.
   useEffect(() => {
@@ -61,7 +72,9 @@ export default function MentorSettingsPage() {
     }
   }, [!!profile]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (role === "BUYER") return <div className="page-mid"><LoadingBlock lines={3} cards={3} /></div>;
   if (session && role !== "SELLER") return <div className="page-mid"><div className="alert">This page is for mentor accounts. <Link href="/account" className="link">Your Account</Link></div></div>;
+  if (!profile && failed) return <div className="page-mid"><LoadFailed text="Couldn't load your settings." onRetry={loadProfile} /></div>;
   if (!profile) return <div className="page-mid"><LoadingBlock lines={3} cards={3} /></div>;
 
   const reload = () => {
@@ -108,14 +121,14 @@ function NameAndSignIn({ profile, onSaved }: { profile: any; onSaved: () => void
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSave({ state: "saving" });
-    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     setSave(res.ok ? { state: "saved" } : { state: "error", error: d.error || "Couldn't save" });
     if (res.ok) onSaved();
   }
 
   return (
-    <SettingsSection title="Name &amp; Sign-in">
+    <SettingsSection title="Name &amp; Sign-In">
       <form onSubmit={submit} className="stack-sm">
         <label className="field" style={{ marginBottom: 0 }}>
           <span className="field-label">Name</span>
@@ -146,7 +159,7 @@ function MinorsCard({ profile, onSaved }: { profile: any; onSaved: () => void })
   const on = profile.acceptsMinors !== false;
   async function toggle() {
     setSave({ state: "saving" });
-    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acceptsMinors: !on }) });
+    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acceptsMinors: !on }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return setSave({ state: "error", error: d.error || "Couldn't save" });
     setSave({ state: "saved" });
@@ -170,6 +183,15 @@ function MinorsCard({ profile, onSaved }: { profile: any; onSaved: () => void })
   );
 }
 
+// Tomorrow. The server counts the day from midnight UTC, so late in the day in
+// the US the first day it takes is one later than tomorrow here.
+function firstReturnDay(now = new Date()) {
+  const next = new Date(now.getTime() + 24 * 3600_000);
+  const local = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+  const utc = next.toISOString().slice(0, 10);
+  return local > utc ? local : utc;
+}
+
 // Pause (hidden from Browse, comes back on the return date) and Remove.
 function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; activeOrders: number | null; onSaved: () => void }) {
   const status = profile.profileStatus as string;
@@ -181,7 +203,7 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
   const { ask, dialog } = useConfirm();
 
   async function availability(body: any): Promise<string | undefined> {
-    const res = await fetch("/api/profile/availability", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch("/api/profile/availability", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return d.error || "Couldn't update";
     onSaved();
@@ -190,6 +212,11 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
     setPauseSave({ state: "saving" });
     const err = await availability(body);
     setPauseSave(err ? { state: "error", error: err } : { state: "saved" });
+    // Unpausing clears both on the server; don't bring them back next time.
+    if (!err && body.action === "unpause") {
+      setReturnDate("");
+      setAwayNote("");
+    }
   }
   async function restore() {
     setNotice(null);
@@ -233,8 +260,8 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
           <>
             <div className="grid-2">
               <label className="field" style={{ marginBottom: 0 }}>
-                <span className="field-label">Back on (Optional)</span>
-                <input type="date" className="input" min={new Date().toISOString().slice(0, 10)} value={returnDate} onChange={(e) => setReturnDate(e.target.value)} />
+                <span className="field-label">Back On (Optional)</span>
+                <input type="date" className="input" min={firstReturnDay()} value={returnDate} onChange={(e) => setReturnDate(e.target.value)} />
               </label>
               <label className="field" style={{ marginBottom: 0 }}>
                 <span className="field-label">Note on Your Profile (Optional)</span>
@@ -266,7 +293,7 @@ function PauseAndRemove({ profile, activeOrders, onSaved }: { profile: any; acti
         {status === "REMOVED" ? (
           <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={restore}>Restore My Profile</button>
         ) : (
-          <button className="btn btn-danger" style={{ alignSelf: "flex-start" }} onClick={remove}>Remove My Profile</button>
+          <button className="btn btn-danger btn-flush" style={{ alignSelf: "flex-start" }} onClick={remove}>Remove My Profile</button>
         )}
         {notice && <Alert tone={notice.ok ? "success" : "danger"}>{notice.text}</Alert>}
       </SettingsSection>

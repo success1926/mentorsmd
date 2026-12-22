@@ -67,7 +67,7 @@ function JoinTeam() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await fetch("/api/team-invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, name, password }) });
+    const res = await fetch("/api/team-invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, name, password }) }).catch(() => Response.error());
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
       setLoading(false);

@@ -10,7 +10,7 @@ import { ADMIN_IDLE_MS, ADMIN_WARN_BEFORE_MS } from "@/lib/sessionRules";
 //  1. If a session ends on its own (timed out, or ended elsewhere) while a
 //     private page is open, go to the login page with a short explanation,
 //     then come back to the same page after logging in.
-//  2. Admins: log out after 1 hour with no activity, with a "Still there?"
+//  2. Admins: log out after 1 hour with no activity, with a "Still There?"
 //     warning 2 minutes before. Activity in any open tab counts.
 //
 // A deliberate "Log out" clears the marker first, so it never shows the
@@ -18,7 +18,7 @@ import { ADMIN_IDLE_MS, ADMIN_WARN_BEFORE_MS } from "@/lib/sessionRules";
 
 const WAS_LOGGED_IN = "mmd_was_logged_in";
 const LAST_ACTIVITY = "mmd_last_activity";
-const PROTECTED = ["/account", "/dashboard", "/messages", "/orders", "/admin", "/gigs", "/credit", "/receipts"];
+const PROTECTED = ["/account", "/dashboard", "/messages", "/orders", "/admin", "/gigs", "/calls", "/calendar", "/credit", "/receipts", "/about-you", "/two-step"]; // the same list as middleware.ts
 
 function store(key: string, value?: string) {
   try {
@@ -169,9 +169,9 @@ export function SessionWatcher() {
   const mm = Math.floor(secondsLeft / 60);
   const ss = String(secondsLeft % 60).padStart(2, "0");
   return (
-    <Modal open={warning} onClose={stayLoggedIn} label="Still there?">
+    <Modal open={warning} onClose={stayLoggedIn} label="Still There?">
       <div className="stack" style={{ gap: 14 }}>
-        <h2 className="modal-title">Still there?</h2>
+        <h2 className="modal-title">Still There?</h2>
         <p className="text-secondary">
           For security, admins are logged out after an hour with no activity. You&apos;ll be logged out in{" "}
           <b>
@@ -180,7 +180,7 @@ export function SessionWatcher() {
           .
         </p>
         <div className="row">
-          <button className="btn btn-primary" onClick={stayLoggedIn}>Stay logged in</button>
+          <button className="btn btn-primary" onClick={stayLoggedIn}>Stay Logged In</button>
           <button
             className="btn btn-ghost"
             onClick={() => {

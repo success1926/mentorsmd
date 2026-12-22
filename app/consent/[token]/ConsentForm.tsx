@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Alert, Field } from "@/components/ui";
 import { fmtDay } from "@/lib/format";
+import { postJson } from "@/lib/postJson";
 
 export function ConsentForm({ token, studentName, expiresAt }: { token: string; studentName: string; expiresAt: string }) {
   const [signature, setSignature] = useState("");
@@ -16,14 +17,9 @@ export function ConsentForm({ token, studentName, expiresAt }: { token: string; 
     if (action === "decline" && !window.confirm(`Don't allow ${first} to use MentorsMD? Their account stays paused.`)) return;
     setBusy(true);
     setError("");
-    const res = await fetch(`/api/consent/${token}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, signature, confirm }),
-    });
-    const d = await res.json().catch(() => ({}));
+    const { ok, data: d } = await postJson(`/api/consent/${token}`, { action, signature, confirm });
     setBusy(false);
-    if (!res.ok) return setError(d.error || "Something went wrong");
+    if (!ok) return setError(d.error || "Something went wrong");
     setDone(action);
   }
 

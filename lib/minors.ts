@@ -8,6 +8,7 @@ import {
   sendParentReceiptEmail,
 } from "@/lib/email";
 import { ADULT_AGE, ageOn } from "@/lib/legalKinds";
+import { RESPONSE_WINDOW_HOURS } from "@/lib/finishing";
 import { currentVersions, recordAcceptances } from "@/lib/legal";
 import { logAdminAction } from "@/lib/adminLog";
 import { createFlag } from "@/lib/flags";
@@ -62,6 +63,16 @@ export async function parentChangeBlocked(studentId: string, newParentEmail: str
   if (refused.every((c) => c.parentEmail.toLowerCase() === newParentEmail.toLowerCase())) return null;
   return "Your parent or guardian said no, so a different adult can't be added here. You can ask them again, or write to us at hello@mentorsmd.com and our team will help.";
 }
+
+// The student was paused and can use their account again: any package
+// waiting on their answer gets a fresh 48 hours, so it isn't approved
+// before they've had a chance to look. Run in the same transaction as the
+// change to minorStatus, so the auto-approval cron can't slip in between.
+const restartStudentDeadlines = (studentId: string, now: Date) =>
+  prisma.order.updateMany({
+    where: { buyerId: studentId, status: "IN_ESCROW", approvedAt: null, markedCompleteAt: { not: null }, responseDeadline: { not: null } },
+    data: { responseDeadline: new Date(now.getTime() + RESPONSE_WINDOW_HOURS * 3600_000) },
+  });
 
 // A new consent request (replacing any earlier pending one) + the email.
 export async function startParentConsent(student: { id: string; name: string; email: string }, parent: ParentInfo) {
@@ -145,7 +156,10 @@ export async function giveConsent(token: string, signatureName: string, meta: { 
     },
   });
   if (claim.count === 0) return { error: "This link was already used." };
-  await prisma.user.update({ where: { id: consent.userId }, data: { minorStatus: "CONSENTED" } });
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: consent.userId }, data: { minorStatus: "CONSENTED" } }),
+    ...(consent.user.minorStatus !== "CONSENTED" ? [restartStudentDeadlines(consent.userId, new Date())] : []),
+  ]);
   // A "yes" after an earlier "no" goes to the team to check (QC Dec 22).
   const earlierNo = await prisma.parentConsent.findFirst({
     where: { userId: consent.userId, status: { in: ["DECLINED", "WITHDRAWN"] } },
@@ -231,7 +245,7 @@ export async function withdrawConsent(viewToken: string) {
     severity: openOrders ? 3 : 2,
     reason: "Parent withdrew consent for a student under 18",
     details: `${consent.parentName} (${consent.parentEmail}, ${consent.parentPhone}) withdrew consent for ${consent.user.name}. The account is paused.${
-      openOrders ? ` They have ${openOrders} open order${openOrders === 1 ? "" : "s"}: open each one to refund or release it, and contact the parent.` : ""
+      openOrders ? ` They have ${openOrders} open order${openOrders === 1 ? "" : "s"}: settle each one that's still active in Disputes & Flags (refund as credit, or approve for the mentor), and contact the parent.` : ""
     }`,
     subjectUserId: consent.userId,
   });
@@ -288,22 +302,36 @@ export async function runDailyMinorChecks(now = new Date()) {
   });
   for (const c of waiting) {
     if (c.user.minorStatus !== "PENDING") continue;
-    const r = await resendParentConsent(c.user, true);
-    if ("ok" in r && r.emailSent) reminders++;
+    // Each on its own, so one failing doesn't stop the rest.
+    try {
+      const r = await resendParentConsent(c.user, true);
+      if ("ok" in r && r.emailSent) reminders++;
+    } catch (err) {
+      console.error("Parent consent reminder failed", c.id, err);
+    }
   }
 
   // 3. 18th birthdays: the account becomes a regular one.
   const cutoff = new Date(Date.UTC(now.getUTCFullYear() - ADULT_AGE, now.getUTCMonth(), now.getUTCDate()));
   const grownUp = await prisma.user.findMany({
     where: { minorStatus: { not: null }, dateOfBirth: { lte: cutoff } },
-    select: { id: true, name: true, email: true, dateOfBirth: true },
+    select: { id: true, name: true, email: true, dateOfBirth: true, minorStatus: true },
     take: 500,
   });
   for (const u of grownUp) {
     if (!u.dateOfBirth || ageOn(u.dateOfBirth, now) < ADULT_AGE) continue;
-    await prisma.user.update({ where: { id: u.id }, data: { minorStatus: null, becameAdultAt: now } });
-    await prisma.parentConsent.updateMany({ where: { userId: u.id, viewToken: { not: null } }, data: { viewToken: null } });
-    await prisma.parentConsent.updateMany({ where: { userId: u.id, status: { in: ["PENDING", "EXPIRED"] } }, data: { status: "REPLACED" } });
+    try {
+      // All together: a half-done one wouldn't be found again tomorrow.
+      await prisma.$transaction([
+        prisma.user.update({ where: { id: u.id }, data: { minorStatus: null, becameAdultAt: now } }),
+        ...(u.minorStatus !== "CONSENTED" ? [restartStudentDeadlines(u.id, now)] : []),
+        prisma.parentConsent.updateMany({ where: { userId: u.id, viewToken: { not: null } }, data: { viewToken: null } }),
+        prisma.parentConsent.updateMany({ where: { userId: u.id, status: { in: ["PENDING", "EXPIRED"] } }, data: { status: "REPLACED" } }),
+      ]);
+    } catch (err) {
+      console.error("18th birthday change failed", u.id, err);
+      continue;
+    }
     await logAdminAction({ adminId: null, action: "MINOR_TURNED_18", summary: `${u.name} turned 18: account converted to a regular account`, targetType: "USER", targetId: u.id, targetUserId: u.id });
     await sendMinorStatusEmail(u.email, u.name, "ADULT").catch(() => {});
     adults++;

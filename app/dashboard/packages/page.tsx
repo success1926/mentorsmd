@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { LoadFailed } from "@/components/LoadFailed";
 import { useSession } from "next-auth/react";
 import { MentorAgreement } from "@/components/MentorAgreement";
 import { PreviewProfileButton, notifyProfileChanged } from "@/components/MentorShell";
@@ -100,7 +101,7 @@ function ownRate(text: string): number | null | "bad" {
 }
 
 async function send(url: string, method: string, body?: any) {
-  const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).catch(() => Response.error());
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, data };
 }
@@ -114,20 +115,24 @@ export default function RateAndOffersPage() {
   const [savedOffer, setSavedOffer] = useState(false);
   const mentorId: string | undefined = (session?.user as any)?.id;
 
+  const [failed, setFailed] = useState(false);
+
   function load() {
+    setFailed(false);
     fetch("/api/offers")
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => setOffers({ hourlyRateCents: d.hourlyRateCents ?? null, hourly: d.hourly ?? null, bundles: d.bundles || [], packages: d.packages || [] }))
-      .catch(() => setOffers({ hourlyRateCents: null, hourly: null, bundles: [], packages: [] }));
+      .catch(() => setFailed(true));
   }
 
   useEffect(() => {
     if (!isSeller) return;
     load();
-    fetch("/api/stripe/status").then((r) => r.json()).then((d) => setPayoutsReady(!!d.connected)).catch(() => {});
+    fetch("/api/stripe/status").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setPayoutsReady(!!d.connected)).catch(() => {});
   }, [isSeller]);
 
   if (session && !isSeller) return <div className="page-mid"><div className="alert">Rates and offers are for mentor accounts.</div></div>;
+  if (!offers && failed) return <div className="page-mid"><LoadFailed text="Couldn't load your rates and packages." onRetry={load} /></div>;
   if (!offers) return <div className="page-mid"><LoadingBlock lines={3} cards={3} /></div>;
 
   const rate = offers.hourlyRateCents;
@@ -144,18 +149,20 @@ export default function RateAndOffersPage() {
         actions={<PreviewProfileButton mentorId={mentorId} />}
       />
 
+      {failed && <LoadFailed text="Couldn't refresh your rates and packages, so this page may be out of date." onRetry={load} />}
+
       <div className="card card-tint between" style={{ flexWrap: "wrap", gap: 12, padding: 18 }}>
         <span className="stack-sm grow" style={{ gap: 2, flexBasis: 260 }}>
-          <b>Not sure how to structure your offers?</b>
+          <b>Not Sure How to Structure Your Offers?</b>
           <span className="text-secondary small">See example packages, when hourly work fits, and freelancing notes.</span>
         </span>
         <OfferGuideButton rateCents={rate} className="btn btn-sm btn-primary">Open the Guide</OfferGuideButton>
       </div>
 
       {payoutsReady === false && (
-        <div className="alert alert-warning row" style={{ alignItems: "flex-start" }}>
+        <div className="alert alert-warning row-wrap">
           <Icon d={ICONS.alert} />
-          <span className="grow">
+          <span className="grow" style={{ flexBasis: 220 }}>
             <b>Connect payouts before students can buy from you.</b> Checkout is blocked until your bank account is connected.
           </span>
           <Link href="/dashboard/payouts" className="btn btn-sm">Connect Payouts</Link>
@@ -174,7 +181,7 @@ export default function RateAndOffersPage() {
       />
       {rate ? (
         <>
-          <HourlyCard key={offers.hourly?.id || "hourly"} rate={rate} hourly={offers.hourly} onSaved={offerSaved} />
+          <HourlyCard rate={rate} hourly={offers.hourly} onSaved={offerSaved} />
           <BundlesCard rate={rate} bundles={offers.bundles} onSaved={offerSaved} />
           <PackagesCard rate={rate} packages={offers.packages} onSaved={offerSaved} />
         </>
@@ -277,17 +284,18 @@ function HourlyCard({ rate, hourly, onSaved }: { rate: number; hourly: any | nul
     const { ok, data } = await send("/api/offers", "PATCH", { hourly: patch });
     setSave(ok ? { state: "saved" } : { state: "error", error: data.error || "Couldn't save" });
     if (ok) onSaved();
+    return ok;
   }
 
   return (
     <section className="card stack">
       <div className="between" style={{ alignItems: "flex-start", gap: 16 }}>
-        <div className="stack-sm">
+        <div className="stack-sm grow" style={{ minWidth: 0 }}>
           <h2 className="block-title">Hourly</h2>
           <span className="text-secondary">1 hour at your hourly rate ({money(rate)}). Students can buy one hour at a time and add more later.</span>
           <OfferGuideButton rateCents={rate} tab="hourly" className="btn-link small">When Hourly Fits</OfferGuideButton>
         </div>
-        <span className="row" style={{ gap: 10 }}>
+        <span className="row" style={{ gap: 10, flexShrink: 0 }}>
           <SaveStatus state={save_.state} error={save_.error} />
           <label className="switch" title={on ? "On" : "Off"}>
             <input type="checkbox" checked={on} disabled={busy} aria-label="Offer single hours" onChange={() => save({ active: !on })} />
@@ -298,7 +306,7 @@ function HourlyCard({ rate, hourly, onSaved }: { rate: number; hourly: any | nul
       {on && (
         <div className="field" style={{ marginBottom: 0 }}>
           <span className="field-label">Students Can Use It For</span>
-          <Seg label="Hourly Format" options={FORMATS} value={format} onChange={(v) => { setFormat(v); save({ format: v }); }} />
+          <Seg label="Hourly Format" options={FORMATS} value={format} onChange={async (v) => { const before = format; setFormat(v); if (!(await save({ format: v }))) setFormat(before); }} />
         </div>
       )}
       {!on && <span className="text-muted">Off: students can still book a free intro call, buy your bundles and packages, and pay per call.</span>}
@@ -336,10 +344,10 @@ function BundlesCard({ rate, bundles, onSaved }: { rate: number; bundles: any[];
           <span className="text-secondary">A block of hours bought up front, e.g. 3, 5 or 10. Each bundle can have its own per-hour rate (for example a small discount for 10 hours). Price = hours × rate.</span>
           <OfferGuideButton rateCents={rate} tab="hourly" className="btn-link small">When a Bundle Fits</OfferGuideButton>
         </div>
-        {editing !== "new" && bundles.length < MAX_BUNDLES && <button className="btn btn-soft btn-sm" onClick={() => { setPreset(undefined); setEditing("new"); }}>+ Add an Hour Pack</button>}
+        {editing === null && bundles.length < MAX_BUNDLES && <button className="btn btn-soft btn-sm" onClick={() => { setPreset(undefined); setEditing("new"); }}>+ Add an Hour Pack</button>}
       </div>
       {bundles.length === 0 && editing !== "new" && <span className="text-muted">No hour packs yet.</span>}
-      {editing !== "new" && bundles.length < MAX_BUNDLES && (
+      {editing === null && bundles.length < MAX_BUNDLES && (
         <Suggestions
           items={BUNDLE_SUGGESTIONS.filter((x) => !bundles.some((b) => b.minutes === x.hours * 60)).map((x) => ({
             key: String(x.hours),
@@ -354,12 +362,12 @@ function BundlesCard({ rate, bundles, onSaved }: { rate: number; bundles: any[];
           <BundleForm key={b.id} rate={rate} bundle={b} taken={bundles.filter((x) => x.id !== b.id).map((x) => x.minutes / 60)} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onSaved(); }} />
         ) : (
           <div key={b.id} className="pkg-line">
-            <span className="stack-sm" style={{ gap: 2 }}>
+            <span className="stack-sm grow" style={{ gap: 2, minWidth: 0 }}>
               <b>{hoursLabel(b.minutes)}</b>
               <span className="text-muted">{priceMath(b.minutes, offerRate(b, rate)!)}{b.rateCents ? " (own rate)" : ""}</span>
             </span>
-            <span className="row" style={{ gap: 6 }}>
-              <button className="btn btn-sm" onClick={() => setEditing(b.id)}>Edit</button>
+            <span className="row" style={{ gap: 6, flexShrink: 0 }}>
+              <button className="btn btn-sm" disabled={editing !== null} title={editing !== null ? "Save or cancel the open form first" : undefined} onClick={() => setEditing(b.id)}>Edit</button>
               <button className="btn btn-sm btn-danger" onClick={() => remove(b)}>Remove</button>
             </span>
           </div>
@@ -460,10 +468,10 @@ function PackagesCard({ rate, packages, onSaved }: { rate: number; packages: any
           <span className="text-secondary">A titled package with what&apos;s included and your estimate of the hours it takes. If it takes longer, the student adds hours. Price = estimated hours × rate.</span>
           <OfferGuideButton rateCents={rate} tab="packages" className="btn-link small">See Example Packages</OfferGuideButton>
         </div>
-        {editing !== "new" && packages.length < MAX_SPECIALIZED && <button className="btn btn-soft btn-sm" onClick={() => { setPreset(EMPTY_PKG); setEditing("new"); }}>+ Add a Package</button>}
+        {editing === null && packages.length < MAX_SPECIALIZED && <button className="btn btn-soft btn-sm" onClick={() => { setPreset(EMPTY_PKG); setEditing("new"); }}>+ Add a Package</button>}
       </div>
       {packages.length === 0 && editing !== "new" && <span className="text-muted">No bigger packages yet.</span>}
-      {editing !== "new" && packages.length < MAX_SPECIALIZED && (
+      {editing === null && packages.length < MAX_SPECIALIZED && (
         <Suggestions
           items={PACKAGE_SUGGESTIONS.filter((x) => !packages.some((g) => g.title === x.title)).map((x) => ({
             key: x.title,
@@ -500,7 +508,7 @@ function PackagesCard({ rate, packages, onSaved }: { rate: number; packages: any
             )}
             <div className="stack-sm" style={{ padding: "16px 20px 20px" }}>
               <div className="between" style={{ alignItems: "flex-start" }}>
-                <b className="card-title">{g.title}</b>
+                <b className="card-title grow" style={{ minWidth: 0 }}>{g.title}</b>
                 <span className="display nowrap" style={{ fontSize: 24 }}>{money(g.price)}</span>
               </div>
               <div className="pkg-meta">
@@ -510,10 +518,10 @@ function PackagesCard({ rate, packages, onSaved }: { rate: number; packages: any
               </div>
               <span className="text-muted small">{priceMath(g.minutes, offerRate(g, rate)!)}{g.rateCents ? " (own rate)" : ""}</span>
               <p className="text-secondary" style={{ whiteSpace: "pre-wrap", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.description}</p>
-              <div className="row">
-                <button className="btn btn-sm" onClick={() => setEditing(g.id)}>Edit</button>
+              <div className="row-wrap">
+                <button className="btn btn-sm" disabled={editing !== null} title={editing !== null ? "Save or cancel the open form first" : undefined} onClick={() => setEditing(g.id)}>Edit</button>
                 <button className="btn btn-sm btn-danger" onClick={() => remove(g)}>Remove</button>
-                <Link href={`/mentors/${g.sellerId}?package=${g.id}`} className="link small" style={{ marginLeft: "auto" }}>View on Profile</Link>
+                <Link href={`/mentors/${g.sellerId}?package=${g.id}`} className="link small nowrap" style={{ marginLeft: "auto" }}>View on Profile</Link>
               </div>
             </div>
           </div>

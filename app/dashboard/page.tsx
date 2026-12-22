@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { LoadFailed } from "@/components/LoadFailed";
 import { useSession } from "next-auth/react";
 import { Icon, ICONS, LoadingBlock, MinorBadge, PersonAvatar, StatusBadge } from "@/components/ui";
 import { fmtDateTime, firstName, money } from "@/lib/format";
@@ -37,14 +38,16 @@ function MentorDashboard() {
   const first = firstName(session?.user?.name);
   // Everything on this page comes from one request (/api/dashboard/summary).
   const [data, setData] = useState<any>(null);
+  const [tries, setTries] = useState(0); // "Try Again" adds one
 
   useEffect(() => {
     if (role !== "SELLER") return;
+    setData(null);
     fetch("/api/dashboard/summary")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setData(d || { failed: true }))
       .catch(() => setData({ failed: true }));
-  }, [role]);
+  }, [role, tries]);
 
   if (status === "loading") return <div className="page"><LoadingBlock lines={3} cards={2} /></div>;
   if (role !== "SELLER") {
@@ -54,6 +57,9 @@ function MentorDashboard() {
       </div>
     );
   }
+
+  // Nothing below is known, so don't show "all caught up" or empty lists.
+  if (data?.failed) return <div className="page"><LoadFailed text="Couldn't load your home page." onRetry={() => setTries((n) => n + 1)} /></div>;
 
   const now = Date.now();
   const profile = data?.profile;
@@ -70,7 +76,7 @@ function MentorDashboard() {
   // Students waiting on a reply (the last message in the thread is theirs).
   for (const c of data?.waiting || []) {
     const hours = Math.max(1, Math.round((now - new Date(c.lastAt).getTime()) / 3600_000));
-    attn.push({ key: `m${c.conversationId}`, tone: "danger", title: `Reply to ${firstName(c.studentName) || "your student"}`, sub: `Waiting ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, href: `/messages/${c.conversationId}`, cta: "Reply" });
+    attn.push({ key: `m${c.conversationId}`, tone: "danger", title: `Reply to ${firstName(c.studentName) || "Your Student"}`, sub: `Waiting ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, href: `/messages/${c.conversationId}`, cta: "Reply" });
   }
   for (const p of activePkgs) {
     const who = firstName(p.buyer?.name) || "Student";
@@ -109,7 +115,6 @@ function MentorDashboard() {
           />
         }
       />
-      {data?.failed && <div className="alert alert-danger">Couldn&apos;t load your home page. Refresh to try again.</div>}
 
       {progress && !progress.complete && (
         <div className="stack" style={{ gap: 12 }}>
@@ -212,7 +217,7 @@ function MentorDashboard() {
             <span>You earn {100 - PLATFORM_FEE_PERCENT}% of each hour, paid on the 24th of each month.</span>
             <Link href="/dashboard/payouts" className="link">Payouts</Link>
             <Link href="/dashboard/packages" className="link">Rates &amp; Packages</Link>
-            <OfferGuideButton rateCents={profile?.hourlyRateCents} className="btn-link">Offer Guide</OfferGuideButton>
+            <OfferGuideButton rateCents={profile?.hourlyRateCents} className="btn-link btn-link-inline">Offer Guide</OfferGuideButton>
           </>
         }
       />

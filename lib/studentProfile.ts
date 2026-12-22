@@ -12,8 +12,8 @@ export const APPLY_YEARS: Option[] = [
 ];
 
 export const STUDENT_STAGES: Option[] = [
-  { value: "SCHOOL_LIST", label: "Building my school list" },
-  { value: "PERSONAL_STATEMENT", label: "Personal statement" },
+  { value: "SCHOOL_LIST", label: "Building My School List" },
+  { value: "PERSONAL_STATEMENT", label: "Personal Statement" },
   { value: "PRIMARIES", label: "Primaries" },
   { value: "SECONDARIES", label: "Secondaries" },
   { value: "INTERVIEWS", label: "Interviews" },

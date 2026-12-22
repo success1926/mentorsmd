@@ -99,6 +99,12 @@ const subscribe = (l: () => void) => {
 };
 const snap = () => picked;
 
+// Someone else may use the app next (lib/auth.tsx).
+export function clearCompare() {
+  picked = [];
+  emit();
+}
+
 export function useCompare() {
   const items = useSyncExternalStore(subscribe, snap, snap);
   return {
@@ -120,9 +126,6 @@ export function useCompare() {
       picked = picked.filter((x) => x.id !== id);
       emit();
     },
-    clear() {
-      picked = [];
-      emit();
-    },
+    clear: clearCompare,
   };
 }

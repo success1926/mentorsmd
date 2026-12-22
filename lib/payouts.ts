@@ -37,7 +37,7 @@ import {
   PayoutOrderLike,
   STUCK_PROCESSING_MS,
   mentorPayoutPreview,
-  nextPayoutDay,
+  nextPayoutDayFor,
   payoutPeriod,
   periodLabel,
 } from "@/lib/payoutRules";
@@ -350,7 +350,7 @@ export async function mentorPayoutSummary(mentorId: string, now: Date = new Date
     unpaidCents: preview.amountCents,
     unpaidMinutes: preview.minutes,
     heldCents: preview.heldCents,
-    nextPayoutDay: nextPayoutDay(now),
+    nextPayoutDay: nextPayoutDayFor(past, now),
     payoutsConnected: !!user?.stripeAccountId,
     past,
   };

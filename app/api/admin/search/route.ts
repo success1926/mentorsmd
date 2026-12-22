@@ -119,7 +119,7 @@ export async function GET(req: Request) {
           rows.map((a) => ({
             type: "Mentor application",
             label: a.name,
-            sub: `Mentor application · ${applicationSchool(a)} · ${a.email} · ${fmtDay(a.createdAt)}`,
+            sub: ["Mentor application", applicationSchool(a), a.email, fmtDay(a.createdAt)].filter(Boolean).join(" · "),
             href: inLeads ? `/admin/leads?tab=APPLICATION&open=${a.id}` : "/admin/applications",
           }))
         )

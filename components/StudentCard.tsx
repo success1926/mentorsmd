@@ -12,7 +12,7 @@ import { profileLines, type StudentProfile } from "@/lib/studentProfile";
 type Data = { id: string; name: string; photoUrl: string | null; minor: boolean; profile: StudentProfile; empty: boolean };
 
 // hideName: where the student's name and photo are already shown above it.
-export function StudentCard({ studentId, title = "About the student", hideName = false }: { studentId: string; title?: string; hideName?: boolean }) {
+export function StudentCard({ studentId, title = "About the Student", hideName = false }: { studentId: string; title?: string; hideName?: boolean }) {
   const [d, setD] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {

@@ -18,7 +18,7 @@ export async function GET() {
     take: 500,
     select: {
       id: true, name: true, email: true, createdAt: true, dateOfBirth: true, minorStatus: true, becameAdultAt: true, profileStatus: true,
-      _count: { select: { buyerOrders: { where: { status: { not: "PENDING_PAYMENT" } } } } },
+      _count: { select: { buyerOrders: { where: { status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } } } } },
       parentConsents: {
         orderBy: { createdAt: "desc" },
         select: {

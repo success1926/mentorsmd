@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { EmailTabs } from "@/components/admin/AdminTabs";
 import { GROUP_LABELS, GROUP_ORDER, type EmailGroup } from "@/lib/emailTemplates";
 import { LoadingBlock, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/LoadFailed";
+import { titleCase } from "@/lib/titleCase";
 import { fmtDay } from "@/lib/format";
 
 type Row = {
@@ -28,13 +30,16 @@ export default function AdminEmailsPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!isAdmin) return;
+  const load = useCallback(() => {
+    setError("");
     fetch("/api/admin/emails")
       .then((r) => r.json())
       .then((d) => (d.emails ? setRows(d.emails) : setError(d.error || "Couldn't load the emails.")))
       .catch(() => setError("Couldn't load the emails."));
-  }, [isAdmin]);
+  }, []);
+  useEffect(() => {
+    if (isAdmin) load();
+  }, [isAdmin, load]);
 
   if (status === "loading") return <div className="page"><LoadingBlock lines={5} /></div>;
   if (!isAdmin) return <div className="page-narrow"><div className="alert alert-danger">Admin access required.</div></div>;
@@ -42,7 +47,7 @@ export default function AdminEmailsPage() {
   const editedCount = rows?.filter((r) => r.edited).length || 0;
 
   return (
-    <div className="page-mid stack-lg" style={{ gap: 32 }}>
+    <div className="page stack-lg" style={{ gap: 32 }}>
       <PageHeader
         title="Emails"
         lede="The wording of every automatic email. Change a subject or text, preview it with sample data, and send yourself a test. Emails you haven't edited use the standard wording."
@@ -51,7 +56,7 @@ export default function AdminEmailsPage() {
         <EmailTabs />
         {rows && <span className="text-muted">{rows.length} emails · {editedCount} edited</span>}
       </div>
-      {error && <div className="alert alert-danger">{error}</div>}
+      {error && <LoadFailed text={error} onRetry={load} />}
       {!rows && !error && <LoadingBlock lines={3} cards={2} title={false} />}
       {rows &&
         GROUP_ORDER.map((g) => {
@@ -64,7 +69,7 @@ export default function AdminEmailsPage() {
                 {list.map((r) => (
                   <Link key={r.key} href={`/admin/emails/${r.key}`} className="list-row" style={{ color: "inherit", textDecoration: "none", flexWrap: "wrap" }}>
                     <div className="grow stack-sm" style={{ gap: 2, minWidth: 220 }}>
-                      <b style={{ fontSize: 15 }}>{r.name}</b>
+                      <b style={{ fontSize: 15 }}>{titleCase(r.name)}</b>
                       <span className="text-secondary" style={{ fontSize: 14 }}>{r.description}</span>
                       {r.edited && r.updatedAt && (
                         <span className="text-muted">Edited {fmtDay(r.updatedAt)}{r.updatedBy ? ` by ${r.updatedBy}` : ""}</span>
