@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   SITE_URL,
@@ -68,29 +69,40 @@ export async function parentChangeBlocked(studentId: string, newParentEmail: str
 // waiting on their answer gets a fresh 48 hours, so it isn't approved
 // before they've had a chance to look. Run in the same transaction as the
 // change to minorStatus, so the auto-approval cron can't slip in between.
-const restartStudentDeadlines = (studentId: string, now: Date) =>
-  prisma.order.updateMany({
+const restartStudentDeadlines = (db: Prisma.TransactionClient, studentId: string, now: Date) =>
+  db.order.updateMany({
     where: { buyerId: studentId, status: "IN_ESCROW", approvedAt: null, markedCompleteAt: { not: null }, responseDeadline: { not: null } },
     data: { responseDeadline: new Date(now.getTime() + RESPONSE_WINDOW_HOURS * 3600_000) },
   });
 
-// A new consent request (replacing any earlier pending one) + the email.
-export async function startParentConsent(student: { id: string; name: string; email: string }, parent: ParentInfo) {
+// One consent change at a time per student: held until the transaction ends,
+// so two requests, or a signature and a change of parent, can't cross.
+const lockStudent = (tx: Prisma.TransactionClient, studentId: string) => tx.$executeRaw`SELECT 1 FROM "User" WHERE id = ${studentId} FOR UPDATE`;
+
+// A new consent request (replacing any earlier pending one, and with
+// replaceSigned a signed consent too, whose parent page then closes) + the email.
+export async function startParentConsent(student: { id: string; name: string; email: string }, parent: ParentInfo, replaceSigned = false) {
   const token = newToken();
   const expiresAt = new Date(Date.now() + CONSENT_LINK_DAYS * 86400_000);
-  await prisma.parentConsent.updateMany({ where: { userId: student.id, status: { in: ["PENDING", "EXPIRED"] } }, data: { status: "REPLACED" } });
-  const consent = await prisma.parentConsent.create({
-    data: {
-      userId: student.id,
-      parentName: parent.name.slice(0, 100),
-      parentEmail: parent.email,
-      parentPhone: parent.phone.slice(0, 30),
-      tokenHash: hash(token),
-      expiresAt,
-      lastSentAt: new Date(),
-    },
+  const consent = await prisma.$transaction(async (tx) => {
+    await lockStudent(tx, student.id);
+    await tx.parentConsent.updateMany({
+      where: { userId: student.id, status: { in: replaceSigned ? ["PENDING", "EXPIRED", "CONSENTED"] : ["PENDING", "EXPIRED"] } },
+      data: { status: "REPLACED", viewToken: null },
+    });
+    await tx.user.update({ where: { id: student.id }, data: { minorStatus: "PENDING" } });
+    return tx.parentConsent.create({
+      data: {
+        userId: student.id,
+        parentName: parent.name.slice(0, 100),
+        parentEmail: parent.email,
+        parentPhone: parent.phone.slice(0, 30),
+        tokenHash: hash(token),
+        expiresAt,
+        lastSentAt: new Date(),
+      },
+    });
   });
-  await prisma.user.update({ where: { id: student.id }, data: { minorStatus: "PENDING" } });
   try {
     await sendParentConsentEmail(parent.email, parent.name, student.name, consentUrl(token), expiresAt);
     return { consent, emailSent: true };
@@ -124,6 +136,28 @@ export async function resendParentConsent(student: { id: string; name: string; e
   }
 }
 
+// Our team puts a different parent or guardian on file (Admin -> Under 18):
+// a wrong email address, or a family asking after someone said no. Unlike the
+// student's own form, an earlier "no" doesn't block it. Every earlier link
+// stops working, a signed consent included (its record is kept), and the
+// account waits until the new person consents.
+export async function changeParent(student: { id: string; name: string; email: string }, parent: ParentInfo, reason: string, adminId: string) {
+  const latest = await prisma.parentConsent.findFirst({ where: { userId: student.id }, orderBy: { createdAt: "desc" } });
+  if (latest?.status === "CONSENTED" && latest.parentEmail.toLowerCase() === parent.email.toLowerCase()) {
+    return { error: "That person is already on file and has given consent." };
+  }
+  const { emailSent } = await startParentConsent(student, parent, true);
+  await logAdminAction({
+    adminId,
+    action: "MINOR_PARENT_CHANGED",
+    summary: `Changed the parent or guardian for ${student.name}${latest ? ` from ${latest.parentName} (${latest.parentEmail})` : ""} to ${parent.name} (${parent.email}). Reason: ${reason}`,
+    targetType: "USER",
+    targetId: student.id,
+    targetUserId: student.id,
+  });
+  return { ok: true, emailSent };
+}
+
 // The consent request behind a link from the email (any status).
 export async function consentByToken(token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return null;
@@ -142,24 +176,27 @@ export async function giveConsent(token: string, signatureName: string, meta: { 
   if (!consent.user.minorStatus) return { error: "This student's account no longer needs consent." };
   const versions = await currentVersions();
   const viewToken = newToken();
-  const claim = await prisma.parentConsent.updateMany({
-    where: { id: consent.id, status: "PENDING" },
-    data: {
-      status: "CONSENTED",
-      consentedAt: new Date(),
-      signatureName: signatureName.slice(0, 200),
-      ip: meta.ip,
-      userAgent: meta.userAgent,
-      termsVersion: versions.TERMS,
-      consentFormVersion: versions.PARENTAL_CONSENT,
-      viewToken,
-    },
+  const signed = await prisma.$transaction(async (tx) => {
+    await lockStudent(tx, consent.userId);
+    const claim = await tx.parentConsent.updateMany({
+      where: { id: consent.id, status: "PENDING" },
+      data: {
+        status: "CONSENTED",
+        consentedAt: new Date(),
+        signatureName: signatureName.slice(0, 200),
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+        termsVersion: versions.TERMS,
+        consentFormVersion: versions.PARENTAL_CONSENT,
+        viewToken,
+      },
+    });
+    if (claim.count === 0) return false;
+    await tx.user.update({ where: { id: consent.userId }, data: { minorStatus: "CONSENTED" } });
+    if (consent.user.minorStatus !== "CONSENTED") await restartStudentDeadlines(tx, consent.userId, new Date());
+    return true;
   });
-  if (claim.count === 0) return { error: "This link was already used." };
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: consent.userId }, data: { minorStatus: "CONSENTED" } }),
-    ...(consent.user.minorStatus !== "CONSENTED" ? [restartStudentDeadlines(consent.userId, new Date())] : []),
-  ]);
+  if (!signed) return { error: "This link was already used, or a newer one was sent." };
   // A "yes" after an earlier "no" goes to the team to check (QC Dec 22).
   const earlierNo = await prisma.parentConsent.findFirst({
     where: { userId: consent.userId, status: { in: ["DECLINED", "WITHDRAWN"] } },
@@ -324,7 +361,7 @@ export async function runDailyMinorChecks(now = new Date()) {
       // All together: a half-done one wouldn't be found again tomorrow.
       await prisma.$transaction([
         prisma.user.update({ where: { id: u.id }, data: { minorStatus: null, becameAdultAt: now } }),
-        ...(u.minorStatus !== "CONSENTED" ? [restartStudentDeadlines(u.id, now)] : []),
+        ...(u.minorStatus !== "CONSENTED" ? [restartStudentDeadlines(prisma, u.id, now)] : []),
         prisma.parentConsent.updateMany({ where: { userId: u.id, viewToken: { not: null } }, data: { viewToken: null } }),
         prisma.parentConsent.updateMany({ where: { userId: u.id, status: { in: ["PENDING", "EXPIRED"] } }, data: { status: "REPLACED" } }),
       ]);

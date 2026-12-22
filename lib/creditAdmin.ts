@@ -23,6 +23,7 @@ import { closeDisputeFlag } from "@/lib/flags";
 import { sendCreditIssuedEmail } from "@/lib/email";
 import { cancelFutureCalls } from "@/lib/callBooking";
 import { money } from "@/lib/options";
+import { CONSENT_GONE_STUDENT } from "@/lib/gate";
 
 export class CreditError extends Error {
   constructor(message: string, public status = 400) {
@@ -44,7 +45,7 @@ export async function refundAsCredit(orderId: string, admin: { id: string; name:
     where: { id: orderId },
     include: {
       gig: { select: { title: true } },
-      buyer: { select: { id: true, name: true, email: true, minorStatus: true } },
+      buyer: { select: { id: true, name: true, email: true } },
       seller: { select: { name: true } },
       topUps: { where: { status: "PAID" }, select: { amountCents: true } },
       creditEntries: { where: { reason: "DISPUTE_REFUND" }, select: { amountCents: true } },
@@ -52,7 +53,7 @@ export async function refundAsCredit(orderId: string, admin: { id: string; name:
   });
   if (!order || !order.kind) throw new CreditError("Package not found", 404);
   const disputeOpen = order.disputed && !order.disputeResolvedAt;
-  const consentGone = !order.disputed && order.buyer.minorStatus === "WITHDRAWN";
+  const consentGone = !order.disputed && (await prisma.user.count({ where: { id: order.buyerId, ...CONSENT_GONE_STUDENT } })) > 0;
   if (order.status !== "IN_ESCROW" || (!disputeOpen && !consentGone)) {
     throw new CreditError("Refund as credit is for active packages with an open dispute, or where a parent or guardian withdrew consent.");
   }
@@ -68,7 +69,7 @@ export async function refundAsCredit(orderId: string, admin: { id: string; name:
     const claim = await tx.order.updateMany({
       where: disputeOpen
         ? { id: order.id, status: "IN_ESCROW", disputed: true, disputeResolvedAt: null }
-        : { id: order.id, status: "IN_ESCROW", disputed: false, buyer: { minorStatus: "WITHDRAWN" } },
+        : { id: order.id, status: "IN_ESCROW", disputed: false, buyer: CONSENT_GONE_STUDENT },
       data: full
         ? { status: "REFUNDED", refundedAt: now, disputeResolvedAt: now, disputeResolution: "CREDIT", markedCompleteAt: null, responseDeadline: null }
         : { status: "COMPLETED", approvedAt: now, completedAt: now, autoApproved: false, responseDeadline: null, disputeResolvedAt: now, disputeResolution: "CREDIT" },

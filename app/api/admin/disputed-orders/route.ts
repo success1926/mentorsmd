@@ -3,6 +3,7 @@ import { currentAdmin } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { hoursSummary } from "@/lib/hours";
 import { refundableCents } from "@/lib/creditAdmin";
+import { CONSENT_GONE_STUDENT } from "@/lib/gate";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,7 @@ export async function GET() {
       take: 100,
     }),
     prisma.order.findMany({
-      where: { disputed: false, kind: { not: null }, status: "IN_ESCROW", buyer: { minorStatus: "WITHDRAWN" } },
+      where: { disputed: false, kind: { not: null }, status: "IN_ESCROW", buyer: CONSENT_GONE_STUDENT },
       include,
       orderBy: { createdAt: "desc" },
     }),
@@ -73,7 +74,7 @@ export async function GET() {
   // `orders` kept for anything still reading the old shape.
   const openShaped = [
     ...open.map(shape),
-    ...consent.map((o) => ({ ...shape(o), consentWithdrawn: true, disputeReason: "A parent or guardian said no or withdrew consent, so this student is paused. No dispute was opened." })),
+    ...consent.map((o) => ({ ...shape(o), consentWithdrawn: true, disputeReason: "This student is paused: a parent or guardian said no or withdrew consent, or was changed and the new one hasn't answered yet. No dispute was opened." })),
   ];
   return NextResponse.json({ orders: openShaped, open: openShaped, resolved: resolved.map(shape) });
 }
