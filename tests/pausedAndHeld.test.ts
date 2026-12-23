@@ -84,6 +84,7 @@ test("consent coming back gives a waiting package a fresh 48 hours", async () =>
 
 test("refund as credit: an open dispute, or a student whose parent said no", async () => {
   const { refundAsCredit } = await import("@/lib/creditAdmin");
+  const { CONSENT_GONE_STUDENT } = await import("@/lib/gate");
   const admin = { id: "a1", name: "Admin" };
   const as = (x: object, minorStatus: string | null = null) => { answers["order.findUnique"] = () => order({ ...x, buyer: { ...order().buyer, minorStatus } }); };
   for (const [x, minor] of [[{}, null], [{}, "CONSENTED"], [{}, "PENDING"], [{ status: "COMPLETED" }, "WITHDRAWN"], [{ status: "RELEASED" }, "WITHDRAWN"]] as [object, string | null][]) {
@@ -92,11 +93,12 @@ test("refund as credit: an open dispute, or a student whose parent said no", asy
   }
   assert.equal(did("creditEntry.create").length, 0);
 
+  answers["user.count"] = () => 1; // consent refused or lost
   as({}, "WITHDRAWN");
   await assert.rejects(refundAsCredit("o1", admin, 10001, ""), /At most/);
   assert.equal((await refundAsCredit("o1", admin, 10000, "")).full, true);
   const [claim] = did("order.updateMany");
-  assert.deepEqual(claim.where, { id: "o1", status: "IN_ESCROW", disputed: false, buyer: { minorStatus: "WITHDRAWN" } });
+  assert.deepEqual(claim.where, { id: "o1", status: "IN_ESCROW", disputed: false, buyer: CONSENT_GONE_STUDENT });
   assert.equal(claim.data.status, "REFUNDED");
   assert.equal(did("creditEntry.create")[0].data.amountCents, 10000);
   assert.equal(did("adminAction.create").length, 1);
@@ -239,4 +241,25 @@ test("Writing Room time goes on a package that has the hours", async () => {
   assert.equal((await activeOrderBetween("s1", "m1", 600))?.id, "newest"); // none has it: the usual "no hours left" message
   answers["order.findMany"] = () => [];
   assert.equal(await activeOrderBetween("s1", "m1", 60), null);
+});
+
+test("our team can change a parent or guardian, and the earlier person's links stop working", async () => {
+  const { changeParent } = await import("@/lib/minors");
+  const student = { id: "s1", name: "Sam Lee", email: "s@example.com" };
+  const parent = { name: "Ana Lee", email: "ana@example.com", phone: "555-010-2000" };
+  // The same person, who already consented: nothing changes.
+  answers["parentConsent.findFirst"] = () => ({ status: "CONSENTED", parentName: "Ana Lee", parentEmail: "Ana@example.com" });
+  assert.ok("error" in (await changeParent(student, parent, "typo", "a1")));
+  assert.equal(did("parentConsent.create").length + did("user.update").length, 0);
+  // Someone else, whatever the earlier person answered.
+  for (const status of ["CONSENTED", "PENDING", "DECLINED", "WITHDRAWN"]) {
+    calls = [];
+    answers["parentConsent.findFirst"] = () => ({ status, parentName: "Bo Lee", parentEmail: "bo@example.com" });
+    assert.ok("ok" in (await changeParent(student, parent, "wrong email", "a1")));
+    const off = did("parentConsent.updateMany")[0];
+    assert.deepEqual(off.data, { status: "REPLACED", viewToken: null });
+    assert.ok(off.where.status.in.includes("CONSENTED") && !off.where.status.in.includes("DECLINED"));
+    assert.equal(did("user.update")[0].data.minorStatus, "PENDING");
+    assert.equal(did("parentConsent.create")[0].data.parentEmail, "ana@example.com");
+  }
 });

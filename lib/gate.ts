@@ -71,6 +71,15 @@ export async function minorPausedFor(studentId: string): Promise<string | null> 
   const s = await prisma.user.findUnique({ where: { id: studentId }, select: { minorStatus: true } });
   return s?.minorStatus && s.minorStatus !== "CONSENTED" ? MINOR_PAUSED : null;
 }
+// Students whose consent was refused or lost, including while a new request
+// is waiting (they asked again, or our team changed the parent). The team can
+// settle their packages meanwhile. First-time requests aren't included.
+export const CONSENT_GONE_STUDENT = {
+  OR: [
+    { minorStatus: "WITHDRAWN" },
+    { minorStatus: "PENDING", parentConsents: { some: { OR: [{ status: { in: ["DECLINED", "WITHDRAWN"] } }, { consentedAt: { not: null } }] } } },
+  ],
+};
 // The same rule as a database filter: students who aren't paused.
 export const NOT_PAUSED_STUDENT = { OR: [{ minorStatus: null }, { minorStatus: "CONSENTED" }] };
 // What the paused student is told.

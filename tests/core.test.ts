@@ -6,7 +6,8 @@ import { priceFor, parseRateDollars, offerPrice } from "@/lib/pricing";
 import { feeOf, mentorShare } from "@/lib/fee";
 import { hoursSummary, splitCredit } from "@/lib/hours";
 import { finishPhase, studentActionPatch, markCompleteBlocker, markCompletePatch } from "@/lib/finishing";
-import { mentorPayoutPreview, payoutPeriod, nextPayoutDay } from "@/lib/payoutRules";
+import { mentorPayoutPreview, payoutPeriod, nextPayoutDay, unpaidValueCents } from "@/lib/payoutRules";
+import { heldForMentors, sendableShare } from "@/lib/shareRules";
 import { generateSlots } from "@/lib/schedule";
 import { zonedToUtc } from "@/lib/tz";
 import { checkText } from "@/lib/moderation";
@@ -70,6 +71,28 @@ test("payouts: used hours monthly, unused on approval, held in a dispute, never 
   assert.equal(payoutPeriod(new Date("2026-12-24T04:59:00Z")), "2026-11"); // still the 23rd in New York
   assert.equal(payoutPeriod(new Date("2026-12-24T14:00:00Z")), "2026-12");
   assert.equal(nextPayoutDay(new Date("2027-01-01T00:00:00Z")), "2027-01-24");
+});
+
+test("MentorsMD's share: the mentors' 70% never leaves Stripe before they're paid", () => {
+  const none = { unpaidGrossCents: [], unsentPayoutCents: 0, creditCents: 0, giftReviewCents: 0 };
+  // One $75 hour is bought and not used yet.
+  const held = heldForMentors({ ...none, unpaidGrossCents: [7500] }).totalCents;
+  assert.equal(held, 5250);
+  assert.equal(sendableShare({ availableCents: 14064, pendingCents: 0 }, held), 8814);
+  // A $100 sale still clearing: its 70% is held against the clearing money.
+  assert.equal(sendableShare({ availableCents: 5000, pendingCents: 9680 }, 7000), 5000);
+  // Not enough for mentors: nothing goes to the bank.
+  assert.equal(sendableShare({ availableCents: 5000, pendingCents: 0 }, 5250), 0);
+  assert.equal(sendableShare({ availableCents: -300, pendingCents: 0 }, 0), 0);
+  assert.equal(heldForMentors({ unpaidGrossCents: [10000, -5], unsentPayoutCents: 5250, creditCents: 10000, giftReviewCents: 7500 }).totalCents, 7000 + 5250 + 7000 + 7500);
+  // Whatever is sent, what's left covers the mentors.
+  for (let a = 0; a < 20000; a += 613) for (let p = 0; p < 9000; p += 877) for (let h = 0; h < 25000; h += 991) {
+    const out = sendableShare({ availableCents: a, pendingCents: p }, h);
+    assert.ok(out >= 0 && out <= a);
+    if (out) assert.ok(a + p - out >= h);
+  }
+  // A partly paid package holds only the unpaid part.
+  assert.equal(unpaidValueCents({ kind: "BUNDLE", status: "IN_ESCROW", rateCents: 8000, minutesPurchased: 300, hourEntries: [{ minutes: 60, payoutId: "p" }, { minutes: 60 }] }), 32000);
 });
 
 test("booking times hold on clock-change days", () => {
