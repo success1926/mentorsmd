@@ -11,6 +11,7 @@ import { sendAdminCodeEmail, sendLoginCodeEmail } from "@/lib/email";
 //   - Mentors: always. A mentor who hasn't picked a method gets email codes,
 //     so existing mentors just get a code on their next login.
 //   - Students: only if they turned it on in Settings.
+//   - Demo logins (DEMO_LOGINS below): never.
 // "Trust this device for 30 days" sets a signed cookie, so that browser
 // skips the code until it runs out, the password changes, all sessions are
 // ended, or the person presses "Forget my trusted devices".
@@ -19,7 +20,18 @@ import { sendAdminCodeEmail, sendLoginCodeEmail } from "@/lib/email";
 
 const hash = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
 
-export function needsTwoStep(user: { role: string; twoFactorMethod: string | null }) {
+// The fake accounts we test with and give to Apple's and Google's app
+// reviewers, who can't read our email. They skip the code. Listed by exact id
+// (real ids are random, so no real account can match), never by email or
+// signup source. Their mentor profiles are paused and have no payout account.
+const DEMO_LOGINS = new Set([
+  "demo_student_2026", "demo_student_google", "demo_student_writing", "demo_student_interview", "demo_student_strategy",
+  "demo_student_minor", "demo_student_minorwait", "demo_student_new", "demo_both_student", "demo_both_mentor",
+  "demo_mentor_2026", "demo_mentor_interview", "demo_mentor_strategy", "demo_mentor_new",
+]);
+
+export function needsTwoStep(user: { id: string; role: string; twoFactorMethod: string | null }) {
+  if (user.role !== "ADMIN" && DEMO_LOGINS.has(user.id)) return false;
   return user.role === "ADMIN" || user.role === "SELLER" || (user.role === "BUYER" && !!user.twoFactorMethod);
 }
 
@@ -141,7 +153,7 @@ export async function isTrustedDevice(userId: string, cookieValue: string | unde
 // At login (lib/auth.ts): does this login need the code, and is this
 // browser trusted for this person? Reads the cookie from the login request.
 export async function twoStepAtLogin(userId: string): Promise<{ needs: boolean; trusted: boolean }> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, twoFactorMethod: true, linkedUserId: true } });
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, twoFactorMethod: true, linkedUserId: true } });
   if (!u || !needsTwoStep(u)) return { needs: false, trusted: false };
   // Trusted for either of the person's sides counts for both (lib/sides.ts).
   for (const id of [userId, u.linkedUserId]) {
