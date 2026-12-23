@@ -200,7 +200,9 @@
           }
         }
       ],
-      "./plugins/withoutTapAndPay"
+      "./plugins/withoutTapAndPay",
+      "expo-image",
+      "expo-status-bar"
     ],
     "updates": {
       "url": "https://u.expo.dev/2835cfe3-685a-4b68-be24-9f7afcc80451"
