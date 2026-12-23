@@ -9,7 +9,8 @@
 //   - payouts that were worked out but not sent yet (failed or sending);
 //   - 70% of the MentorsMD credit students can still spend: a mentor will be
 //     paid for it, and no new money comes in when it's used;
-//   - gifts the team still has to sort out, in full (they may be refunded).
+//   - gifts the team still has to sort out, in full (they may be refunded);
+//   - money owed back to students, in full (lib/owedRefunds.ts).
 // Everything else is MentorsMD's: its 30%, minus Stripe's fees (Stripe has
 // already taken those from the balance).
 import { mentorShare } from "@/lib/fee";
@@ -26,6 +27,8 @@ export type HeldInput = {
   // Credit students still have, plus credit set aside in open checkouts.
   creditCents: number;
   giftReviewCents: number;
+  // Paid by students and owed back to them, in full.
+  owedBackCents: number;
 };
 
 export function heldForMentors(h: HeldInput) {
@@ -33,12 +36,14 @@ export function heldForMentors(h: HeldInput) {
   const creditCents = mentorShare(Math.max(0, h.creditCents));
   const payoutsCents = Math.max(0, h.unsentPayoutCents);
   const giftsCents = Math.max(0, h.giftReviewCents);
-  return { hoursCents, payoutsCents, creditCents, giftsCents, totalCents: hoursCents + payoutsCents + creditCents + giftsCents };
+  const owedBackCents = Math.max(0, h.owedBackCents);
+  return { hoursCents, payoutsCents, creditCents, giftsCents, owedBackCents, totalCents: hoursCents + payoutsCents + creditCents + giftsCents + owedBackCents };
 }
 
 // What can go to the bank now. Money still clearing at Stripe counts toward
 // what's held (it's here well before the next 24th), but only cleared money
-// can be sent.
-export function sendableShare(b: { availableCents: number; pendingCents: number }, heldCents: number) {
-  return Math.max(0, Math.min(b.availableCents, b.availableCents + b.pendingCents - heldCents));
+// can be sent. Cleared money for payouts still to be sent stays put, so their
+// retry isn't held up by the share.
+export function sendableShare(b: { availableCents: number; pendingCents: number }, heldCents: number, unsentPayoutCents = 0) {
+  return Math.max(0, Math.min(b.availableCents - unsentPayoutCents, b.availableCents + b.pendingCents - heldCents));
 }
