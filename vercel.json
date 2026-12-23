@@ -9,6 +9,10 @@
       "schedule": "0 14,18 24 * *"
     },
     {
+      "path": "/api/cron/payout-retries",
+      "schedule": "0 16 * * *"
+    },
+    {
       "path": "/api/cron/monthly-share",
       "schedule": "0 15,19 25 * *"
     },

@@ -69,6 +69,7 @@ export function Orders() {
   const [gifts, setGifts] = useState<any[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [owedMsg, setOwedMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [run, setRun] = useState<any>(null);
   const [failed, setFailed] = useState<{ earnings?: boolean; payouts?: boolean; share?: boolean; gifts?: boolean }>({});
   const { confirm, dialog } = useConfirm();
@@ -108,6 +109,17 @@ export function Orders() {
     setMsg(res.ok ? { ok: true, text: d.alreadySent ? "Stripe already had this transfer, so it's marked as paid." : "Sent." } : { ok: false, text: d.error || "Retry failed" });
     load();
     router.refresh();
+  }
+
+  async function settle(o: any) {
+    if (!(await confirm({ title: `Mark ${money(o.amountCents)} as Settled?`, body: `Do this once ${o.studentName} has the money back (refunded in Stripe, or given as credit in People). Nothing is refunded from here; it just stops being held.`, confirmLabel: "Mark as Settled" }))) return;
+    setBusy(o.id);
+    setOwedMsg(null);
+    const res = await fetch(`/api/admin/payouts/owed/${o.id}`, { method: "POST" }).catch(() => Response.error());
+    const d = await res.json().catch(() => ({}));
+    setBusy(null);
+    setOwedMsg(res.ok ? { ok: true, text: "Settled." } : { ok: false, text: d.error || "Couldn't save that. Please try again." });
+    load();
   }
 
   const orders: any[] = earnings?.orders || [];
@@ -168,11 +180,12 @@ export function Orders() {
         {share && (
           <>
             {!share.manualSchedule && <div className="alert alert-danger">Stripe&apos;s payout schedule is automatic, so Stripe can send the mentors&apos; money to your bank too. In Stripe, open Settings → Payouts and set the schedule to Manual. Until then, your share isn&apos;t sent from here.</div>}
-            {share.shortCents > 0 && <div className="alert alert-danger">Stripe holds {money(share.shortCents)} less than mentors may be owed. Add money to the Stripe balance before the 24th, or some payouts could fail.</div>}
+            {share.shortCents > 0 && <div className="alert alert-danger">Stripe holds {money(share.shortCents)} less than mentors{share.held.owedBackCents > 0 ? " and students" : ""} may be owed. Add money to the Stripe balance before the 24th, or some payouts could fail.</div>}
             <div className="stat-cards">
               {[
                 ["In Stripe Now", share.availableCents + share.pendingCents, "var(--blue)"],
-                ["Held for Mentors", share.held.totalCents, "var(--tint-soft)"],
+                ["Held for Mentors", share.held.totalCents - share.held.owedBackCents, "var(--tint-soft)"],
+                ...(share.held.owedBackCents > 0 ? [["Owed Back to Students", share.held.owedBackCents, "var(--tint-soft)"]] : []),
                 ["Ready for Your Bank", share.sendableCents, "var(--pink-soft)"],
               ].map(([label, cents, bg]: any) => (
                 <div key={label} className="stat-card" style={{ background: bg }}>
@@ -181,6 +194,25 @@ export function Orders() {
                 </div>
               ))}
             </div>
+            {owedMsg && <div role="status" className={`alert ${owedMsg.ok ? "alert-success" : "alert-danger"}`}>{owedMsg.text}</div>}
+            {share.owed.length > 0 && (
+              <>
+                <div className="alert alert-danger">{share.owed.length === 1 ? "A student paid for something they didn't get. Refund it in Stripe, then mark it as settled." : `${share.owed.length} payments need to go back to students. Refund each one in Stripe, then mark it as settled.`} The money is held until then.</div>
+                <div className="card" style={{ padding: "4px 20px" }}>
+                  {share.owed.map((o: any) => (
+                    <div key={o.id} className="list-row" style={{ flexWrap: "wrap" }}>
+                      <div className="grow stack-sm" style={{ gap: 2, minWidth: 200 }}>
+                        <b style={{ fontSize: 15 }}>{o.studentName}</b>
+                        <span className="text-muted small">{o.reason} · {fmtDay(o.createdAt)}</span>
+                      </div>
+                      <b>{money(o.amountCents)}</b>
+                      <Link href={`/orders/${o.orderId}`} className="btn btn-sm">Open</Link>
+                      <button className="btn btn-sm" disabled={busy === o.id} onClick={() => settle(o)}>Mark as Settled</button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
             {share.sent.map((p: any) => (
               <span key={p.id} className="text-muted small">{periodLabel(p.period)} payouts: {money(p.amountCents)} to your bank · {p.status === "paid" ? "Paid" : p.status === "failed" ? `Failed: ${p.error || "see Stripe"}` : p.status === "canceled" ? "Cancelled" : `Arrives ${fmtDay(p.arrivesAt)}`}</span>
             ))}
@@ -201,7 +233,7 @@ export function Orders() {
           Hours on a package with an open dispute wait until it&apos;s decided. Mentors who haven&apos;t connected payouts are skipped until they do.
           {payouts?.isOwner ? " Run Payouts Now pays the latest month to anyone not paid for it yet; it never pays anyone twice in a month." : ""}
         </span>
-        {failedPayouts.length > 0 && <div className="alert alert-danger">{failedPayouts.length} payout{failedPayouts.length === 1 ? "" : "s"} failed. Read the error, fix the cause (often the mentor&apos;s Stripe account, or not enough available balance in MentorsMD&apos;s Stripe account), then press Retry.</div>}
+        {failedPayouts.length > 0 && <div className="alert alert-danger">{failedPayouts.length} payout{failedPayouts.length === 1 ? "" : "s"} failed. {failedPayouts.length === 1 ? "It's" : "Each one is"} tried again every day for the first two weeks, as soon as Stripe has enough cleared money. If the error is about the mentor&apos;s Stripe account, they need to fix it there. You can also press Retry.</div>}
         {msg && <div role="status" className={`alert ${msg.ok ? "alert-success" : "alert-danger"}`}>{msg.text}</div>}
         {run && (
           <div className="alert alert-blue stack-sm">

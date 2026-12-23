@@ -120,4 +120,6 @@ export const CREDIT_REASON_LABEL: Record<string, string> = {
   SPENT: "Used at checkout",
   SPENT_REVERSED: "Given back (checkout not completed)",
   GIFT: "Gift",
+  CHARGEBACK_HOLD: "On hold (gift payment disputed)",
+  CHARGEBACK_RELEASED: "Hold lifted",
 };

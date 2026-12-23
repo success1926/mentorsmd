@@ -25,6 +25,9 @@
 //      "[NEEDS MANUAL CHECK]", and Admin -> Orders & payouts shows it with a
 //      Retry button (retryPayout below), which first asks Stripe whether a
 //      transfer for this payout already exists.
+//   6. Failed payouts are also tried again by themselves every day for two
+//      weeks (retryFailedPayouts below, /api/cron/payout-retries): most
+//      fail because a sale made just before the 24th hasn't cleared yet.
 import { prisma } from "@/lib/prisma";
 import { stripe, isDefiniteStripeFailure } from "@/lib/stripe";
 import { payoutsState } from "@/lib/stripeAccountStatus";
@@ -284,7 +287,9 @@ export class PayoutError extends Error {
 // amount and the same claimed hours. Asks Stripe first whether a transfer
 // for this payout already exists (an unclear error can hide a transfer
 // that went through), so a retry can never pay twice.
-export async function retryPayout(payoutId: string, adminId: string) {
+// The daily automatic retry (adminId null, automatic) only sends when Stripe
+// has enough cleared money; otherwise the payout is left as it was.
+export async function retryPayout(payoutId: string, adminId: string | null, opts: { automatic?: boolean } = {}) {
   const p = await prisma.mentorPayout.findUnique({ where: { id: payoutId }, include: { mentor: { select: { id: true, name: true, email: true, stripeAccountId: true } } } });
   if (!p) throw new PayoutError("Payout not found", 404);
   // "Stuck" counts from the last claim, not from when the payout was made:
@@ -311,6 +316,15 @@ export async function retryPayout(payoutId: string, adminId: string) {
     await prisma.mentorPayout.update({ where: { id: p.id }, data: { status: p.status, error: p.error } });
     throw new PayoutError(`Couldn't check Stripe for an earlier transfer: ${err?.message || err}`, 502);
   }
+  if (!existing && opts.automatic) {
+    const wait = async (why: string) => {
+      await prisma.mentorPayout.update({ where: { id: p.id }, data: { status: p.status, error: p.error } });
+      throw new PayoutError(why, 409);
+    };
+    const balance = await stripe.balance.retrieve().catch(() => null);
+    if (!balance) await wait("Couldn't check the Stripe balance");
+    else if (usdTotal(balance.available) < p.amountCents) await wait(NOT_CLEARED);
+  }
   await logAdminAction({
     adminId,
     action: "PAYOUT_RETRY",
@@ -329,6 +343,45 @@ export async function retryPayout(payoutId: string, adminId: string) {
   if ("error" in sent) throw new PayoutError(`Stripe refused the transfer again: ${sent.error}`, 502);
   await payoutSentEmail(p.mentor, p.period, p.amountCents, p.minutes, 0);
   return { status: "PAID", transferId: sent.transferId, alreadySent: false };
+}
+
+const NOT_CLEARED = "Waiting for money to clear in Stripe";
+const usdTotal = (rows: { amount: number; currency: string }[]) => rows.filter((r) => r.currency === "usd").reduce((s, r) => s + r.amount, 0);
+
+// Every day (/api/cron/payout-retries): failed payouts from the last two
+// weeks are tried again, oldest first, without anyone pressing Retry. Safe
+// to run at any time: retryPayout lets one retry through at a time and asks
+// Stripe for an earlier transfer first. After two weeks it's left to the
+// team (it stays Failed with its Retry button).
+export const AUTO_RETRY_DAYS = 14;
+export async function retryFailedPayouts(now: Date = new Date()) {
+  const results = { paid: 0, waiting: 0, failed: 0 };
+  const due = await prisma.mentorPayout.findMany({
+    where: {
+      cutoffAt: { gte: new Date(now.getTime() - AUTO_RETRY_DAYS * 86400_000) },
+      OR: [{ status: "FAILED" }, { status: "PROCESSING", claimedAt: { lt: new Date(now.getTime() - STUCK_PROCESSING_MS) } }],
+    },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, mentor: { select: { stripeAccountId: true } } },
+  });
+  for (const p of due) {
+    try {
+      // A mentor whose Stripe account isn't ready would only fail again.
+      if ((await payoutsState(p.mentor.stripeAccountId)) !== "ready") {
+        results.waiting++;
+        continue;
+      }
+      await retryPayout(p.id, null, { automatic: true });
+      results.paid++;
+    } catch (err) {
+      if (err instanceof PayoutError && err.status === 409) results.waiting++;
+      else {
+        console.error("Automatic payout retry failed", p.id, err);
+        results.failed++;
+      }
+    }
+  }
+  return results;
 }
 
 // The mentor's dashboard: earned and not yet paid (what the next payout

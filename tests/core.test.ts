@@ -74,7 +74,7 @@ test("payouts: used hours monthly, unused on approval, held in a dispute, never 
 });
 
 test("MentorsMD's share: the mentors' 70% never leaves Stripe before they're paid", () => {
-  const none = { unpaidGrossCents: [], unsentPayoutCents: 0, creditCents: 0, giftReviewCents: 0 };
+  const none = { unpaidGrossCents: [], unsentPayoutCents: 0, creditCents: 0, giftReviewCents: 0, owedBackCents: 0 };
   // One $75 hour is bought and not used yet.
   const held = heldForMentors({ ...none, unpaidGrossCents: [7500] }).totalCents;
   assert.equal(held, 5250);
@@ -84,7 +84,9 @@ test("MentorsMD's share: the mentors' 70% never leaves Stripe before they're pai
   // Not enough for mentors: nothing goes to the bank.
   assert.equal(sendableShare({ availableCents: 5000, pendingCents: 0 }, 5250), 0);
   assert.equal(sendableShare({ availableCents: -300, pendingCents: 0 }, 0), 0);
-  assert.equal(heldForMentors({ unpaidGrossCents: [10000, -5], unsentPayoutCents: 5250, creditCents: 10000, giftReviewCents: 7500 }).totalCents, 7000 + 5250 + 7000 + 7500);
+  assert.equal(heldForMentors({ unpaidGrossCents: [10000, -5], unsentPayoutCents: 5250, creditCents: 10000, giftReviewCents: 7500, owedBackCents: 2500 }).totalCents, 7000 + 5250 + 7000 + 7500 + 2500);
+  // Cleared money for a payout waiting to be retried isn't sent to the bank.
+  assert.equal(sendableShare({ availableCents: 6000, pendingCents: 9000 }, 9000, 5250), 750);
   // Whatever is sent, what's left covers the mentors.
   for (let a = 0; a < 20000; a += 613) for (let p = 0; p < 9000; p += 877) for (let h = 0; h < 25000; h += 991) {
     const out = sendableShare({ availableCents: a, pendingCents: p }, h);

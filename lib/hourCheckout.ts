@@ -40,6 +40,7 @@ import { dayInZone, tzOrDefault } from "@/lib/tz";
 import { sendCallTimeTakenEmail, sendHoursAddedEmail, sendOrderPaidEmail, sendPackagePurchasedEmail, SITE_URL } from "@/lib/email";
 import { sendParentReceipt } from "@/lib/minors";
 import { reportError } from "@/lib/sentry";
+import { owedToStudent } from "@/lib/owedRefunds";
 
 // Unpaid Stripe pages expire after 1 hour (Stripe's minimum is 30 minutes).
 const SESSION_MINUTES = 60;
@@ -405,11 +406,13 @@ export async function fulfilOrderPayment(orderId: string, payment: Stripe.Checko
     await afterOrderPaid(orderId);
     return;
   }
-  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true } });
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, amount: true, creditAppliedCents: true, buyerId: true } });
   if (order?.status === "CANCELLED") {
     // Paid after we cancelled it (shouldn't happen: a cancelled page is
     // expired first). Someone needs to look.
     const note = `[NEEDS MANUAL CHECK] Order ${orderId} was paid on Stripe (${ref}) after it was cancelled; its credit may have been given back. Refund the payment or reopen the order.`;
+    // The credit was given back when it was cancelled: only the card part is owed.
+    await owedToStudent({ key: `order:${orderId}`, amountCents: order.amount - order.creditAppliedCents, reason: "Paid after the checkout was cancelled", orderId, studentId: order.buyerId, stripeRef: ref });
     console.error(note);
     await reportError(note, undefined, { orderId }, "fatal");
   }
@@ -540,6 +543,16 @@ export async function applyTopUp(topUpId: string, payment: Stripe.Checkout.Sessi
       where: { id: topUp.orderId, status: "IN_ESCROW", approvedAt: null },
       data: { minutesPurchased: { increment: topUp.minutes } },
     });
+    if (!added.count) {
+      await owedToStudent({
+        key: `topup:${topUp.id}`,
+        amountCents: topUp.amountCents,
+        reason: `Hours paid for after the package closed${topUp.creditAppliedCents ? ` (${money(topUp.creditAppliedCents)} of it with credit)` : ""}`,
+        orderId: topUp.orderId,
+        studentId: topUp.buyerId,
+        stripeRef: payment ? (typeof payment === "string" ? payment : payment.id) : null,
+      }, tx);
+    }
     return { ...topUp, added: added.count > 0 };
   });
   if (applied && !applied.added) {
@@ -549,8 +562,9 @@ export async function applyTopUp(topUpId: string, payment: Stripe.Checkout.Sessi
     return;
   }
   if (!applied) {
-    const t = await prisma.hourTopUp.findUnique({ where: { id: topUpId }, select: { status: true } });
+    const t = await prisma.hourTopUp.findUnique({ where: { id: topUpId }, select: { status: true, amountCents: true, creditAppliedCents: true, orderId: true, buyerId: true } });
     if (t?.status === "CANCELLED" && payment) {
+      await owedToStudent({ key: `topup:${topUpId}`, amountCents: t.amountCents - t.creditAppliedCents, reason: "Added hours paid for after the checkout was cancelled", orderId: t.orderId, studentId: t.buyerId, stripeRef: typeof payment === "string" ? payment : payment.id });
       const note = `[NEEDS MANUAL CHECK] Top-up ${topUpId} was paid on Stripe (${typeof payment === "string" ? payment : payment.id}) after it was cancelled. Add the hours by hand or refund the payment.`;
       console.error(note);
       await reportError(note, undefined, { topUpId }, "fatal");

@@ -14,13 +14,14 @@ import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { reportError } from "@/lib/sentry";
 import { payoutPeriod, periodLabel, unpaidValueCents } from "@/lib/payoutRules";
+import { openOwedRefunds, owedCents } from "@/lib/owedRefunds";
 import { SHARE_MIN_CENTS, heldForMentors, sendableShare } from "@/lib/shareRules";
 
 const KIND = "mentorsmd_share";
 const usd = (rows: { amount: number; currency: string }[]) => rows.filter((r) => r.currency === "usd").reduce((s, r) => s + r.amount, 0);
 
 async function moneyHeld() {
-  const [orders, unsent, credit, openOrders, openTopUps, gifts] = await Promise.all([
+  const [orders, unsent, credit, openOrders, openTopUps, gifts, owedBack] = await Promise.all([
     prisma.order.findMany({
       where: { kind: { not: null }, status: { in: ["IN_ESCROW", "COMPLETED"] } },
       select: {
@@ -35,12 +36,14 @@ async function moneyHeld() {
     prisma.order.aggregate({ where: { status: "PENDING_PAYMENT" }, _sum: { creditAppliedCents: true } }),
     prisma.hourTopUp.aggregate({ where: { status: "PENDING" }, _sum: { creditAppliedCents: true } }),
     prisma.gift.aggregate({ where: { status: "NEEDS_REVIEW" }, _sum: { amountCents: true } }),
+    owedCents(),
   ]);
   return heldForMentors({
     unpaidGrossCents: orders.map(({ creditEntries, ...o }) => unpaidValueCents({ ...o, refundedCreditCents: creditEntries.reduce((s, c) => s + c.amountCents, 0) })),
     unsentPayoutCents: unsent._sum.amountCents || 0,
     creditCents: Math.max(0, credit._sum.amountCents || 0) + (openOrders._sum.creditAppliedCents || 0) + (openTopUps._sum.creditAppliedCents || 0),
     giftReviewCents: gifts._sum.amountCents || 0,
+    owedBackCents: owedBack,
   });
 }
 
@@ -54,14 +57,15 @@ export async function shareSummary() {
   // The balance first, then what's owed: a sale landing in between is then
   // held for the mentor without being counted as money to send.
   const balance = await stripe.balance.retrieve();
-  const [account, held, sent] = await Promise.all([stripe.accounts.retrieve(), moneyHeld(), sharePayoutsSent()]);
+  const [account, held, sent, owed] = await Promise.all([stripe.accounts.retrieve(), moneyHeld(), sharePayoutsSent(), openOwedRefunds()]);
   const availableCents = usd(balance.available);
   const pendingCents = usd(balance.pending);
   return {
     availableCents,
     pendingCents,
     held,
-    sendableCents: sendableShare({ availableCents, pendingCents }, held.totalCents),
+    owed,
+    sendableCents: sendableShare({ availableCents, pendingCents }, held.totalCents, held.payoutsCents),
     // More is owed to mentors than Stripe holds: the next payouts could fail.
     shortCents: Math.max(0, held.totalCents - availableCents - pendingCents),
     manualSchedule: account.settings?.payouts?.schedule?.interval === "manual",

@@ -11,7 +11,7 @@ test("the share is sent once a month, only on a manual schedule, and never the m
   const { sendMonthlyShare } = await import("@/lib/sharePayouts");
   const db = prisma as any, s = stripe as any;
   const order = { kind: "HOURLY", status: "IN_ESCROW", rateCents: 7500, minutesPurchased: 60, unusedMinutesPaid: null, hourEntries: [], creditEntries: [] };
-  let unsent = 0, interval = "manual", bankError = "";
+  let unsent = 0, owed = 0, interval = "manual", bankError = "";
   const sent: any[] = [];
   const realError = console.error;
   console.error = () => {};
@@ -21,6 +21,8 @@ test("the share is sent once a month, only on a manual schedule, and never the m
     swap(db.order, "aggregate", async () => ({ _sum: { creditAppliedCents: null } })),
     swap(db.hourTopUp, "aggregate", async () => ({ _sum: { creditAppliedCents: null } })),
     swap(db.creditEntry, "aggregate", async () => ({ _sum: { amountCents: null } })),
+    swap(db.owedRefund, "aggregate", async () => ({ _sum: { amountCents: owed || null } })),
+    swap(db.owedRefund, "findMany", async () => []),
     swap(db.gift, "aggregate", async () => ({ _sum: { amountCents: null } })),
     swap(db.mentorPayout, "aggregate", async () => ({ _sum: { amountCents: unsent } })),
     swap(s.balance, "retrieve", async () => ({ available: [{ amount: 14064, currency: "usd" }], pending: [{ amount: 0, currency: "usd" }] })),
@@ -44,6 +46,10 @@ test("the share is sent once a month, only on a manual schedule, and never the m
     assert.equal(sent.length, 0);
 
     // A failed mentor payout is held too: 14064 - 5250 - 5250.
+    // Money owed back to a student is held in full.
+    owed = 14064;
+    assert.equal((await sendMonthlyShare(now)).status, "nothing");
+    owed = 0;
     unsent = 5250;
     const first = await sendMonthlyShare(now);
     assert.deepEqual([first.status, first.amountCents, first.period], ["sent", 3564, "2026-12"]);

@@ -7,6 +7,8 @@
 // same credit can't be spent twice by two checkouts open at once; if the
 // Stripe page then expires or is cancelled, it's given back (a
 // SPENT_REVERSED entry). See lib/hourCheckout.ts.
+// Credit from a gift whose card payment is disputed is taken off while the
+// bank decides (CHARGEBACK_HOLD, lib/chargebacks.ts).
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
@@ -50,7 +52,8 @@ export async function reverseCredit(tx: Tx, target: { orderId?: string; topUpId?
 
 // A student's credit history, newest first. For the student themselves
 // (forStudent), an admin adjustment's reason is left out: it's written for
-// the team's action log.
+// the team's action log. So is a disputed payment's Stripe number.
+const TEAM_NOTES = ["ADMIN_ADJUST", "CHARGEBACK_HOLD", "CHARGEBACK_RELEASED"];
 export async function creditEntries(userId: string, take = 50, opts: { forStudent?: boolean } = {}) {
   const rows = await prisma.creditEntry.findMany({
     where: { userId },
@@ -61,7 +64,7 @@ export async function creditEntries(userId: string, take = 50, opts: { forStuden
   return rows.map(({ admin, order, ...e }) => ({
     ...e,
     packageTitle: order?.packageTitle ?? null,
-    ...(opts.forStudent ? { note: e.reason === "ADMIN_ADJUST" ? null : e.note } : { adminName: admin?.name ?? null }),
+    ...(opts.forStudent ? { note: TEAM_NOTES.includes(e.reason) ? null : e.note } : { adminName: admin?.name ?? null }),
   }));
 }
 

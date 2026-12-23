@@ -664,6 +664,24 @@ model HourTopUp {
   @@index([buyerId, createdAt])
 }
 
+// Money a student paid that has to go back to them (lib/owedRefunds.ts): paid
+// after the package closed or the checkout was cancelled. Kept out of
+// MentorsMD's monthly share until the team marks it settled.
+model OwedRefund {
+  id          String    @id @default(cuid())
+  key         String    @unique // "topup:<id>" or "order:<id>": once per purchase
+  amountCents Int
+  reason      String // one line for the team
+  orderId     String
+  studentId   String
+  stripeRef   String? // cs_... or pi_...
+  createdAt   DateTime  @default(now())
+  settledAt   DateTime?
+  settledById String? // null = Stripe told us it was refunded
+
+  @@index([settledAt])
+}
+
 // MentorsMD credit (section 6): one row per change to a student's
 // balance, in cents (+ issued, - spent). Balance = sum of amountCents.
 // Credit never expires and can be spent with any mentor.
@@ -671,6 +689,7 @@ model CreditEntry {
   id          String   @id @default(cuid())
   amountCents Int
   // DISPUTE_REFUND | ADMIN_ADJUST | SPENT | SPENT_REVERSED | GIFT (bought by a parent, lib/gifts.ts)
+  // | CHARGEBACK_HOLD | CHARGEBACK_RELEASED (lib/chargebacks.ts)
   reason      String
   note        String?
   createdAt   DateTime @default(now())
