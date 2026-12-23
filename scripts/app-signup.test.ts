@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 process.env.NEXTAUTH_SECRET = "test-secret-for-app-signup-checks-only";
 
 function setEnv(env: Record<string, string>) {
-  for (const k of ["VERCEL_ENV", "APP_SIGN_IN", "APPLE_TEAM_ID", "PLAY_INTEGRITY_PROJECT_NUMBER", "PLAY_INTEGRITY_SERVICE_ACCOUNT", "APP_ANDROID_ALLOW_UNVERIFIED", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "RESEND_API_KEY"]) delete process.env[k];
+  for (const k of ["VERCEL_ENV", "APP_SIGN_IN", "APPLE_TEAM_ID", "PLAY_INTEGRITY_PROJECT_NUMBER", "PLAY_INTEGRITY_SERVICE_ACCOUNT", "PLAY_INTEGRITY_PROVIDER", "APP_ANDROID_ALLOW_UNVERIFIED", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "RESEND_API_KEY"]) delete process.env[k];
   Object.assign(process.env, env);
 }
 

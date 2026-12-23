@@ -28,7 +28,7 @@ const EX_PUBLIC_KEY =
 const EX_PAYLOAD = '{"subject":"Lorem ipsum","message":"Lorem ipsum dolor sit amet, consectetur adipiscing elit."}';
 
 function setEnv(env: Record<string, string | undefined>) {
-  for (const k of ["VERCEL_ENV", "APPLE_TEAM_ID", "APP_BUNDLE_ID", "APP_ATTEST_ALLOW_DEV", "PLAY_INTEGRITY_PROJECT_NUMBER", "PLAY_INTEGRITY_SERVICE_ACCOUNT", "PLAY_CERT_SHA256", "APP_ANDROID_ALLOW_UNVERIFIED"]) delete process.env[k];
+  for (const k of ["VERCEL_ENV", "APPLE_TEAM_ID", "APP_BUNDLE_ID", "APP_ATTEST_ALLOW_DEV", "PLAY_INTEGRITY_PROJECT_NUMBER", "PLAY_INTEGRITY_SERVICE_ACCOUNT", "PLAY_INTEGRITY_PROVIDER", "PLAY_CERT_SHA256", "APP_ANDROID_ALLOW_UNVERIFIED"]) delete process.env[k];
   for (const [k, v] of Object.entries(env)) if (v !== undefined) process.env[k] = v;
 }
 
@@ -183,8 +183,9 @@ test("an unknown key asks the app to register a new one", async () => {
 
 // ---------- Android: Google Play Integrity ----------
 
-const SA = JSON.stringify({ client_email: "play@example.iam.gserviceaccount.com", private_key: "unused-in-tests" });
-const PLAY_ENV = { VERCEL_ENV: "production", APPLE_TEAM_ID: "ABCDE12345", PLAY_INTEGRITY_PROJECT_NUMBER: "123456789012", PLAY_INTEGRITY_SERVICE_ACCOUNT: SA };
+const SA = "play@example.iam.gserviceaccount.com";
+const PROVIDER = "projects/123456789012/locations/global/workloadIdentityPools/vercel/providers/vercel";
+const PLAY_ENV = { VERCEL_ENV: "production", APPLE_TEAM_ID: "ABCDE12345", PLAY_INTEGRITY_PROJECT_NUMBER: "123456789012", PLAY_INTEGRITY_SERVICE_ACCOUNT: SA, PLAY_INTEGRITY_PROVIDER: PROVIDER };
 
 // What Google returns for the real app on a real phone, bound to `hash`.
 function goodVerdict(hash: string, over: any = {}) {
@@ -299,4 +300,60 @@ test("the Play signing certificate can be pinned", async () => {
   process.env.PLAY_CERT_SHA256 = "cd".repeat(32);
   assert.equal(play.playVerdictProblem(v, "h"), "certificate");
   delete process.env.PLAY_CERT_SHA256;
+});
+
+test("Play Integrity needs all three settings, and a key file pasted by mistake doesn't count", async () => {
+  const play = await import("../lib/playIntegrity");
+  setEnv({ ...PLAY_ENV });
+  assert.equal(play.playConfigured(), true);
+  for (const k of ["PLAY_INTEGRITY_PROJECT_NUMBER", "PLAY_INTEGRITY_SERVICE_ACCOUNT", "PLAY_INTEGRITY_PROVIDER"]) {
+    setEnv({ ...PLAY_ENV, [k]: undefined });
+    assert.equal(play.playConfigured(), false, k);
+  }
+  setEnv({ ...PLAY_ENV, PLAY_INTEGRITY_SERVICE_ACCOUNT: JSON.stringify({ client_email: SA, private_key: "x" }) });
+  assert.equal(play.playConfigured(), false);
+});
+
+test("Google is reached without a key: Vercel's token is swapped, then used as the service account, and reused", async () => {
+  setEnv({ ...PLAY_ENV });
+  const play = await import("../lib/playIntegrity");
+  play.setPlayDecoderForTests(null);
+  const realFetch = globalThis.fetch;
+  const calls: { url: string; auth: string | null; body: any }[] = [];
+  let refuse = "";
+  globalThis.fetch = (async (url: any, init: any) => {
+    const u = String(url);
+    calls.push({ url: u, auth: init.headers.authorization || null, body: JSON.parse(init.body) });
+    if (refuse && u.includes(refuse)) return new Response(JSON.stringify({ error: "no" }), { status: 403 });
+    if (u.includes("sts.googleapis.com")) return Response.json({ access_token: "federated" });
+    if (u.includes("iamcredentials")) return Response.json({ accessToken: "as-service-account", expireTime: new Date(Date.now() + 3600_000).toISOString() });
+    return Response.json({ tokenPayloadExternal: { ok: true } });
+  }) as any;
+  const audiences: string[] = [];
+  const vercel = async (a: string) => (audiences.push(a), "vercel-token");
+  try {
+    play.setVercelTokenForTests(vercel);
+    assert.deepEqual(await play.decodePlayToken("play-token"), { ok: true });
+    assert.deepEqual(audiences, [`https://iam.googleapis.com/${PROVIDER}`]);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[0].body.audience, `//iam.googleapis.com/${PROVIDER}`);
+    assert.equal(calls[0].body.subjectToken, "vercel-token");
+    assert.match(calls[1].url, /serviceAccounts\/play%40example\.iam\.gserviceaccount\.com:generateAccessToken$/);
+    assert.equal(calls[1].auth, "Bearer federated");
+    assert.deepEqual(calls[1].body.scope, ["https://www.googleapis.com/auth/playintegrity"]);
+    assert.match(calls[2].url, /com\.mentorsmd\.app:decodeIntegrityToken$/);
+    assert.equal(calls[2].auth, "Bearer as-service-account");
+    assert.deepEqual(calls[2].body, { integrity_token: "play-token" });
+    // The next sign-in reuses the access token.
+    await play.decodePlayToken("another");
+    assert.equal(calls.length, 4);
+    // A refusal at any step stops the check.
+    for (const host of ["sts.googleapis.com", "iamcredentials", "playintegrity.googleapis.com"]) {
+      play.setVercelTokenForTests(vercel);
+      refuse = host;
+      await assert.rejects(play.decodePlayToken("t"), /refused/, host);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
