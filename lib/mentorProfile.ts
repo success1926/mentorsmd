@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isDemo, listedForDemo } from "@/lib/demo";
 import { isMentorListed, isMentorVisible } from "@/lib/mentor";
 import { offersFor } from "@/lib/offers";
 import { publicCache, toDate } from "@/lib/publicCache";
@@ -81,6 +82,8 @@ type Viewer = { id?: string | null; role?: string | null };
 export async function mentorProfileView(id: string, viewer: Viewer) {
   const viewerRole = viewer.role;
   const viewerId = viewer.id;
+  // Demo mentors exist only for demo logins and Admin (lib/demo.ts).
+  if (isDemo(id) && !isDemo(viewerId) && viewerRole !== "ADMIN") return null;
   // Preview (mentor area v2): the mentor looking at their own profile sees
   // it exactly as students do, even while it's hidden, plus offers students
   // can't see yet (the Hourly offer switched off, or no rate set), marked
@@ -124,8 +127,9 @@ export async function mentorProfileView(id: string, viewer: Viewer) {
   });
 
   const { role, profileStatus, pausedUntil, acceptsMinors, safetyHoldAt, profileCompleteAt, hasAdmissionsRoles, admissionsRoles, languages, ...publicSeller } = seller;
-  const available = isMentorVisible({ profileStatus, pausedUntil });
-  const listed = isMentorListed({ profileStatus, pausedUntil, safetyHoldAt, profileCompleteAt });
+  const demo = !preview && listedForDemo(viewerId, seller);
+  const available = demo || isMentorVisible({ profileStatus, pausedUntil });
+  const listed = demo || isMentorListed({ profileStatus, pausedUntil, safetyHoldAt, profileCompleteAt });
   // Why the profile is hidden, for the preview banner (the mentor only).
   const previewState: PreviewState = !preview
     ? null

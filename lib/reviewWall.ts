@@ -26,7 +26,7 @@ function testimonialItems(testimonials: Testimonial[]): WallItem[] {
 // initial). If the reviews can't be read, the testimonials still show.
 // The newest real reviews as wall items, shared by all visitors for up to a
 // minute (lib/publicCache.ts).
-const cachedReviewItems = publicCache("wall-reviews-v1", async (take: number): Promise<WallItem[]> =>
+const cachedReviewItems = publicCache("wall-reviews-v2", async (take: number): Promise<WallItem[]> =>
   (await getWallReviews(take)).map((r) => {
     const [first, second] = r.buyer.name.split(" ");
     return {

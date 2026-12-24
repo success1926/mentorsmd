@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { isDemo } from "@/lib/demo";
 import { adminEmailsWith } from "@/lib/adminRecipients";
 import { logAdminAction } from "@/lib/adminLog";
 import {
@@ -74,7 +75,8 @@ export async function createFlag(f: NewFlag) {
         dedupeKey: f.dedupeKey ?? null,
       },
     });
-    if (flag.severity >= 3) await emailAdminsAboutFlag(flag.id);
+    // Flags raised while testing with demo accounts don't email the team.
+    if (flag.severity >= 3 && !isDemo(flag.subjectUserId) && !isDemo(flag.reporterId)) await emailAdminsAboutFlag(flag.id);
     return flag;
   } catch (err) {
     console.error("Couldn't save a safety flag:", err);

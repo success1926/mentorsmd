@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentAdmin } from "@/lib/adminTeam";
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 import { CYCLE_RESULTS_ON } from "@/lib/cycleResults";
 
 export const dynamic = "force-dynamic";

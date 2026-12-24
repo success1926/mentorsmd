@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentAdmin } from "@/lib/adminTeam";
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 import { hoursSummary } from "@/lib/hours";
 import { finishPhase } from "@/lib/finishing";
 import { openDispute, unpaidValueCents } from "@/lib/payoutRules";

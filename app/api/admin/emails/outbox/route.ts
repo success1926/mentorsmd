@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 import { currentAdmin } from "@/lib/adminTeam";
 import { logAdminAction } from "@/lib/adminLog";
 import { EMAILS, waitLabel } from "@/lib/emailTemplates";

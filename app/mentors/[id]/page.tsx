@@ -6,6 +6,7 @@ import { toDate } from "@/lib/publicCache";
 import { cachedPublicProfile, mentorProfileView } from "@/lib/mentorProfile";
 import { ProfileClient } from "./ProfileClient";
 import { ProfileAbout, ProfileBody, ReviewList } from "./ProfileStatic";
+import { isDemo } from "@/lib/demo";
 import { firstName } from "@/lib/format";
 import { getSchoolLogos } from "@/lib/schoolLogos";
 import type { Metadata } from "next";
@@ -19,6 +20,7 @@ export const dynamic = "force-dynamic";
 // link previews ("Varun Challa, BS/MD Student | MentorsMD"). Hidden or
 // removed profiles get a plain title so nothing about them leaks.
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  if (isDemo(params.id)) return { title: "Mentor Profile", robots: { index: false } };
   const data = await cachedPublicProfile(params.id).catch(() => null);
   const s = data?.seller;
   if (!s || s.role !== "SELLER") return { title: "Mentor Profile" };

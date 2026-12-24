@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { syncProfileComplete } from "@/lib/profileSync";
 import { prisma } from "@/lib/prisma";
+import { DEMO_PREFIX, isDemo } from "@/lib/demo";
 import { MAX_BUNDLES, MAX_SPECIALIZED } from "@/lib/options";
 import { parseOffer } from "@/lib/offerInput";
 import { offerPrice } from "@/lib/pricing";
@@ -29,8 +30,11 @@ export async function GET(req: Request) {
     sellerId = viewer.id;
   }
 
+  // Demo mentors' packages only for demo logins, who see only those (lib/demo.ts).
+  const demo = !mine && isDemo(sessionUser(await getSession().catch(() => null))?.id);
+  const whose = demo ? { seller: { id: { startsWith: DEMO_PREFIX } } } : { NOT: { sellerId: { startsWith: DEMO_PREFIX } } };
   const gigs = await prisma.gig.findMany({
-    where: mine ? { sellerId, OR: [{ active: true }, { kind: "HOURLY" }] } : { ...bookableGigWhere, ...(sellerId ? { sellerId } : {}) },
+    where: mine ? { sellerId, OR: [{ active: true }, { kind: "HOURLY" }] } : { ...bookableGigWhere, ...whose, ...(sellerId ? { sellerId } : {}) },
     include: { seller: { select: { id: true, name: true, credential: true, photoUrl: true } } },
     orderBy: { createdAt: "desc" },
     take: 500,

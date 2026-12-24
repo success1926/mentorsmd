@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { OFFER_KINDS } from "@/lib/pricing";
+import { DEMO_PREFIX } from "@/lib/demo";
 
 // Who shows up in browse, on the homepage and can be booked.
 //   ACTIVE                              -> visible
@@ -8,6 +9,7 @@ import { OFFER_KINDS } from "@/lib/pricing";
 export function visibleMentorWhere(now: Date = new Date()): Prisma.UserWhereInput {
   return {
     role: "SELLER",
+    NOT: { id: { startsWith: DEMO_PREFIX } }, // demo mentors: only demo logins see them (lib/demo.ts)
     safetyHoldAt: null, // paused by MentorsMD pending a safety review
     OR: [{ profileStatus: "ACTIVE" }, { profileStatus: "PAUSED", pausedUntil: { lte: now } }],
   };

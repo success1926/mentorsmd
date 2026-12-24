@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentAdmin } from "@/lib/adminTeam";
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 
 // Admin -> Flags: one queue for reports, disputes and automatic flags.
 //   ?view=open (default)  open flags, most severe first, then newest

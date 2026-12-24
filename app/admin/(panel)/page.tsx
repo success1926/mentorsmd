@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 import { currentAdmin } from "@/lib/adminTeam";
 import { can, type AdminPermission } from "@/lib/adminPermissions";
 import { firstAdminPage } from "@/lib/adminNav";
@@ -126,7 +127,8 @@ export default async function AdminOverviewPage() {
       prisma.$queryRaw<{ day: string; n: number }[]>`
         SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/New_York', 'YYYY-MM-DD') AS day,
                COUNT(DISTINCT COALESCE("visitorId", "userId", "id"))::int AS n
-        FROM "ActivityEvent" WHERE "kind" = 'VISIT' AND "createdAt" >= ${thirtyDaysAgo} GROUP BY 1`
+        FROM "ActivityEvent" WHERE "kind" = 'VISIT' AND "createdAt" >= ${thirtyDaysAgo}
+          AND COALESCE("userId", '') NOT LIKE 'demo\\_%' GROUP BY 1`
     ),
     when("insights", () =>
       prisma.activityEvent.groupBy({

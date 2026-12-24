@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { DEMO_PREFIX, isDemo } from "@/lib/demo";
 import { publicCache, toDate } from "@/lib/publicCache";
 import { bookableGigWhere, visibleMentorWhere } from "@/lib/mentor";
 import { completeProfileWhere } from "@/lib/profileCompleteness";
@@ -107,14 +108,15 @@ const gigSelect = {
 // mentor's strongest stages, so hourly-only mentors can be found too.
 // Shared by all visitors for up to a minute (lib/publicCache.ts), one cached
 // result per set of filters.
-const cachedSearch = publicCache("browse-mentors-v4", (f: BrowseFilters) => searchMentorsFresh(f));
+const cachedSearch = publicCache("browse-mentors-v5", (f: BrowseFilters, demo: boolean) => searchMentorsFresh(f, demo));
 
-export async function searchMentors(f: BrowseFilters): Promise<MentorCardData[]> {
-  const cards = await cachedSearch(f);
+// A demo login (viewerId) finds the demo mentors and only them (lib/demo.ts).
+export async function searchMentors(f: BrowseFilters, viewerId?: string | null): Promise<MentorCardData[]> {
+  const cards = await cachedSearch(f, isDemo(viewerId));
   return cards.map((c) => ({ ...c, createdAt: toDate(c.createdAt) }));
 }
 
-async function searchMentorsFresh(f: BrowseFilters): Promise<MentorCardData[]> {
+async function searchMentorsFresh(f: BrowseFilters, demo: boolean): Promise<MentorCardData[]> {
   const now = new Date();
 
   const gigWhere: Prisma.GigWhereInput = {
@@ -128,7 +130,9 @@ async function searchMentorsFresh(f: BrowseFilters): Promise<MentorCardData[]> {
   }
   const offerFiltered = f.format.length + f.price.length > 0;
 
-  const sellerAnd: Prisma.UserWhereInput[] = [visibleMentorWhere(now), completeProfileWhere];
+  const sellerAnd: Prisma.UserWhereInput[] = demo
+    ? [{ role: "SELLER", id: { startsWith: DEMO_PREFIX }, bio: { not: null }, safetyHoldAt: null }]
+    : [visibleMentorWhere(now), completeProfileWhere];
   if (offerFiltered) sellerAnd.push({ gigs: { some: gigWhere } });
   if (f.service.length) {
     const stages = Array.from(new Set(f.service.map((s) => SERVICE_TO_STAGE[s]).filter(Boolean)));
@@ -287,13 +291,16 @@ export async function getFeaturedMentors(take = 4) {
   return all.slice(0, take);
 }
 
-export const getReviewStats = publicCache("review-stats-v1", async () => {
-  const agg = await prisma.review.aggregate({ _avg: { rating: true }, _count: { _all: true } });
+// Reviews left while testing with a demo account never count or show.
+const REAL_REVIEW: Prisma.ReviewWhereInput = { NOT: { buyerId: { startsWith: DEMO_PREFIX } } };
+
+export const getReviewStats = publicCache("review-stats-v2", async () => {
+  const agg = await prisma.review.aggregate({ where: REAL_REVIEW, _avg: { rating: true }, _count: { _all: true } });
   return { avg: agg._avg.rating, count: agg._count._all };
 });
 
 // Reviews good enough for the review wall (homepage and /reviews).
-const WALL_REVIEW_WHERE: Prisma.ReviewWhereInput = { rating: { gte: 4 }, comment: { not: null } };
+const WALL_REVIEW_WHERE: Prisma.ReviewWhereInput = { ...REAL_REVIEW, rating: { gte: 4 }, comment: { not: null } };
 
 export async function getWallReviews(take = 8) {
   return prisma.review.findMany({
