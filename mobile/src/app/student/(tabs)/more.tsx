@@ -23,7 +23,7 @@ export default function More() {
         <Row tt="Settings" ss="Sign-in, phones signed in, delete account" onPress={() => router.push("/student/settings")} />
         <Row tt="Safety and Help" ss="Community guidelines, contact us" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/contact`)} last />
       </View>
-      <Card tone="tint"><TT>Gifts Are Bought on the Website</TT><Note>Give MentorsMD hours at mentorsmd.com/gift. Gifts you receive show up here as credit.</Note></Card>
+      <Card tone="tint"><TT>Received a Gift?</TT><Note>Gifts you receive show up here as MentorsMD credit.</Note></Card>
     </Screen>
   );
 }

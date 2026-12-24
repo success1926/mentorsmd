@@ -6,10 +6,14 @@ import { reportReason } from "@/lib/reportReasons";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { getSession, sessionUser } from "@/lib/session";
 
+const NOT_SAVED = "Your report didn't go through. Please try again.";
+
 // Report a student or mentor (from a conversation, a profile or a package
 // page). Goes to Admin -> Flags. Optionally blocks them at the same time
 // (which also stops new calls on their packages, lib/callBooking.ts).
 //   { subjectUserId, reason, details?, conversationId?, messageId?, orderId?, block? }
+// or a review on a mentor's profile (the phone app); we look up who wrote it:
+//   { reviewId, reason, details? }
 export async function POST(req: Request) {
   const me = sessionUser(await getSession());
   if (!me) return NextResponse.json({ error: "Log in to report someone" }, { status: 401 });
@@ -23,6 +27,27 @@ export async function POST(req: Request) {
   if (!reason) return NextResponse.json({ error: "Pick a reason" }, { status: 400 });
   const details = typeof body.details === "string" ? body.details.trim().slice(0, 2000) : "";
   if (reason.value === "OTHER" && details.length < 5) return NextResponse.json({ error: "Tell us briefly what happened" }, { status: 400 });
+
+  if (typeof body.reviewId === "string") {
+    const review = await prisma.review.findUnique({ where: { id: body.reviewId }, select: { id: true, comment: true, rating: true, buyerId: true, orderId: true } });
+    if (!review || review.buyerId === userId) return NextResponse.json({ error: "Review not found" }, { status: 404 });
+    const flag = await createFlag({
+      kind: "REPORT",
+      source: "USER",
+      severity: reason.severity,
+      reason: `Reported review: ${reason.label}`,
+      details: details || null,
+      evidence: `${review.rating}-star review: ${review.comment || "(no comment)"}`,
+      subjectUserId: review.buyerId,
+      reporterId: userId,
+      conversationId: null,
+      messageId: null,
+      orderId: review.orderId,
+    });
+    if (!flag) return NextResponse.json({ error: NOT_SAVED }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
+
   if (typeof body.subjectUserId !== "string" || body.subjectUserId === userId) return NextResponse.json({ error: "Person not found" }, { status: 404 });
 
   const subject = await prisma.user.findUnique({ where: { id: body.subjectUserId }, select: { id: true, role: true, name: true } });
@@ -68,7 +93,7 @@ export async function POST(req: Request) {
     }
   }
 
-  await createFlag({
+  const flag = await createFlag({
     kind: "REPORT",
     source: "USER",
     severity: reason.severity,
@@ -90,5 +115,7 @@ export async function POST(req: Request) {
     });
   }
 
+  // After the block, so that still happens when saving the report fails.
+  if (!flag) return NextResponse.json({ error: NOT_SAVED }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
