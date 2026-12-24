@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, 
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CompareTick, HeroGlow, useCompareFooter } from "../../components/brand";
 import { useCallbackAll, usePaySheet, useRefresh } from "../../components/shared";
-import { useSafetySheet } from "../../components/safety";
+import { useReviewReport, useSafetySheet } from "../../components/safety";
 import { Btn, Card, Chip, Chips, H, Hdr, Icon, Link, LoadError, Loading, Note, Price, ReadMore, RowV, SchoolList, SchoolLogo, Screen, Small, SS, Stars, TT } from "../../components/ui";
 import { api, dollars, errorText, useApi } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -65,6 +65,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
   const { toast, openSheet, closeSheet } = useOverlay();
   const pay = usePaySheet();
   const safety = useSafetySheet();
+  const reportReview = useReviewReport();
   const footer = useCompareFooter();
   const cmp = useCompare();
   const name1 = firstName(m.name);
@@ -252,7 +253,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
     <>
       <SecTitle a="Reviews" />
       {liveReviews.length ? liveReviews.slice(0, 5).map((r) => (
-        <Card key={r.id}><Stars>{"★".repeat(r.rating)}</Stars>{r.comment ? <Note ink>“{r.comment}”</Note> : null}<Small>{r.author} · {r.bought}</Small></Card>
+        <Card key={r.id}><Stars>{"★".repeat(r.rating)}</Stars>{r.comment ? <Note ink>“{r.comment}”</Note> : null}<Small>{r.author} · {r.bought}</Small>{user ? <Link label="Report This Review" onPress={() => reportReview(r.id)} /> : null}</Card>
       )) : (
         <View style={{ borderWidth: 1, borderStyle: "dashed", borderColor: c.avatar, borderRadius: 10, padding: 16, gap: 2 }}>
           <Text style={{ fontFamily: fonts.displayRegular, fontSize: 21, color: c.ink }}>No Reviews Yet</Text>

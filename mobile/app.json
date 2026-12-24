@@ -13,6 +13,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "MentorsMD uses your camera for video calls with your mentor or student, and to take photos you choose to send.",
         "NSMicrophoneUsageDescription": "MentorsMD uses your microphone for video calls with your mentor or student.",
+        "NSPhotoLibraryAddUsageDescription": "MentorsMD saves a picture to your photos only when you choose to save it.",
         "ITSAppUsesNonExemptEncryption": false
       },
       "privacyManifests": {
@@ -163,6 +164,9 @@
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "plugins": [

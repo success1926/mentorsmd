@@ -14,7 +14,8 @@ import { fonts, useColors } from "../lib/theme";
 // Student sign-up, the same form as the website's (app/signup/page.tsx):
 // date of birth (13 or older), a parent or guardian for 13-17, and the
 // agreement. The website checks everything again (/api/app/auth/signup).
-// Google sign-up and mentor applications open the website.
+// Mentor applications open the website. No Google button here: Apple then
+// asks for an equal private option such as Sign in with Apple (guideline 4.8).
 const open = (path: string) => WebBrowser.openBrowserAsync(SITE + path);
 
 export default function SignUp() {
@@ -85,13 +86,6 @@ export default function SignUp() {
 
   return (
     <Screen edges={["bottom"]} hero={<Hero kind="blue" back size={48} title="Create Your Account" sub="Free for students. Message any vetted mentor before you book." />}>
-      <Btn kind="line" label="Sign Up with Google on mentorsmd.com" onPress={() => open("/signup")} />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ flex: 1, height: 1, backgroundColor: c.rule }} />
-        <Small>or</Small>
-        <View style={{ flex: 1, height: 1, backgroundColor: c.rule }} />
-      </View>
-
       <Field kind="name" label="Full Name" value={name} onChange={setName} />
       <Field kind="newEmail" label="Email" value={email} onChange={setEmail} placeholder="you@example.com" />
       <Field kind="newPassword" secure label="Password" value={pw} onChange={setPw} placeholder="At least 8 characters" />
@@ -114,13 +108,13 @@ export default function SignUp() {
         </View>
       ) : null}
 
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} accessibilityLabel="I agree to the Terms of Service, Privacy Policy and Community Guidelines" onPress={() => setAgreed((a) => !a)} hitSlop={6}
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} accessibilityLabel="I agree to the Terms of Service, Privacy Policy and Community Guidelines, and to messages being checked for safety, including by Anthropic’s AI" onPress={() => setAgreed((a) => !a)} hitSlop={6}
         style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
         <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: agreed ? c.primary : c.edge, backgroundColor: agreed ? c.primary : c.surface, alignItems: "center", justifyContent: "center" }}>
           {agreed ? <Icon name="check" size={15} color={c.onPrimary} /> : null}
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 14.5, lineHeight: 21, color: c.muted }}>
-          I agree to the <Doc label="Terms of Service" path="/terms" />, <Doc label="Privacy Policy" path="/privacy" /> and <Doc label="Community Guidelines" path="/community-guidelines" />.
+          I agree to the <Doc label="Terms of Service" path="/terms" />, <Doc label="Privacy Policy" path="/privacy" /> and <Doc label="Community Guidelines" path="/community-guidelines" />, and to my messages being checked for safety, including by an outside AI service (Anthropic).
         </Text>
       </Pressable>
 

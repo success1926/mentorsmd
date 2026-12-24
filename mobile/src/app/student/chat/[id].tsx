@@ -105,7 +105,7 @@ export default function Chat() {
         {(ctx.loading && !ctx.data) || (msgs.loading && !msgs.data) ? <Loading /> : null}
         {ctx.error && !ctx.data ? <LoadError error={ctx.error} onRetry={ctx.reload} title="Couldn’t Open This Conversation" /> : null}
         {msgs.error && !msgs.data ? <LoadError error={msgs.error} onRetry={msgs.reload} title="Couldn’t Load the Messages" /> : null}
-        {msgs.data && !list.length ? <Bubble who="sys">Say hi. Messaging is free, and you can ask anything before you buy.</Bubble> : null}
+        {msgs.data && !list.length ? <Bubble who="sys">Say hi. Messaging is free, and you can ask anything before you buy. Messages are checked for safety, including by an outside AI service (Anthropic).</Bubble> : null}
         <MessageList list={list} myId={user?.id} />
       </ScrollView>
     </Screen>

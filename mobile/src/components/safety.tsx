@@ -26,6 +26,53 @@ const REASONS: [string, string][] = [
 
 export type SafetyTarget = { userId: string; name: string; conversationId?: string; orderId?: string; messageId?: string };
 
+// A review on a mentor's profile. The website finds who wrote it; the app
+// never learns their id.
+export function useReviewReport() {
+  const { openSheet } = useOverlay();
+  return (reviewId: string) => openSheet(() => <ReviewReportSheet reviewId={reviewId} />);
+}
+
+const REVIEW_REASONS = REASONS.filter(([v]) => ["HARASSMENT", "INAPPROPRIATE", "SCAM", "SPAM", "OTHER"].includes(v));
+
+function ReviewReportSheet({ reviewId }: { reviewId: string }) {
+  const c = useColors();
+  const { closeSheet, toast } = useOverlay();
+  const [reason, setReason] = useState<string | null>(null);
+  const [details, setDetails] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    if (!reason) return setError("Pick a reason.");
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/reports", { body: { reviewId, reason, details: details.trim() || undefined } });
+      closeSheet();
+      toast("Thanks. The MentorsMD team will look at this.");
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <H>Report This Review</H>
+      <Note>Only the MentorsMD team sees this.</Note>
+      <View>
+        {REVIEW_REASONS.map(([v, label], i) => (
+          <Row key={v} tt={label} chevron={false} last={i === REVIEW_REASONS.length - 1} rr={reason === v ? <Icon name="check" color={c.primary} /> : undefined} onPress={() => setReason(v)} />
+        ))}
+      </View>
+      <Field label={reason === "OTHER" ? "What Happened?" : "Anything to Add? (Optional)"} value={details} onChange={setDetails} multiline />
+      {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
+      <Btn kind="red" label={busy ? "Sending…" : "Send Report"} disabled={busy} onPress={send} />
+      <Btn kind="line" label="Cancel" onPress={closeSheet} />
+    </>
+  );
+}
+
 export function useSafetySheet() {
   const { openSheet } = useOverlay();
   return (t: SafetyTarget, onBlocked?: (blocked: boolean) => void) => openSheet(() => <SafetySheet t={t} onBlocked={onBlocked} />);
