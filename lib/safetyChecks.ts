@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 import { createFlag, emailAdminsAboutFlag, flagAdminEmails } from "@/lib/flags";
 import { mentorMetrics, perfIssues } from "@/lib/health";
 import { cleanupRateLimits } from "@/lib/rateLimit";

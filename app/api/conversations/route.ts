@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
+import { DEMO_ONLY, canMeet, isDemo } from "@/lib/demo";
 import { blockBetween } from "@/lib/blocks";
 import { gateBlockReason } from "@/lib/gate";
 import { hoursSummary } from "@/lib/hours";
@@ -32,6 +33,8 @@ export async function POST(req: Request) {
   if (!seller || seller.role !== "SELLER" || seller.profileStatus === "REMOVED") {
     return NextResponse.json({ error: "That mentor doesn't exist" }, { status: 404 });
   }
+  // A demo mentor doesn't exist for real people (lib/demo.ts).
+  if (!canMeet(userId, sellerId)) return NextResponse.json({ error: isDemo(sellerId) ? "That mentor doesn't exist" : DEMO_ONLY }, { status: isDemo(sellerId) ? 404 : 403 });
   if (seller.linkedUserId === userId) return NextResponse.json({ error: OWN_PROFILE }, { status: 403 });
 
   const existing = await prisma.conversation.findUnique({ where: { buyerId_sellerId: { buyerId: userId, sellerId } } });

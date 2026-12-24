@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 import { currentAdmin } from "@/lib/adminTeam";
 import { csvBody, csvResponse } from "@/lib/csv";
 import { EMAILS } from "@/lib/emailTemplates";

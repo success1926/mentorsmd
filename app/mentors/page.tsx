@@ -47,7 +47,8 @@ export default async function BrowsePage({ searchParams }: { searchParams: SP })
   // Specialties and Price are ranked in the browser, so they aren't used to
   // narrow the list here. The search box and link-only filters (format,
   // stage, school type, rating) still narrow it on the server.
-  const [mentors, c, logos] = await Promise.all([searchMentors({ ...filters, best: [], service: [], price: [] }), getSiteContent("mentors"), getSchoolLogos()]);
+  const viewer = (await getServerSession(authOptions).catch(() => null))?.user as { id?: string } | undefined;
+  const [mentors, c, logos] = await Promise.all([searchMentors({ ...filters, best: [], service: [], price: [] }, viewer?.id), getSiteContent("mentors"), getSchoolLogos()]);
   const picks = { best: filters.best, service: filters.service, price: filters.price };
   const fullMatches = mentors.filter((m) => matchMentor(m, picks).full).length;
   await logSearch(filters, fullMatches);

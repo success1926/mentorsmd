@@ -21,6 +21,7 @@
 import crypto from "crypto";
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
+import { DEMO_ONLY, canMeet } from "@/lib/demo";
 import { OWN_PROFILE } from "@/lib/sides";
 import { stripe } from "@/lib/stripe";
 import { siteUrl } from "@/lib/siteUrl";
@@ -66,6 +67,7 @@ async function assertCanBuy(studentId: string, mentorId: string) {
   if (!student || student.role !== "BUYER") throw new CheckoutError("Only student accounts can buy", 403);
   if (!mentor || mentor.role !== "SELLER") throw new CheckoutError("That mentor doesn't exist", 404);
   if (mentor.linkedUserId === studentId) throw new CheckoutError(OWN_PROFILE, 403);
+  if (!canMeet(studentId, mentorId)) throw new CheckoutError(DEMO_ONLY, 403);
   if (!isMentorListed(mentor)) throw new CheckoutError("This mentor isn't taking new orders right now");
   const payouts = await payoutsState(mentor.stripeAccountId);
   if (payouts === "unknown") throw new CheckoutError("We can't take payments right now. Please try again in a few minutes.", 503);

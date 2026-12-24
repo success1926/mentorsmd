@@ -21,9 +21,9 @@ export async function GET(req: Request) {
     (sp[k] ||= []).push(v);
   });
   const filters = parseBrowseFilters(sp);
-  const mentors = await searchMentors(filters);
-
   const viewer = sessionUser(await getSession().catch(() => null));
+  const mentors = await searchMentors(filters, viewer?.id);
+
   logBrowseSearch(filters, mentors.length, { userId: viewer?.id, role: viewer?.role, userAgent: req.headers.get("user-agent") });
 
   const schoolLogos = await schoolLogosFor(mentors.flatMap((m: any) => [m.medicalSchool, m.undergradSchool, ...(m.clientSchools || [])]));

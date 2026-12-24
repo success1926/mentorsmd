@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { KIND_LABEL as OFFER_KIND_LABEL } from "@/lib/pricing";
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 import { PLATFORM_FEE_PERCENT, feeOf } from "@/lib/fee";
 import { DEFAULT_TIME_ZONE, addDays, dayInZone, fmtDayLabel, isDayString, isValidTimeZone, weekdayOfDay, zonedToUtc } from "@/lib/tz";
 import { FILTER_GROUPS, FORMATS, PRICE_BANDS, SCHOOL_TYPES, SERVICES, STAGES, isValue, labelFor } from "@/lib/options";

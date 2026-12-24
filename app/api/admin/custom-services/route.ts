@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentAdmin } from "@/lib/adminTeam";
-import { prisma } from "@/lib/prisma";
+// Demo accounts are left out (lib/demo.ts).
+import { realOnly as prisma } from "@/lib/realOnly";
 
 // Admin: the custom service names mentors typed for "Other" packages,
 // grouped case-insensitively. Several mentors writing the same thing is
