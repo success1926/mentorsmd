@@ -4,6 +4,8 @@ import { currentAdmin } from "@/lib/adminTeam";
 import { realOnly as prisma } from "@/lib/realOnly";
 import { healthBadges, healthLabel } from "@/lib/health";
 import { csvBody, csvResponse } from "@/lib/csv";
+import { isMentorListed } from "@/lib/mentor";
+import { profileFieldsSelect, profileProgress, publishBlockers } from "@/lib/profileCompleteness";
 import { SCHOOL_TYPES, STAGES, labelFor } from "@/lib/options";
 
 // Admin "People" list: mentors or students, with search.
@@ -81,12 +83,38 @@ export async function GET(req: Request) {
   // full scorecard with performance numbers is on each person's View.)
   const badges = await healthBadges(users.map((u) => u.id));
 
+  // Mentors: is the profile on Browse, and if not, what's missing?
+  const listing = new Map(
+    role === "SELLER"
+      ? (
+          await prisma.user.findMany({
+            where: { id: { in: users.map((u) => u.id) } },
+            select: { ...profileFieldsSelect, id: true, profileStatus: true, pausedUntil: true, safetyHoldAt: true, profileCompleteAt: true, publishedByAdminAt: true },
+          })
+        ).map((m) => {
+          const p = profileProgress(m);
+          return [
+            m.id,
+            {
+              listed: isMentorListed(m),
+              publishedByAdmin: !!m.publishedByAdminAt,
+              done: p.done,
+              total: p.total,
+              missing: p.sections.filter((s) => !s.done).map((s) => s.label),
+              blockers: publishBlockers(m),
+            },
+          ] as const;
+        })
+      : []
+  );
+
   return NextResponse.json({
     users: users.map(({ stripeAccountId, ...u }) => {
       const b = badges.get(u.id) || { openFlags: 0, highOpen: 0, upheld90: 0 };
       return {
         ...u,
         payoutsConnected: !!stripeAccountId,
+        listing: listing.get(u.id) ?? null,
         flags: b,
         health: healthLabel({ ...b, onHold: !!u.safetyHoldAt, issueCount: 0 }),
       };

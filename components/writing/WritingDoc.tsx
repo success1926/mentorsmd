@@ -344,8 +344,8 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
               <button type="button" tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); fmt("insertUnorderedList"); }}>• List</button>
               <button type="button" tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); fmt("insertOrderedList"); }}>1. List</button>
               <span className="sep" />
-              <button type="button" tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); fmt("undo"); }} aria-label="Undo">↶</button>
-              <button type="button" tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); fmt("redo"); }} aria-label="Redo">↷</button>
+              <button type="button" tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); fmt("undo"); }} aria-label="Undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg></button>
+              <button type="button" tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); fmt("redo"); }} aria-label="Redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" /></svg></button>
               <button type="button" tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); fmt("removeFormat"); }}>Clear</button>
             </div>
           ) : (

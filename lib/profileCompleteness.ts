@@ -170,3 +170,14 @@ export function profileProgress(u: ProfileFields) {
 export function isProfileComplete(u: ProfileFields) {
   return profileProgress(u).complete;
 }
+
+// Admins can publish a mentor before every section is finished (Admin ->
+// People). These few things still have to be there, or students would find a
+// profile with nothing to read or buy. Empty = it can be published.
+export function publishBlockers(u: ProfileFields): string[] {
+  return [
+    !filled(u.bio) && "a bio",
+    (u.hourlyRateCents ?? 0) < RATE_MIN_CENTS && "an hourly rate",
+    !(u.gigs || []).some((g) => g.active) && "single hours or a package switched on",
+  ].filter(Boolean) as string[];
+}

@@ -93,7 +93,7 @@ export default function MentorHome() {
               <SecH><TT>Finish Your Profile</TT><TT>{m.progress.done} of {m.progress.total}</TT></SecH>
               <Bar pct={(m.progress.done / Math.max(1, m.progress.total)) * 100} />
               <SS>Still to do: {m.progress.missing.join(" · ")}</SS>
-              <Note>{m.listed ? "Every mentor now offers single hours plus at least 2 packages (an hour pack and a bigger package). You’re still on Browse while you add yours." : "Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet."}</Note>
+              <Note>{m.listed && m.progress.missing.some((s) => s !== "Hourly & Packages") ? "Your profile is on Browse, so students can find you now. Finish these steps to help them choose you." : m.listed ? "Every mentor now offers single hours plus at least 2 packages (an hour pack and a bigger package). You’re still on Browse while you add yours." : "Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet."}</Note>
             </Card>
           ) : null}
 

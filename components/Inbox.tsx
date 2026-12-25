@@ -425,7 +425,7 @@ function Thread({ conversationId }: { conversationId: string }) {
                 handleSend();
               }
             }}
-            placeholder="Write a message…"
+            placeholder="Message…"
             aria-label="Message"
           />
           <button onClick={() => handleSend()} disabled={sending} className="btn btn-primary">Send</button>

@@ -55,6 +55,10 @@ export function People() {
 
   const { ask, notify, dialog } = useConfirm();
 
+  // Mentors only: everyone, on Browse, or not (which is where Publish is).
+  const [show, setShow] = useState<"all" | "listed" | "hidden">("all");
+  const shown = role === "SELLER" && show !== "all" ? users?.filter((u) => !!u.listing?.listed === (show === "listed")) : users;
+
   // Sends the change; returns an error message for the pop-up, or nothing.
   async function send(u: any, action: string, reason?: string, both = false): Promise<string | void> {
     const res = await fetch(`/api/admin/users/${u.id}`, {
@@ -99,6 +103,27 @@ export function People() {
         confirmLabel: "Pause",
         run: (reason) => send(u, action, reason || undefined),
       });
+    } else if (action === "publish" && u.listing.blockers.length) {
+      await notify("Not Ready to Publish", `${u.name}'s profile still needs ${u.listing.blockers.join(", ")}.`);
+    } else if (action === "publish") {
+      const missing: string[] = u.listing.missing;
+      await ask({
+        title: `Publish ${u.name}'s Profile?`,
+        body: [
+          "Students will see it on Browse right away.",
+          missing.length ? `Not finished yet: ${missing.join(", ")}. The mentor can still add ${missing.length === 1 ? "it" : "them"} later.` : "",
+          u.payoutsConnected ? "" : "Payouts aren't set up, so students can't buy until the mentor does that.",
+        ].filter(Boolean).join(" "),
+        confirmLabel: "Publish",
+        run: () => send(u, action),
+      });
+    } else if (action === "unpublish") {
+      await ask({
+        title: `Unpublish ${u.name}'s Profile?`,
+        body: "It's hidden from Browse until the mentor finishes every section, or you publish it again. Packages students already bought carry on.",
+        confirmLabel: "Unpublish",
+        run: () => send(u, action),
+      });
     } else {
       const err = await send(u, action);
       if (err) notify("Couldn't Update", err);
@@ -106,10 +131,16 @@ export function People() {
   }
   return (
     <section className="stack-sm">
-      {dialog}
       <PeopleTabs role={role} counts={counts} />
-      <div className="row" style={{ gap: 8 }}>
-        <input className="input grow" type="search" style={{ marginBottom: 0 }} placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <input className="input grow" type="search" style={{ marginBottom: 0, flexBasis: 220 }} placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
+        {role === "SELLER" && (
+          <select className="input" style={{ marginBottom: 0, width: "auto" }} value={show} onChange={(e) => setShow(e.target.value as typeof show)} aria-label="Show mentors">
+            <option value="all">All Mentors</option>
+            <option value="listed">On Browse</option>
+            <option value="hidden">Not on Browse</option>
+          </select>
+        )}
         <a className="btn btn-sm" href={`/api/admin/users?${new URLSearchParams({ role, format: "csv", ...(q.trim() ? { q: q.trim() } : {}) })}`} download>Download CSV</a>
       </div>
       {failed && <LoadFailed onRetry={load} />}
@@ -122,9 +153,14 @@ export function People() {
         ) : (
           <EmptyState>Nothing here yet.</EmptyState>
         ))}
-      {!!users?.length && (
+      {!!users?.length && shown?.length === 0 && (
+        <EmptyState action={<button type="button" className="btn btn-sm" onClick={() => setShow("all")}>Show All Mentors</button>}>
+          {show === "listed" ? "No mentors here are on Browse yet." : "Every mentor here is on Browse."}
+        </EmptyState>
+      )}
+      {!!shown?.length && (
       <div className="card" style={{ padding: "4px 20px" }}>
-        {users.map((u) => (
+        {shown.map((u) => (
             <div key={u.id} className="list-row" style={{ flexWrap: "wrap" }}>
               <div className="row grow" style={{ gap: 12, flexWrap: "nowrap", minWidth: 220 }}>
               {u.photoUrl ? (
@@ -148,12 +184,21 @@ export function People() {
               {u.linkedUser && <button type="button" className="badge badge-brand" style={{ border: 0, cursor: "pointer" }} onClick={() => setViewing(u.linkedUser.id)} aria-haspopup="dialog">Also a {u.linkedUser.role === "SELLER" ? "Mentor" : "Student"}{u.linkedUser.removedByAdmin ? " (Removed)" : ""}</button>}
               {role === "SELLER" && u.acceptsMinors === false && <span className="badge">18+ Students Only</span>}
               {u.safetyHoldAt && <span className="badge badge-danger">On Hold</span>}
-              {u.profileStatus === "ACTIVE" && !u.safetyHoldAt && <span className="badge badge-success">Active</span>}
+              {u.profileStatus === "ACTIVE" && !u.safetyHoldAt && !u.listing && <span className="badge badge-success">Active</span>}
+              {u.listing?.listed && <span className="badge badge-success">On Browse</span>}
+              {u.listing && u.listing.done < u.listing.total && <span className="badge badge-warning" title={`Missing: ${u.listing.missing.join(", ")}`}>Profile {u.listing.done} of {u.listing.total}</span>}
+              {u.listing && !u.listing.listed && u.profileStatus === "ACTIVE" && !u.safetyHoldAt && <span className="badge">Not on Browse</span>}
               {u.profileStatus === "PAUSED" && !u.safetyHoldAt && <span className="badge badge-warning">Paused</span>}
               {u.profileStatus === "REMOVED" && <span className="badge badge-danger">{u.removedByAdmin ? "Removed by Admin" : "Removed by Mentor"}</span>}
               {role === "SELLER" && !u.payoutsConnected && <span className="badge">No Payouts</span>}
               <div className="row-wrap" style={{ gap: 6 }}>
                 <button type="button" className="btn btn-sm" onClick={() => setViewing(u.id)} aria-haspopup="dialog">View</button>
+                {u.listing && !u.listing.listed && u.profileStatus === "ACTIVE" && !u.safetyHoldAt && (
+                  <button className="btn btn-sm btn-primary" onClick={() => act(u, "publish")}>Publish</button>
+                )}
+                {u.listing?.listed && u.listing.publishedByAdmin && u.listing.done < u.listing.total && (
+                  <button className="btn btn-sm" onClick={() => act(u, "unpublish")}>Unpublish</button>
+                )}
                 {u.profileStatus !== "REMOVED" && !u.safetyHoldAt && (role === "BUYER" || u.profileStatus === "ACTIVE") && (
                   <button className="btn btn-sm" onClick={() => act(u, "pause")}>Pause</button>
                 )}
@@ -174,7 +219,9 @@ export function People() {
       </div>
       )}
       {!!users && users.length >= 200 && <p className="text-muted small">Showing the newest 200. Search to find someone else, or download the CSV for everyone.</p>}
-      <PersonDrawer id={viewing} name={users?.find((u) => u.id === viewing)?.name} onClose={() => setViewing(null)} />
+      <PersonDrawer id={viewing} name={users?.find((u) => u.id === viewing)?.name} onClose={() => setViewing(null)} onAct={act} />
+      {/* After the panel, so "Publish?" opens on top of it. */}
+      {dialog}
     </section>
   );
 }
@@ -182,28 +229,31 @@ export function People() {
 // The person's details, in a panel from the right (styled in admin.css as
 // .adm-drawer): status, health and flags, profile, credit, activity and
 // packages, each its own section. Loads fresh each time it opens.
-function PersonDrawer({ id, name, onClose }: { id: string | null; name?: string; onClose: () => void }) {
+type Act = (u: any, action: string) => Promise<void>;
+
+function PersonDrawer({ id, name, onClose, onAct }: { id: string | null; name?: string; onClose: () => void; onAct: Act }) {
   return (
     <Modal open={!!id} onClose={onClose} label={name ? `${name}: details` : "Person details"} wide>
-      {id && <PersonDetail key={id} id={id} />}
+      {id && <PersonDetail key={id} id={id} onAct={onAct} />}
     </Modal>
   );
 }
 
-function PersonDetail({ id }: { id: string }) {
+function PersonDetail({ id, onAct }: { id: string; onAct: Act }) {
   const [d, setD] = useState<any>(null);
   const canInsights = useAdminCan("insights");
-  useEffect(() => {
-    fetch(`/api/admin/users/${id}`).then((r) => r.json()).then(setD).catch(() => setD({}));
-  }, [id]);
+  const load = useCallback(() => fetch(`/api/admin/users/${id}`).then((r) => r.json()).then(setD).catch(() => setD({})), [id]);
+  useEffect(() => void load(), [load]);
   if (!d) return <div className="adm-drawer"><LoadingBlock lines={6} /></div>;
   if (!d.user) return <div className="adm-drawer"><div className="alert alert-danger">Couldn&apos;t load this person. Close and try again.</div></div>;
   const u = d.user;
   const isMentor = u.role === "SELLER";
+  // What the list's Publish / Unpublish pop-ups need to know.
+  const forAct = isMentor && { ...u, listing: { missing: u.progress.sections.filter((x: any) => !x.done).map((x: any) => x.label), blockers: u.publishBlockers } };
   // Why a mentor with a full profile still isn't on Browse, if they aren't
   // (the same rules as isMentorListed in lib/mentor.ts).
   const pauseOver = u.pausedUntil && new Date(u.pausedUntil) <= new Date();
-  const hidden = u.profileStatus === "REMOVED" ? "Removed" : u.safetyHoldAt ? "On Hold" : u.profileStatus === "PAUSED" && !pauseOver ? "Paused" : !u.profileCompleteAt ? "Not Saved Since Finishing" : "";
+  const hidden = u.profileStatus === "REMOVED" ? "Removed" : u.safetyHoldAt ? "On Hold" : u.profileStatus === "PAUSED" && !pauseOver ? "Paused" : !u.profileCompleteAt ? "Not Published Yet" : "";
   return (
     <div className="adm-drawer">
       <header className="adm-drawer-head">
@@ -278,7 +328,8 @@ function PersonDetail({ id }: { id: string }) {
                   <span className={`badge ${hidden ? "badge-warning" : "badge-success"}`}>{hidden ? `Complete, Not Listed (${hidden})` : "Listed"}</span>
                 ) : (
                   <span className="text-secondary">
-                    (hidden from Browse until finished; missing: {u.progress.sections.filter((x: any) => !x.done).map((x: any) => x.label).join(", ")})
+                    ({u.listed ? (u.publishedByAdminAt ? `published by an admin ${fmtDay(u.publishedByAdminAt)}` : "on Browse") : "hidden from Browse until finished or published"}; missing: {u.progress.sections.filter((x: any) => !x.done).map((x: any) => x.label).join(", ")})
+                    {!u.listed && u.publishBlockers.length > 0 && ` To publish it, it still needs ${u.publishBlockers.join(", ")}.`}
                   </span>
                 )}
               </div>
@@ -287,7 +338,15 @@ function PersonDetail({ id }: { id: string }) {
             <div className="row-wrap small">
               {u.gigs.map((g: any) => <span key={g.id} className="badge badge-brand">{g.title} · {money(g.price)}</span>)}
             </div>
-            <Link href={`/mentors/${u.id}`} className="link small">Open Public Profile →</Link>
+            <div className="row-wrap">
+              {u.profileStatus === "ACTIVE" && !u.safetyHoldAt && !u.listed && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => onAct(forAct, "publish").then(load)}>Publish Profile</button>
+              )}
+              {u.listed && u.publishedByAdminAt && !u.progress.complete && (
+                <button type="button" className="btn btn-sm" onClick={() => onAct(forAct, "unpublish").then(load)}>Unpublish</button>
+              )}
+              <Link href={`/mentors/${u.id}`} className="link small">Open Public Profile →</Link>
+            </div>
           </>
         )}
       </DrawerSection>

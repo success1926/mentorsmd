@@ -143,7 +143,7 @@ function MentorDashboard() {
           {profile?.listed ? (
             <div className="hidden-note">
               <Icon d={ICONS.alert} size={16} />
-              <span><b>Every mentor now offers single hours plus at least 2 packages</b> (an hour pack and a bigger package). You&apos;re still on Browse while you add yours.</span>
+              {missing.some((s) => s.key !== "offers") ? <span><b>Your profile is on Browse.</b> Students can find you now. Finish the steps above to help them choose you.</span> : <span><b>Every mentor now offers single hours plus at least 2 packages</b> (an hour pack and a bigger package). You&apos;re still on Browse while you add yours.</span>}
             </div>
           ) : (
             <div className="hidden-note">

@@ -132,7 +132,7 @@ export async function deleteAccount(userId: string): Promise<void> {
         mentorStage: null, undergradSchool: null, schoolType: null, backgrounds: [], hasAdmissionsRoles: null, admissionsRoles: Prisma.DbNull,
         yearsAdvising: null, applicantsSupported: null, strongestStages: [], specialtyInterest: null, researchSummary: null,
         bestFor: [], bestForOther: null, highlights: [], knownFor: [], languages: Prisma.DbNull, funFact: null,
-        hourlyRateCents: null, profileCompleteAt: null,
+        hourlyRateCents: null, profileCompleteAt: null, publishedByAdminAt: null,
         studentApplyYear: null, studentStage: null, studentDegree: null, studentSchool: null, studentHelpWith: [], studentAbout: null, studentProfileAt: null,
         dateOfBirth: null, writingParentView: false,
         // Calendars, Stripe, 2-step
