@@ -3,14 +3,18 @@
 // change one of the 10 sections: the profile editor, the photo, the hourly
 // rate, an admin edit. Server only.
 import { prisma } from "@/lib/prisma";
-import { isProfileComplete, offersMissing, profileFieldsSelect } from "@/lib/profileCompleteness";
+import { isProfileComplete, offersMissing, profileFieldsSelect, publishBlockers } from "@/lib/profileCompleteness";
 
 export async function syncProfileComplete(userId: string) {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { ...profileFieldsSelect, role: true, profileCompleteAt: true } });
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { ...profileFieldsSelect, role: true, profileCompleteAt: true, publishedByAdminAt: true } });
   if (!u || u.role !== "SELLER") return false;
   // Mentors who were already listed before the offers rule (Nov 30 2026)
   // stay listed while they add packages; the step shows as to-do for them.
-  const complete = isProfileComplete(u) || (!!u.profileCompleteAt && isProfileComplete({ ...u, gigs: undefined }));
+  // Published by an admin: listed as long as the essentials are there.
+  const complete =
+    isProfileComplete(u) ||
+    (!!u.profileCompleteAt && isProfileComplete({ ...u, gigs: undefined })) ||
+    (!!u.publishedByAdminAt && publishBlockers(u).length === 0);
   if (complete && !u.profileCompleteAt) {
     await prisma.user.update({ where: { id: userId }, data: { profileCompleteAt: new Date() } });
   } else if (!complete && u.profileCompleteAt) {

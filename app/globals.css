@@ -353,6 +353,12 @@ details.collapse.collapse-inline > .collapse-body { padding: 8px 0 0; }
   .inbox, .inbox-2 { grid-template-columns: 1fr; height: auto; min-height: 0; }
   .inbox-list.has-thread { display: none; }
   .thread-body { max-height: 60vh; min-height: 300px; }
+  /* The reply box stays in view at the bottom of the screen (clip, not
+     hidden: hidden would stop it sticking). */
+  .inbox { overflow: clip; }
+  .thread-compose { position: sticky; bottom: 0; z-index: 2; background: #fff; border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
+  /* Two times and the remove button fit the card on narrow phones. */
+  .hours-row .time-input { padding-left: 8px; padding-right: 6px; flex: 1 1 0; }
   .card, .card-narrow { padding: 20px; }
   .hide-mobile { display: none !important; }
   /* iPhones zoom the whole page in when a field under 16px is tapped. */
@@ -419,7 +425,7 @@ details.collapse.collapse-inline > .collapse-body { padding: 8px 0 0; }
 .cal-date b { display: block; font-size: 22px; color: var(--primary-deep); }
 .notice { font-size: 13px; color: var(--muted); line-height: 1.5; }
 @media (max-width: 560px) {
-  .hours-row { grid-template-columns: 1fr; gap: 6px; }
+  .hours-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }
 
 /* ---- Safety (Phase 4) ---- */

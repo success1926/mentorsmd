@@ -46,7 +46,7 @@ export default function MyProfile() {
             <Sec>
               <Eyebrow>{prog.complete ? "Your Profile Is Complete" : "Finish Your Profile"}</Eyebrow>
               <Bar pct={(prog.done / Math.max(1, prog.total)) * 100} />
-              {!prog.complete && nav.data?.mentor ? <Note>{nav.data.mentor.listed ? "Every mentor now offers single hours plus at least 2 packages (an hour pack and a bigger package). You’re still on Browse while you add yours." : "Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet."}</Note> : null}
+              {!prog.complete && nav.data?.mentor ? <Note>{nav.data.mentor.listed && prog.sections.some((s) => !s.done && s.key !== "offers") ? "Your profile is on Browse, so students can find you now. Finish the steps below to help them choose you." : nav.data.mentor.listed ? "Every mentor now offers single hours plus at least 2 packages (an hour pack and a bigger package). You’re still on Browse while you add yours." : "Your profile is hidden from Browse until it’s complete. Students can’t find you or buy from you yet."}</Note> : null}
               <View>
                 {prog.sections.map((s, i) => (
                   <Row key={s.key} left={<Icon name={s.done ? "check-circle" : "circle"} size={20} color={s.done ? c.okFg : c.faint} />} tt={s.label} ss={!s.done && s.hint ? s.hint : undefined}

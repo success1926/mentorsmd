@@ -155,6 +155,10 @@ model User {
   // saved: when all 10 sections were last complete. Null = incomplete,
   // hidden from Browse and can't be bought from.
   profileCompleteAt   DateTime?
+  // An admin put this mentor on Browse before every section was finished
+  // (Admin -> People -> Publish). They stay listed while the essentials are
+  // there (publishBlockers in lib/profileCompleteness.ts). Null = not used.
+  publishedByAdminAt  DateTime?
 
   // ---- Calls & calendars ----
   // calLink / calWebhookSecret: Cal.com, no longer used since Phase 3

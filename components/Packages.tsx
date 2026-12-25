@@ -512,7 +512,9 @@ export function HoursLog({ entries }: { entries: any[] }) {
 // ---------- Mentor: log written work ----------
 
 export function LogWrittenWork({ order, onLogged }: { order: any; onLogged: () => void }) {
-  const today = new Date().toISOString().slice(0, 10);
+  // Today where the mentor is (the UTC day is already tomorrow on a US evening).
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const [minutes, setMinutes] = useState<30 | 60>(60);
   const [day, setDay] = useState(today);
   const [note, setNote] = useState("");
