@@ -3,10 +3,12 @@ import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { Headline, useHeadlineSize } from "../components/headline";
 import { Painted, useReducedMotion, usePaint, type PaintKind } from "../components/paint";
 import { Btn, Btns2, Half, H, Icon, Link, Loading, Logo, Note, Screen, SchoolLogo, SS, TT } from "../components/ui";
 import { areaFor, useAuth } from "../lib/auth";
 import { searchLive, type Mentor, useLoad } from "../lib/live";
+import { landed, rest, spots } from "../lib/opening";
 import { fonts, useColors } from "../lib/theme";
 
 // The first screen before signing in: what MentorsMD is, real mentors, and
@@ -48,6 +50,7 @@ function WelcomeBody() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const headline = useHeadlineSize();
   const schoolsY = useRef(0);
   const [seen, setSeen] = useState(false);
   const [photosSeen, setPhotosSeen] = useState(true);
@@ -56,20 +59,23 @@ function WelcomeBody() {
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} scrollEventThrottle={64} onScroll={(e) => { setPhotosSeen(e.nativeEvent.contentOffset.y < height * 0.8); if (!seen && e.nativeEvent.contentOffset.y + height > schoolsY.current + 120) setSeen(true); }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }} accessible accessibilityLabel="MentorsMD">
-            <Logo size={32} />
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 19, letterSpacing: -0.3, color: c.ink }}>Mentors<Text style={{ color: c.primary }}>MD</Text></Text>
+            <Animated.View ref={(v) => { spots.logo = v; }} collapsable={false} style={{ opacity: landed }}><Logo size={32} /></Animated.View>
+            <Animated.Text style={{ fontFamily: fonts.bodyBold, fontSize: 19, letterSpacing: -0.3, color: c.ink, opacity: rest }}>Mentors<Text style={{ color: c.primary }}>MD</Text></Animated.Text>
           </View>
           <Link label="Log In" onPress={() => router.push("/sign-in")} style={{ paddingVertical: 8 }} />
         </View>
 
         <View style={{ paddingHorizontal: 20, paddingTop: 14, gap: 16 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.displaySemi, fontSize: 52, lineHeight: 54, letterSpacing: -1.8, color: c.ink }}>Your White Coat Starts Here</Text>
-          <Note ink style={{ fontSize: 17, lineHeight: 25 }}>One-on-one help from med students, residents, gap-year students and more, every one vetted by our senior team.</Note>
-          <Btns2>
-            <Half><Btn kind="dark" label="Get Started" onPress={() => router.push("/sign-up")} /></Half>
-            <Half><Btn kind="line" label="Browse Mentors" onPress={() => router.push("/browse")} /></Half>
-          </Btns2>
-          <WelcomePhotos seen={photosSeen} />
+          {/* The opening animation lands on the logo and this headline (components/opening.tsx). */}
+          <Animated.View ref={(v) => { spots.headline = v; }} collapsable={false} accessible accessibilityRole="header" accessibilityLabel="Your White Coat Starts Here" style={{ opacity: landed, alignSelf: "flex-start" }}><Headline size={headline} /></Animated.View>
+          <Animated.View style={{ gap: 16, opacity: rest }}>
+            <Note ink style={{ fontSize: 17, lineHeight: 25 }}>One-on-one help from med students, residents, gap-year students and more, every one vetted by our senior team.</Note>
+            <Btns2>
+              <Half><Btn kind="dark" label="Get Started" onPress={() => router.push("/sign-up")} /></Half>
+              <Half><Btn kind="line" label="Browse Mentors" onPress={() => router.push("/browse")} /></Half>
+            </Btns2>
+            <WelcomePhotos seen={photosSeen} />
+          </Animated.View>
         </View>
 
         <View onLayout={(e) => {

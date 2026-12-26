@@ -193,7 +193,7 @@ export default async function HomePage() {
 
   return (
     <div>
-      {MOMENTS.firstVisitIntro && <FirstVisitIntro mentors={mentors.slice(0, 24).map((m) => ({ id: m.id, name: m.name, photoUrl: m.photoUrl }))} />}
+      {MOMENTS.firstVisitIntro && <FirstVisitIntro />}
       <PageSections page="home" layout={c.layout} sections={sections} navGap="hero" />
     </div>
   );

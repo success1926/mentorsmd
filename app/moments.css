@@ -128,20 +128,32 @@
   .mm-hover-on .nav-links a { text-decoration: none !important; background: linear-gradient(var(--nav-active), var(--nav-active)) left calc(100% + 0px) / 0 2px no-repeat; padding-bottom: 6px; margin-bottom: -6px; transition: background-size .25s cubic-bezier(.2, .8, .2, 1); }
   .mm-hover-on .nav-links a:hover, .mm-hover-on .nav-links a[aria-current="page"] { background-size: 100% 2px; }
 }
-/* 18. Homepage intro (components/FirstVisitIntro.tsx). Hidden unless the <head> script added "mm-intro"; hides
-   itself after 6s even if the page's script never runs. */
+/* 18. Homepage intro (components/FirstVisitIntro.tsx). Hidden unless the <head> script added "mm-intro". The cap draws
+   itself with CSS alone, so it starts with the first frame. Until the page's script takes over ("mm-intro-js"), the
+   cover lifts by itself after 5s, in case that script never runs. */
 .mm-intro-ov { display: none; }
-html.mm-intro body { overflow: hidden; }
+html.mm-intro body { animation: mmIntroLock 5s; }
+html.mm-intro.mm-intro-js body { animation: none; overflow: hidden; }
+@keyframes mmIntroLock { from, to { overflow: hidden; } }
 /* .site-main is its own layer (isolation in globals.css), so lift the whole layer above the top bar while the intro shows. */
 html.mm-intro .site-main, .site-main:has(> div > .mm-intro-ov[style*="flex"]) { z-index: 9000; }
-html.mm-intro .mm-intro-ov { display: flex; animation: mmIntroSafety 0s 6s forwards; }
-.mm-intro-ov { position: fixed; inset: 0; z-index: 9000; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 46%, #fff 0%, #F3EFFF 70%); cursor: pointer; }
-.mm-iv-links { position: absolute; left: 50%; top: 46%; overflow: visible; }
-.mm-iv-bub { position: absolute; left: 50%; top: 46%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 600 18px var(--font-body, sans-serif); color: #2B1F6B; border: 3px solid #fff; box-shadow: 0 10px 24px -12px rgba(43, 31, 107, .5); opacity: 0; }
-.mm-iv-bub img { width: 100%; height: 100%; object-fit: cover; }
-.mm-iv-logo { position: absolute; left: 50%; top: 46%; translate: -50% -50%; opacity: 0; }
-.mm-iv-logo > svg { display: block; }
-.mm-iv-line { position: absolute; left: 0; right: 0; top: calc(46% + 70px); text-align: center; font: italic 400 clamp(20px, 3vw, 26px) var(--font-display, serif); color: #3F24B0; opacity: 0; padding: 0 20px; text-shadow: 0 0 12px #fff, 0 0 4px #fff; }
+html.mm-intro .mm-intro-ov { display: flex; animation: mmIntroSafety 0s 5s forwards; }
+html.mm-intro-js .mm-intro-ov { animation: none; }
+.mm-intro-ov { position: fixed; inset: 0; z-index: 9000; overflow: hidden; cursor: pointer; }
+.mm-iv-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #fff 0%, #F3EFFF 70%); }
+.mm-iv-cap { position: absolute; left: 50%; top: 46%; width: min(210px, 44vw, 34vh); height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); overflow: visible; }
+.mm-iv-title { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.mm-iv-word { display: inline-block; }
+.mm-iv-edge { stroke-dasharray: 1 2; animation: mmIvDraw .8s cubic-bezier(.65, 0, .35, 1) backwards, mmIvGone .23s forwards; }
+.mm-iv-cord { stroke-dasharray: 1 2; animation: mmIvDraw .23s linear backwards, mmIvShow 0s backwards; }
+.mm-iv-fill { animation: mmIvShow .43s ease-out backwards; }
+.mm-iv-pop { animation: mmIvPop .28s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+.mm-iv-swing { transform-origin: 53px 25.5px; animation: mmIvSwing 1.05s 1.4s ease-out backwards; }
+@keyframes mmIvDraw { from { stroke-dashoffset: 1; } }
+@keyframes mmIvShow { from { opacity: 0; } }
+@keyframes mmIvGone { to { opacity: 0; } }
+@keyframes mmIvPop { from { transform: scale(0); } }
+@keyframes mmIvSwing { 0% { transform: rotate(0); } 17% { transform: rotate(20deg); } 50% { transform: rotate(-12deg); } 80% { transform: rotate(5deg); } 100% { transform: none; } }
 @keyframes mmIntroSafety { to { opacity: 0; visibility: hidden; } }
 
 /* 19. Sign-in welcome (components/SignInWelcome.tsx). The cover holds from the first frame after a full page load; it
