@@ -5,7 +5,8 @@ import { sendSellerInviteEmail } from "@/lib/email";
 import { logAdminAction } from "@/lib/adminLog";
 import { siteUrl } from "@/lib/siteUrl";
 
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("mentors");
   if (!admin) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });

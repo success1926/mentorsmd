@@ -6,7 +6,8 @@ import { getSession, sessionUser } from "@/lib/session";
 
 // "Add hours" on a package: { hours: 1 | 2 | 3 | 5 } at the package's own
 // per-hour rate. Credit first, then Stripe Checkout (lib/hourCheckout.ts).
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = sessionUser(await getSession());
   if (!me || me.role !== "BUYER") {
     return NextResponse.json({ error: "Only the student on this package can add hours" }, { status: 403 });

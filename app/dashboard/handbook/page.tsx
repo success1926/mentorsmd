@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 // What every mentor should know about working as a freelancer on MentorsMD:
 // pricing without haggling, taxes, and working like a professional. Only
 // logged-in mentors (and admins, for Admin -> Website's preview) can open
-// it: /dashboard is a login-only path in middleware.ts, and anyone else is
+// it: /dashboard is a login-only path in proxy.ts, and anyone else is
 // sent home here. Wording: Admin -> Website -> Mentor handbook
 // (mentorHandbook in lib/siteContent.ts; defaults in lib/handbookContent.ts).
 // In preview mode it shows the saved draft.

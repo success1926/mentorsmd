@@ -9,7 +9,8 @@ const DAY = 24 * 3600 * 1000;
 
 // "Send reminder" on an open review request: { mentorId }. At most once a
 // day per request (also not in the first day after asking).
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);

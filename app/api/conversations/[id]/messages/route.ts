@@ -35,7 +35,8 @@ async function assertParticipant(conversationId: string, userId: string) {
 
 // Still useful for loading history when a thread first opens, even though
 // new messages after that arrive instantly over Supabase Realtime.
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 
@@ -62,7 +63,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   return NextResponse.json({ messages: latest.reverse(), hasMore: latest.length === PAGE_SIZE });
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 

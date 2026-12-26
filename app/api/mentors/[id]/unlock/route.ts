@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 // For the mentor's public profile: can this student buy yet (lib/unlock.ts),
 // and their free intro call with this mentor (booked, held, or can book).
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = sessionUser(await getSession());
   if (!me || me.role !== "BUYER") {
     return NextResponse.json({ error: "Log in with a student account" }, { status: 401 });

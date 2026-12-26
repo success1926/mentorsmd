@@ -5,7 +5,8 @@ import { CreditError, refundAsCredit } from "@/lib/creditAdmin";
 
 // Admin -> Disputes: "Refund as credit" on an hours package (full or
 // partial). Money: needs the Orders permission. Body: { amountCents, note }.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("orders");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const body = await readBody(req);

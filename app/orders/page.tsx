@@ -9,10 +9,11 @@ export const dynamic = "force-dynamic";
 // My packages (/orders) is the student's list. Mentors keep their packages
 // on Students & packages, admins in Admin -> Orders & payouts; each package
 // page (/orders/[id]) is shared by all three.
-export default async function OrdersPage({ searchParams }: { searchParams: { id?: string } }) {
+export default async function OrdersPage(props: { searchParams: Promise<{ id?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await getServerSession(authOptions);
   const user = session?.user as any;
-  if (!user) return null; // middleware sends logged-out visitors to /login
+  if (!user) return null; // proxy.ts sends logged-out visitors to /login
   // Old links (/orders?id=…) open the package page, for everyone.
   if (searchParams.id) redirect(`/orders/${encodeURIComponent(searchParams.id)}`);
   if (user.role === "SELLER") redirect("/dashboard/students");

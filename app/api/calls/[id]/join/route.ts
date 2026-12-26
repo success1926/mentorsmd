@@ -12,7 +12,8 @@ import { requireUser } from "@/lib/session";
 //     intro call, which has no order), and
 //   - from 10 minutes before the start until 30 minutes after the end.
 // The token itself also stops working shortly after the call.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;

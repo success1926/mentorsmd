@@ -21,7 +21,7 @@ function ReceiptBadge({ status }: { status: string }) {
 export default async function ReceiptsPage() {
   const session = await getServerSession(authOptions);
   const user = session?.user as any;
-  if (!user) return null; // middleware sends logged-out visitors to /login
+  if (!user) return null; // proxy.ts sends logged-out visitors to /login
   if (user.role !== "BUYER") {
     return (
       <div className="page-narrow">

@@ -26,7 +26,11 @@ const ORDER_STATUS: Record<string, string> = {
 // the receipt, and for a package the hours used and left and the calls,
 // never any messages. Same look as the consenting parent's page
 // (/parent/<token>).
-export default async function GiftParentPage({ params, searchParams }: { params: { token: string }; searchParams: { paid?: string; stripe?: string } }) {
+export default async function GiftParentPage(
+  props: { params: Promise<{ token: string }>; searchParams: Promise<{ paid?: string; stripe?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   let gift = await giftByViewToken(params.token);
   if (!gift) {
     return (

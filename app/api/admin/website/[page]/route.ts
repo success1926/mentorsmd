@@ -7,7 +7,8 @@ import { SITE_PAGES, checkValues, defaultValues, diffFromDefaults, isSitePageKey
 export const dynamic = "force-dynamic";
 
 // One page in Admin -> Website: its fields, defaults, live and draft values.
-export async function GET(_req: Request, { params }: { params: { page: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ page: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("website");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const key = params.page;
@@ -27,7 +28,8 @@ export async function GET(_req: Request, { params }: { params: { page: string } 
 }
 
 // Save draft. Only fields that differ from the built-in defaults are stored.
-export async function PUT(req: Request, { params }: { params: { page: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ page: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("website");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const key = params.page;

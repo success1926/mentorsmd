@@ -9,7 +9,8 @@ import { requireUser } from "@/lib/session";
 // Download one file from a delivery (by its position in the delivery).
 // Only the order's student and mentor, or an admin who can open orders
 // (same rule as /api/orders/[id]), get the file.
-export async function GET(req: Request, { params }: { params: { id: string; index: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string; index: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;

@@ -12,7 +12,8 @@ const MAX_BODY = 100_000;
 //   { title, body, changeType: "MAJOR" | "MINOR", changeNote }   save the draft
 //   { ..., action: "publish" }                                    save and publish
 // Published versions never change; publish a new version instead.
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("legal");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const doc = await prisma.legalDocument.findUnique({ where: { id: params.id } });
@@ -75,7 +76,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 // Delete a draft (published versions are kept forever).
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("legal");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const doc = await prisma.legalDocument.findUnique({ where: { id: params.id } });

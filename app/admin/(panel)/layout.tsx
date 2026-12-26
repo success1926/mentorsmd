@@ -15,7 +15,7 @@ import "./admin.css";
 export const dynamic = "force-dynamic";
 
 // Every admin page except /admin/verify. Logged-out visitors never get
-// here (middleware.ts sends them to /login); admins who haven't finished
+// here (proxy.ts sends them to /login); admins who haven't finished
 // 2-step verification go to /admin/verify; everyone else needs an active
 // admin account. Each section then checks its own permission
 // (components/admin/AdminSection.tsx). The 1-hour "Still there?" logout

@@ -11,7 +11,8 @@ async function adminId() {
 }
 
 // The conversation around a flag (read-only, for the admin's review).
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!(await adminId())) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const flag = await prisma.flag.findUnique({ where: { id: params.id } });
   if (!flag) return NextResponse.json({ error: "Flag not found" }, { status: 404 });
@@ -34,7 +35,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 // Close a flag: { action: DISMISS | WARN | PAUSE | REMOVE | REOPEN, note? }
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await adminId();
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const { action, note } = await readBody(req);

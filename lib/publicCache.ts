@@ -14,6 +14,9 @@ import { finishing } from "@/lib/finishInBackground";
 // The cache stores JSON, so dates come back as text: use toDate on them.
 export const PUBLIC_CACHE_SECONDS = 60;
 export const PUBLIC_DATA_TAG = "public-data";
+// For revalidateTag: the very next visitor gets the new version (the "max"
+// setting would show the old one once more).
+export const EXPIRE_NOW = { expire: 0 };
 
 export function publicCache<A extends unknown[], R>(key: string, fn: (...args: A) => Promise<R>) {
   return unstable_cache(finishing(fn), [key], { revalidate: PUBLIC_CACHE_SECONDS, tags: [PUBLIC_DATA_TAG] });

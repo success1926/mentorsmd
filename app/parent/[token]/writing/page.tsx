@@ -13,7 +13,8 @@ export const metadata = { title: "Writing", robots: { index: false } };
 // The parent page's Writing section: only when the student turned on
 // "Let my parent read my writing" (Writing Room, under 18 with consent).
 // Shared documents only; read-only (lib/writing.ts parentCanSee).
-export default async function ParentWritingPage({ params }: { params: { token: string } }) {
+export default async function ParentWritingPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const consent = await consentByViewToken(params.token);
   if (!consent) notFound();
   const student = await prisma.user.findUnique({ where: { id: consent.userId }, select: { name: true, timeZone: true, writingParentView: true, minorStatus: true } });

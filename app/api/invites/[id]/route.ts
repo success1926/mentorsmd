@@ -7,7 +7,8 @@ import { logAdminAction } from "@/lib/adminLog";
 // immediately (signup looks the code up and won't find it). The delete is
 // conditional on the invite not being REDEEMED, so a coach who signs up at
 // the same moment keeps their account and the redeemed record is kept.
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("mentors");
   if (!admin) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });

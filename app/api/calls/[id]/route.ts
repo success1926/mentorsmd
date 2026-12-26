@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 // One call, for the pre-join screen. Only the student and mentor on the
 // call (and admins) can see it. A free intro call (kind INTRO) has no
 // order: its people are on the call itself.
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const user = me;

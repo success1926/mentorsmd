@@ -14,7 +14,7 @@ import { isPending2faRole } from "@/lib/sessionRules";
 export async function getSession(): Promise<Session | null> {
   let authorization: string | null = null;
   try {
-    authorization = headers().get("authorization");
+    authorization = (await headers()).get("authorization");
   } catch {
     authorization = null;
   }
@@ -42,7 +42,7 @@ const notSignedIn = () => NextResponse.json({ error: "Not authenticated" }, { st
 //   if (me instanceof NextResponse) return me;
 // Answers 401 "Not authenticated" when nobody is signed in, or when the
 // password was right but the 2-step code hasn't been entered yet (the
-// middleware also blocks those, but not on every path; QC Dec 22).
+// proxy.ts also blocks those, but not on every path; QC Dec 22).
 export async function requireUser(): Promise<SessionUser | NextResponse> {
   const me = sessionUser(await getSession());
   return me && !isPending2faRole(me.role) ? me : notSignedIn();

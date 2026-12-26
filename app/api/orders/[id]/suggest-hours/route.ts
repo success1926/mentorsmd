@@ -22,7 +22,8 @@ const NOTE_MAX = 600;
 const COOLDOWN_HOURS = 6;
 const SUGGESTION_PREFIX = "Suggested adding";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const mentorId = me.id;

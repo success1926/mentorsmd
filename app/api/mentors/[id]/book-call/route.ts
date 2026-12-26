@@ -13,7 +13,8 @@ import { getSession, sessionUser } from "@/lib/session";
 //   no orderId: a pay-per-call order at the mentor's hourly rate; answers
 //   { url } (Stripe Checkout, or the paid package when credit covered it),
 //   and the call is booked when the payment clears.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = sessionUser(await getSession());
   if (!me || me.role !== "BUYER") {
     return NextResponse.json({ error: "Only student accounts can book a call" }, { status: 403 });

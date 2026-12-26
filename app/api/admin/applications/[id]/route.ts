@@ -13,7 +13,8 @@ import { logAdminAction } from "@/lib/adminLog";
 //   reopen  - move a declined application back to Pending
 // Someone already invited can be invited again or moved back once their
 // invite was cancelled or ran out.
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("applications");
   if (!admin) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });

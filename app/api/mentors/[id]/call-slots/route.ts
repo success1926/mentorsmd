@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 // "Book a call" with a mentor (?minutes=30|60): open times on their
 // calendar, the student's packages with hours left, and the pay-per-call
 // price for when there are none (lib/bookFromHours.ts).
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = sessionUser(await getSession());
   if (!me || me.role !== "BUYER") {
     return NextResponse.json({ error: "Log in with a student account to book a call" }, { status: 401 });

@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 
 // One document for Admin -> Student writing: every draft, every mentor's
 // comments and the full History. Read-only.
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("writing");
   if (!admin) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   const a = await docForUser(params.id, { id: admin.id, role: "ADMIN" }, true);

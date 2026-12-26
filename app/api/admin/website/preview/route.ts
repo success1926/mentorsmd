@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const key = new URL(req.url).searchParams.get("page");
   if (!isSitePageKey(key)) return NextResponse.json({ error: "Unknown page" }, { status: 404 });
-  draftMode().enable();
+  (await draftMode()).enable();
   const res = NextResponse.redirect(new URL(SITE_PAGES[key].path, req.url));
   res.cookies.set(PREVIEW_PAGE_COOKIE, key, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" });
   return res;

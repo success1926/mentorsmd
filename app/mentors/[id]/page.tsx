@@ -19,7 +19,8 @@ export const dynamic = "force-dynamic";
 // Each listed mentor's own title and description for search results and
 // link previews ("Varun Challa, BS/MD Student | MentorsMD"). Hidden or
 // removed profiles get a plain title so nothing about them leaks.
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   if (isDemo(params.id)) return { title: "Mentor Profile", robots: { index: false } };
   const data = await cachedPublicProfile(params.id).catch(() => null);
   const s = data?.seller;
@@ -43,7 +44,8 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   };
 }
 
-export default async function MentorProfilePage({ params }: { params: { id: string } }) {
+export default async function MentorProfilePage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   const [view, logos] = await Promise.all([mentorProfileView(params.id, { id: (session?.user as any)?.id, role: (session?.user as any)?.role }), getSchoolLogos()]);
   if (!view) notFound();

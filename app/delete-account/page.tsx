@@ -16,7 +16,8 @@ export const metadata = { alternates: { canonical: "/delete-account" },
 // submitting to Google Play (their reviewers read this page).
 const APP_LIVE = process.env.NEXT_PUBLIC_APP_LIVE === "1";
 
-export default function DeleteAccountPage({ searchParams }: { searchParams: { deleted?: string } }) {
+export default async function DeleteAccountPage(props: { searchParams: Promise<{ deleted?: string }> }) {
+  const searchParams = await props.searchParams;
   const done = searchParams.deleted === "1";
   return (
     <div className="page-narrow stack-lg" style={{ gap: 24 }}>

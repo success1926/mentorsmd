@@ -13,7 +13,8 @@ import { runAfterResponse } from "@/lib/request";
 
 // "Ask <mentor> to review": { mentorId, estMinutes, note? }. Emails the
 // mentor and drops a short note in the package's message thread.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);

@@ -13,7 +13,8 @@ async function owner() {
 }
 
 // Resend: a fresh link (the old one stops working), valid 7 more days.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, error } = await owner();
   if (error) return error;
   const invite = await prisma.adminInvite.findUnique({ where: { id: params.id }, include: { adminCustomRole: { select: { name: true } } } });
@@ -33,7 +34,8 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
 }
 
 // Cancel an invite: its link stops working.
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, error } = await owner();
   if (error) return error;
   const invite = await prisma.adminInvite.findUnique({ where: { id: params.id } });

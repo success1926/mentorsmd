@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 // the page in the normal browser, where the person signs in themselves.
 export async function POST(req: Request) {
   if (!appSignInEnabled()) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (!bearerFrom(headers().get("authorization"))) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  if (!bearerFrom((await headers()).get("authorization"))) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   const session = await getSession();
   const me = sessionUser(session);
   const appSid = (session as { appSessionId?: unknown } | null)?.appSessionId;

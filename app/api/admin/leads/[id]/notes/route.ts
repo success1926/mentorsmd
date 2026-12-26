@@ -6,7 +6,8 @@ import { leadsAdmin, parseKind } from "@/lib/leadQueries";
 
 // Add an internal note to a lead or mentor application. Notes are only
 // seen by the admin team, with who wrote them and when.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const body = (await readBody(req)) as { kind?: unknown; body?: unknown };
   const kind = parseKind(body.kind);
   if (!kind) return NextResponse.json({ error: "Unknown kind" }, { status: 400 });

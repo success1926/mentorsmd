@@ -10,7 +10,8 @@ import { leadsAdmin, parseKind } from "@/lib/leadQueries";
 // Mentor applications only take assignedToId here: their Pending /
 // Invited / Declined decision uses the Invite and Decline buttons
 // (/api/admin/applications/[id]).
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const body = (await readBody(req)) as { kind?: unknown; status?: unknown; assignedToId?: unknown };
   const kind = parseKind(body.kind);
   if (!kind) return NextResponse.json({ error: "Unknown kind" }, { status: 400 });

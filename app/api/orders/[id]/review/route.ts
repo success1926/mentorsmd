@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { sendReviewReceivedEmail, SITE_URL } from "@/lib/email";
 import { requireUser } from "@/lib/session";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 

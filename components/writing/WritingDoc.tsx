@@ -93,11 +93,11 @@ export function WritingDoc({ docId, admin = false }: { docId: string; admin?: bo
   const [modal, setModal] = useState<null | "share" | "ask" | "back" | "details">(null);
   const [toast, setToast] = useState("");
   const paper = useRef<HTMLDivElement>(null);
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const unsaved = useRef<{ draftId: string; html: string } | null>(null);
   const bases = useRef<Record<string, string>>({});
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
-  const flushRef = useRef<() => Promise<boolean>>();
+  const flushRef = useRef<() => Promise<boolean>>(undefined);
   const conflictRef = useRef(false);
   const shown = useRef<string | null>(null);
   const loaded = useRef(false);

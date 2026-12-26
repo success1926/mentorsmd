@@ -12,7 +12,8 @@ export const metadata = { title: "Parental Consent", robots: { index: false } };
 // The page a parent or guardian opens from the consent email (#108): the
 // Terms and the Parental Consent form, then a typed full name as their
 // e-signature. The link works for 7 days.
-export default async function ConsentPage({ params }: { params: { token: string } }) {
+export default async function ConsentPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const consent = await consentByToken(params.token);
   const valid = consent && consent.status === "PENDING" && consent.expiresAt > new Date() && !!consent.user.minorStatus;
 

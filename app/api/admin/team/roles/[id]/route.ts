@@ -14,7 +14,8 @@ async function owner() {
 
 // Rename a role or change its tick boxes: { name?, permissions? }.
 // Takes effect on the members' very next click (checked on every request).
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, error } = await owner();
   if (error) return error;
   const role = await prisma.adminCustomRole.findUnique({ where: { id: params.id } });
@@ -48,7 +49,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 // Delete a role. Blocked while a team member or an open invite uses it.
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, error } = await owner();
   if (error) return error;
   const role = await prisma.adminCustomRole.findUnique({ where: { id: params.id } });

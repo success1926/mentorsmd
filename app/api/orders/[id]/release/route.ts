@@ -13,7 +13,8 @@ import { requireUser } from "@/lib/session";
 // NOT come through this route, since there's no logged-in user in that
 // context. It's runAutoApprovals() in lib/orderFinish.ts, run every 15
 // minutes by /api/cron/call-reminders.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 

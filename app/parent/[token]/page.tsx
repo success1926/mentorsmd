@@ -22,7 +22,8 @@ const ORDER_STATUS: Record<string, string> = {
 // A parent or guardian's private page (#109): their student's orders and
 // calls, and a button to withdraw consent. The link was emailed when they
 // consented; it stops working when the student turns 18.
-export default async function ParentPage({ params }: { params: { token: string } }) {
+export default async function ParentPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const consent = await consentByViewToken(params.token);
   if (!consent) {
     return (

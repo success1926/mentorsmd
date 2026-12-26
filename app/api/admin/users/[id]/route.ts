@@ -11,7 +11,7 @@ import { describeFilters } from "@/lib/insights";
 import { isProfileComplete, profileFieldsSelect, profileProgress, publishBlockers } from "@/lib/profileCompleteness";
 import { syncProfileComplete } from "@/lib/profileSync";
 import { isMentorListed, isMentorVisible } from "@/lib/mentor";
-import { PUBLIC_DATA_TAG } from "@/lib/publicCache";
+import { EXPIRE_NOW, PUBLIC_DATA_TAG } from "@/lib/publicCache";
 import { revalidateTag } from "next/cache";
 import { parseClientSchools } from "@/lib/mentorProfileInput";
 
@@ -22,7 +22,8 @@ async function requireAdmin(): Promise<string | null> {
 const ACTIVE_STATUSES = ["IN_ESCROW", "COMPLETED"] as const;
 
 // One person's details for the admin "View" panel.
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!(await requireAdmin())) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
 
   const user = await prisma.user.findUnique({
@@ -113,7 +114,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 // this side only. Removing blocks sign-in and hides a mentor from the site.
 // Open orders are NOT cancelled automatically - the response says how many
 // there are, so the admin can refund or reassign them from each order.
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const adminId = await requireAdmin();
   if (!adminId) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
 
@@ -212,7 +214,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   // List or hide the profile now, and show any change on the public pages
   // straight away instead of within a minute.
   if (action === "publish" || action === "unpublish") await syncProfileComplete(user.id);
-  if (user.role === "SELLER") revalidateTag(PUBLIC_DATA_TAG);
+  if (user.role === "SELLER") revalidateTag(PUBLIC_DATA_TAG, EXPIRE_NOW);
 
   const activeOrders = await prisma.order.count({
     where: {

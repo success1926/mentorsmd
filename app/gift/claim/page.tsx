@@ -10,7 +10,8 @@ export const metadata = { title: "Set Up Your Account", robots: { index: false }
 // "Set Up Your Account" from a gift email (lib/gifts.ts): a student whose
 // parent bought them a gift, and who had no account, sets a password,
 // date of birth and the agreements here, like signup.
-export default async function ClaimGiftPage({ searchParams }: { searchParams: { token?: string } }) {
+export default async function ClaimGiftPage(props: { searchParams: Promise<{ token?: string }> }) {
+  const searchParams = await props.searchParams;
   const found = await giftByClaimToken(searchParams.token);
   if (!found || found.alreadySetUp) {
     return (

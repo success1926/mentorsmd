@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 // Open 15-minute times for a free intro call with this mentor (their call
 // hours minus their other calls, buffers, notice, days off, busy dates and
 // their own calendar's busy times), for the logged-in student.
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = sessionUser(await getSession());
   if (!me || me.role !== "BUYER") {
     return NextResponse.json({ error: "Log in with a student account to book an intro call" }, { status: 401 });
