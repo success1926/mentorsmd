@@ -440,7 +440,7 @@ export const SITE_PAGES = {
         title: text("Heading", "Contact Us", { max: 60 }),
         intro: long("Intro", "Have a question, ran into an issue, or want to talk to a real person? We usually reply within one business day.", { max: 400 }),
         orderTitle: text("Other questions box: order help heading", "Problem with an Order?", { max: 80 }),
-        orderText: long("Other questions box: order help text", "Open the order and use “Report a problem” (or “Open a dispute” under a delivery). Payment stays on hold while our team looks into it.", { max: 400 }),
+        orderText: long("Other questions box: order help text", "Open the order and use “Report a Problem” (or “Open a Dispute” once your mentor marks it complete). Payment stays on hold while our team looks into it.", { max: 400 }),
         mentorBoxTitle: text("Other questions box: mentor applications heading", "Want to Become a Mentor?", { max: 80 }),
         mentorBoxBefore: text("Other questions box: mentor text before the link", "Please don't email your resume.", { max: 200 }),
         mentorBoxLink: text("Other questions box: mentor link", "Apply with the mentor application form", { max: 100 }),

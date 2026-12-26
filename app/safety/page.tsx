@@ -26,7 +26,7 @@ export default function SafetyPage() {
       <div className="paint-frame paint-rose paint-box">
         <h2>Something Feels Wrong?</h2>
         <p>
-          Use <b>Report</b> in the conversation (the ⋯ menu, or Report under a message) or on the person&apos;s profile. You can also block them, so neither of you can message the other. For a problem with an order, open the order and use &ldquo;Open a dispute&rdquo;: payment stays held while our team looks into it. If you&apos;re in danger, contact local emergency services first.
+          Use <b>Report</b> in the conversation (the ⋯ menu, or Report under a message) or on the person&apos;s profile. You can also block them, so neither of you can message the other. For a problem with an order, open the order and use &ldquo;Report a Problem&rdquo;: payment stays held while our team looks into it. If you&apos;re in danger, contact local emergency services first.
         </p>
         <Link href="/contact" className="btn btn-ghost-line">Contact Us</Link>
       </div>

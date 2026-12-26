@@ -250,7 +250,7 @@ body:has(.area-shell) { background: #FAF9FD; }
 .ar-timed-row > button:hover, .ar-timed-row.is-on > button { color: var(--ink); }
 .ar-timed-in { padding-bottom: 24px; color: var(--muted); display: flex; flex-direction: column; gap: 14px; }
 .ar-timed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ar-timed-panel { min-height: 410px; display: flex; padding: clamp(18px, 3.2vw, 44px) 0 0 clamp(18px, 3.2vw, 44px); overflow: hidden; }
+.ar-timed-panel { min-height: 340px; display: flex; padding: clamp(18px, 3.2vw, 44px) 0 0 clamp(18px, 3.2vw, 44px); overflow: hidden; }
 .ar-sheet { flex: 1; min-width: 0; padding: 26px 28px; border-radius: 10px 0 0 0; background: #fff; color: var(--ink); animation: ar-up 0.6s cubic-bezier(.2, .8, .2, 1) backwards; }
 .ar-ring { display: flex; align-items: center; gap: 22px; margin-bottom: 18px; }
 .ar-ring svg { width: 92px; height: 92px; flex-shrink: 0; transform: rotate(-90deg); }
@@ -331,6 +331,7 @@ body:has(.area-shell) { background: #FAF9FD; }
   .ar-feed a { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
   .ar-feed time { grid-column: 1 / -1; }
   .ar-hbar { grid-template-columns: minmax(0, 110px) minmax(0, 1fr) 34px; }
+  .ar-timed-panel { min-height: 270px; }
   .ar-sheet { padding: 22px 18px; }
   .ar-log { grid-template-columns: 54px minmax(0, 1fr) auto; }
   .area-main .tabs { gap: 18px; }
@@ -454,6 +455,6 @@ body:has(.area-shell) { background: #FAF9FD; }
 }
 @media (max-width: 360px) {
   .ar-nums-line b { font-size: 26px; white-space: nowrap; }
-  .area-main .time-input { width: 88px; padding: 8px 4px; font-size: 14px; }
+  .area-main .time-input { width: 88px; padding: 8px 2px; font-size: 16px; }
   .area-main .time-input::-webkit-calendar-picker-indicator { display: none; }
 }

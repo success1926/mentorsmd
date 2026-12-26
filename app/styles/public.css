@@ -108,6 +108,8 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
 /* The home and How it works pages end in their own closing band. */
 .close-section { padding: 0; }
 .close-section .close-band { border-top: 1px solid #37305A; }
+/* Tablets: the link columns take the width they need, so the email never breaks. */
+@media (max-width: 960px) { .foot-cols { grid-template-columns: 1fr auto auto auto; gap: 24px; } }
 @media (max-width: 760px) {
   .foot-cols { grid-template-columns: 1fr 1fr; }
   .foot-brand { grid-column: 1 / -1; }

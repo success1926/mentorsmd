@@ -2,7 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { AttachPicker, FileChip, type Attached } from "../../../components/attach";
-import { MessageList, type Msg } from "../../../components/messages";
+import { MessageList, toNewest, type Msg } from "../../../components/messages";
 import { useSafetySheet } from "../../../components/safety";
 import { afterSend, Bubble, Card, Hdr, Link, LoadError, Loading, Note, Row, RowV, Screen, Small } from "../../../components/ui";
 import { ErrText, MessageBox, WarningsCard, warningsOf, type Warning } from "../../../components/mentorSheets";
@@ -130,7 +130,8 @@ export default function MentorChat() {
         ) : null}
       </View>
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12, gap: 8, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
+        onLayout={() => toNewest(scroller.current)}
+        onContentSizeChange={() => toNewest(scroller.current)}>
         {msgs === null ? (loadError ? <LoadError error={loadError} onRetry={load} title="Couldn’t Load the Messages" /> : <Loading />) : (
           <>
             {loadError ? <Small>{loadError}</Small> : null}

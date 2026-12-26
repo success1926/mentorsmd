@@ -84,7 +84,7 @@ function ConfirmDialog({ opts, onDone }: { opts: DialogOptions; onDone: (v: stri
 
   const cancel = () => !busy && onDone(null);
   return (
-    <Modal open onClose={cancel} label={opts.title} dismissable={!busy}>
+    <Modal open top onClose={cancel} label={opts.title} dismissable={!busy}>
       <form className="stack-sm confirm-dialog" onSubmit={submit}>
         <h2 className="modal-title">{opts.title}</h2>
         {opts.body && <div className="text-secondary confirm-dialog-body">{opts.body}</div>}

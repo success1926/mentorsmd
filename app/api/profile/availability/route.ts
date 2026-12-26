@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_DATA_TAG } from "@/lib/publicCache";
 import { LIMITS, parseDate } from "@/lib/validate";
 import { getSession, sessionUser } from "@/lib/session";
 
@@ -71,6 +73,8 @@ export async function POST(req: Request) {
     select: { profileStatus: true, pausedUntil: true, awayNote: true, removedAt: true },
   });
 
+  // Pausing or coming back shows on the public pages right away.
+  revalidateTag(PUBLIC_DATA_TAG);
   const activeOrders = await prisma.order.count({ where: { sellerId: userId, status: { in: ["IN_ESCROW", "COMPLETED"] } } });
   return NextResponse.json({ availability: updated, activeOrders });
 }

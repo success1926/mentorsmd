@@ -32,10 +32,13 @@ export function RemoveFromWaitlist({ id, sig }: { id: string; sig: string }) {
       </div>
     );
   }
+  if (!id || !sig) {
+    return <Alert tone="warning">This link is incomplete. Open it again from the waitlist email we sent you.</Alert>;
+  }
   return (
     <div className="stack">
       {error && <Alert tone="danger">{error}</Alert>}
-      <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={state === "busy" || !id || !sig} onClick={remove}>
+      <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={state === "busy"} onClick={remove}>
         {state === "busy" ? "Removing…" : "Remove Me from the Waitlist"}
       </button>
     </div>

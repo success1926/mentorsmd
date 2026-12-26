@@ -31,7 +31,10 @@ export function orderStatus(o: StatusOrderLike, audience: StatusAudience = "stud
   if (o.status === "COMPLETED") return { label: audience === "student" ? "Approved" : "Approved, Paid on the 24th", tone: "blue" };
   const phase = finishPhase({ ...o, disputed: disputeOpen });
   if (phase === "AWAITING_STUDENT") {
-    if (audience === "student") return { label: `Respond in ${hoursToRespond(o, now) ?? 0} h`, tone: "warning" };
+    if (audience === "student") {
+      const left = hoursToRespond(o, now);
+      return { label: left ? `Respond in ${left} h` : "Respond Now", tone: "warning" };
+    }
     return { label: "Waiting on Student", tone: "warning" };
   }
   if (o.lastCallUsedAt || o.lastRevisionUsedAt) return { label: o.lastCallUsedAt ? "Last Call Requested" : "Last Revision Requested", tone: "blue" };

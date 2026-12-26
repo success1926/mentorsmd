@@ -54,7 +54,7 @@ export default function TwoStep() {
       <Hdr title="2-Step Sign-In" />
       <T>{method === "TOTP" ? "Open Your Authenticator App" : "Check Your Email"}</T>
       <Note>{method === "TOTP" ? "Enter the 6-digit code it shows for MentorsMD." : `We sent a 6-digit code to ${p.email || "your email"}. It works for 10 minutes.`}</Note>
-      <Field label="Code" value={code} onChange={setCode} numeric big />
+      <Field label="Code" value={code} onChange={setCode} numeric big onSubmit={() => { if (!busy && code.replace(/\s/g, "").length >= 6) go(); }} />
       <Toggle tt="Trust This Phone" ss="Skip the code on this device for 30 days." value={trust} onChange={setTrust} last />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
       <Btn kind="dark" label={busy ? "Checking…" : "Verify and Sign In"} disabled={busy || code.replace(/\s/g, "").length < 6} onPress={go} />

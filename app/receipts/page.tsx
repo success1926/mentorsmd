@@ -60,7 +60,7 @@ export default async function ReceiptsPage() {
               <tbody>
                 {receipts.map((r) => (
                   <tr key={r.id}>
-                    <td data-label="Date">{fmtDay(r.date, { timeZone: tz })}</td>
+                    <td data-label="Date" style={{ whiteSpace: "nowrap" }}>{fmtDay(r.date, { timeZone: tz })}</td>
                     <td className="wrap-cell">
                       <Link href={`/receipts/${r.id}`} className="link"><b>{r.title}</b></Link>
                       <span className="text-muted small" style={{ display: "block" }}>{r.detail}</span>
@@ -74,7 +74,7 @@ export default async function ReceiptsPage() {
                       {r.refundedAsCreditCents > 0 && r.refundedAsCreditCents < r.totalCents && <span className="text-muted small" style={{ display: "block" }}>{money(r.refundedAsCreditCents)} as credit</span>}
                     </td>
                     <td>
-                      <span className="row" style={{ gap: 10 }}>
+                      <span className="row" style={{ gap: "2px 10px", flexWrap: "wrap" }}>
                         <Link href={`/receipts/${r.id}`} className="link small">View</Link>
                         {r.stripeRef && <a href={`/api/receipts/${r.id}/stripe`} target="_blank" rel="noopener noreferrer" className="link small">Stripe Receipt</a>}
                       </span>

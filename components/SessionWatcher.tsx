@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Modal } from "@/components/Modal";
-import { ADMIN_IDLE_MS, ADMIN_WARN_BEFORE_MS } from "@/lib/sessionRules";
+import { ADMIN_IDLE_MS, ADMIN_WARN_BEFORE_MS, isPending2faRole, verifyPathFor } from "@/lib/sessionRules";
 
 // Watches the login session in the browser:
 //  1. If a session ends on its own (timed out, or ended elsewhere) while a
@@ -55,6 +55,18 @@ export function SessionWatcher() {
   const role = (session?.user as any)?.role;
   const pathname = usePathname() || "/";
   const router = useRouter();
+
+  // ---- 0. Logged back in on a private page, but the code is still due ----
+  // Changing the password logs this browser in again, and for mentors,
+  // admins and anyone with 2-step on that needs a new code. Without this the
+  // page they're on would just say it isn't for them.
+  useEffect(() => {
+    if (!isPending2faRole(role)) return;
+    const verify = verifyPathFor(role);
+    const onPrivatePage = PROTECTED.some((p) => pathname === p || pathname.startsWith(p + "/"));
+    if (!onPrivatePage || pathname === verify) return;
+    window.location.replace(`${verify}?next=${encodeURIComponent(pathname + window.location.search)}`);
+  }, [role, pathname]);
 
   // ---- 1. Session ended while a private page was open ----
   useEffect(() => {

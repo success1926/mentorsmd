@@ -88,7 +88,7 @@ function JoinTeam() {
         <div className="stack-sm">
           <h1 className="page-title">Join the MentorsMD Team</h1>
           {invite && (
-            <span className="badge badge-brand" style={{ alignSelf: "flex-start" }}>
+            <span className="badge badge-brand badge-wrap" style={{ alignSelf: "flex-start" }}>
               {invite.role} · {invite.email}{invite.invitedBy ? ` · invited by ${invite.invitedBy}` : ""}
             </span>
           )}

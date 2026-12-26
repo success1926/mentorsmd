@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { AttachPicker, FileChip, type Attached } from "../../../components/attach";
 import { ErrText, MessageBox, WarningsCard, warningsOf, type Warning } from "../../../components/mentorSheets";
-import { MessageList, type Msg } from "../../../components/messages";
+import { MessageList, toNewest, type Msg } from "../../../components/messages";
 import { useSafetySheet } from "../../../components/safety";
 import { useRefresh } from "../../../components/shared";
 import { afterSend, Bubble, FChip, Hdr, Link, LoadError, Loading, RowV, Screen, Small } from "../../../components/ui";
@@ -101,7 +101,8 @@ export default function Chat() {
         {mentor?.awayNote ? <Small>{mentor.awayNote}</Small> : null}
       </View>
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12, gap: 8, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+        onLayout={() => toNewest(scroll.current)}
+        onContentSizeChange={() => toNewest(scroll.current)}>
         {(ctx.loading && !ctx.data) || (msgs.loading && !msgs.data) ? <Loading /> : null}
         {ctx.error && !ctx.data ? <LoadError error={ctx.error} onRetry={ctx.reload} title="Couldn’t Open This Conversation" /> : null}
         {msgs.error && !msgs.data ? <LoadError error={msgs.error} onRetry={msgs.reload} title="Couldn’t Load the Messages" /> : null}

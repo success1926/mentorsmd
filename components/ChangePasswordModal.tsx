@@ -72,6 +72,9 @@ export function ChangePasswordModal({ open, onClose, email }: { open: boolean; o
     }
     // Changing the password ends older logins, including this one, so
     // log this browser straight back in with the new password.
+    // If that login needs a 2-step code, SessionWatcher moves them to the
+    // code page, which says the password was changed (TwoStepVerify.tsx).
+    try { sessionStorage.setItem("mmd_password_changed", String(Date.now())); } catch {}
     const login = await signIn("credentials", { email, password: newPw, recaptchaToken: (await recaptcha("login")) || "", redirect: false }).catch(() => null);
     setLoggedIn(!!login && !login.error);
     setSaving(false);

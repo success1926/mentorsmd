@@ -13,9 +13,11 @@ const openModals: object[] = [];
 // a full-screen sheet on phones.
 // While more of a long pop-up is below, a "Scroll" pill shows at the bottom
 // (as in AdmitMD's bio pop-ups); it goes once the reader nears the end.
+// `top`: always above any other open pop-up (the "Are you sure?" questions,
+// components/ConfirmDialog.tsx), wherever it sits in the page.
 // `resetKey`: when it changes (Previous / Next between bios) the pop-up
 // starts back at the top.
-export function Modal({ open, onClose, label, children, dismissable = true, wide = false, booker = false, resetKey }: { open: boolean; onClose: () => void; label: string; children: React.ReactNode; dismissable?: boolean; wide?: boolean; booker?: boolean; resetKey?: unknown }) {
+export function Modal({ open, onClose, label, children, dismissable = true, wide = false, booker = false, top = false, resetKey }: { open: boolean; onClose: () => void; label: string; children: React.ReactNode; dismissable?: boolean; wide?: boolean; booker?: boolean; top?: boolean; resetKey?: unknown }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   // Kept in a ref so re-renders (typing in a field) don't re-run the
@@ -88,7 +90,7 @@ export function Modal({ open, onClose, label, children, dismissable = true, wide
 
   if (!open) return null;
   return (
-    <div className={`modal-scrim${booker ? " modal-scrim-sheet" : ""}`} onMouseDown={(e) => { if (dismissable && e.target === e.currentTarget) onClose(); }}>
+    <div className={`modal-scrim${booker ? " modal-scrim-sheet" : ""}${top ? " modal-scrim-top" : ""}`} onMouseDown={(e) => { if (dismissable && e.target === e.currentTarget) onClose(); }}>
       <div ref={boxRef} className={`modal${wide ? " modal-wide" : ""}${booker ? " modal-booker" : ""}`} role="dialog" aria-modal="true" aria-label={label}>
         {dismissable && (
           <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
