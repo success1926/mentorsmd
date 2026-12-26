@@ -5,7 +5,7 @@ const WIDTHS = [64, 128, 256, 384, 640, 828, 1200];
 const ORIGIN = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/^(https?:\/\/[^/]+).*$/, "$1");
 
 const canResize = (src: string) =>
-  (src.startsWith("/images/") && /\.(jpe?g|png|webp)$/i.test(src)) || (ORIGIN.startsWith("https://") && src.startsWith(`${ORIGIN}/storage/v1/object/public/`));
+  (src.startsWith("/images/") && /\.(jpe?g|png|webp)$/i.test(src)) || (ORIGIN.startsWith("https://") && src.startsWith(`${ORIGIN}/storage/v1/object/public/`) && !/\.(svg|gif)$/i.test(src));
 
 const at = (src: string, w: number) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSrc } from "@/lib/photo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -149,7 +150,7 @@ export function AreaShell<T extends AreaNavItem>({
     <span className="area-avatar" aria-hidden="true">
       {person?.photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={person.photoUrl} alt="" />
+        <img src={photoSrc(person.photoUrl, 128)} alt="" />
       ) : (
         initialsOf(name)
       )}

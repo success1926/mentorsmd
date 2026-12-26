@@ -1489,7 +1489,7 @@ function emailHtml(def: RenderDef, body: string, values: Values) {
       const lines = p.replace(/^<p>|<\/p>$/g, "").split("<br/>");
       const facts = lines.map((l) => l.match(/^<strong>([^<]+):<\/strong>\s+([\s\S]+)$/));
       if (p.startsWith("<p>") && facts.length > 1 && facts.every(Boolean)) {
-        const rows = facts.map((m) => `<tr><td style="padding:13px 16px 13px 0;border-bottom:1px solid #D9D3E6;color:#5F5A78;font-size:15px;${P_SANS}" valign="top">${m![1]}</td><td align="right" style="padding:13px 0;border-bottom:1px solid #D9D3E6;color:#1B1834;font-size:16px;font-weight:600;${P_SANS}" valign="top">${m![2]}</td></tr>`).join("");
+        const rows = facts.map((m) => `<tr><td style="padding:13px 16px 13px 0;border-bottom:1px solid #D9D3E6;color:#5F5A78;font-size:15px;${P_SANS}" valign="top">${m![1]}</td><td align="right" style="padding:13px 0;word-break:break-word;overflow-wrap:anywhere;border-bottom:1px solid #D9D3E6;color:#1B1834;font-size:16px;font-weight:600;${P_SANS}" valign="top">${m![2]}</td></tr>`).join("");
         return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:2px solid #1B1834;margin:24px 0;">${rows}</table>`;
       }
       return p

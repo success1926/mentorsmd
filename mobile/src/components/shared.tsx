@@ -3,7 +3,7 @@ import { AppState, Pressable, ScrollView, Text, View } from "react-native";
 import { initPaymentSheet, initStripe, presentPaymentSheet } from "@stripe/stripe-react-native";
 import { useOverlay } from "../lib/overlay";
 import { fonts, useColors } from "../lib/theme";
-import { Av, Bar, Btn, Card, Chip, Chips, DateBox, Eyebrow, Field, Grow, H, Hdr, Link, LoadError, Loading, Note, Price, Row, RowV, SchoolLogo, Sec, Small, SS, Stars, StatusBadge, TT } from "./ui";
+import { Av, Bar, Btn, Card, DateBox, Eyebrow, Field, Grow, H, Hdr, Link, LoadError, Loading, Note, Price, Row, RowV, Sec, Small, SS, StatusBadge, TT } from "./ui";
 import { useCallback, useRef, useState } from "react";
 import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
@@ -11,7 +11,7 @@ import { api, dollars, errorText, SITE, useApi } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useConfirm, WarningsCard, warningsOf, type Warning } from "./mentorSheets";
 import { callMinutes, canChangeOnline, dayNum, dow, hoursSummary, JOIN_OPENS_MINUTES_BEFORE, joinState, pkgTitle, shortHours, splitCredit, type Pkg } from "../lib/orders";
-import { fmtDateTime, fmtDay, fmtTime, initialsOf, money } from "../lib/format";
+import { fmtDateTime, fmtDay, fmtTime, initialsOf } from "../lib/format";
 
 // One of the student's packages (from /api/packages), with hours left.
 export function PkgCard({ p }: { p: Pkg }) {

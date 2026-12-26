@@ -1,3 +1,4 @@
+import { photoSet } from "@/lib/photo";
 import { SchoolLogo } from "@/components/SchoolLogo";
 import { paragraphs } from "@/lib/siteContent";
 import type { PageValues } from "@/lib/siteContent";
@@ -36,7 +37,7 @@ export function SeniorPeople({ people, logos }: { people: SeniorPerson[]; logos:
           <div className="person-photo">
             {p.photo && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.photo} alt={`${p.name}, ${p.title || "MentorsMD senior team"}`} loading={i ? "lazy" : undefined} decoding="async" style={{ objectPosition: p.photoPosition }} />
+              <img {...photoSet(p.photo, "(max-width: 760px) 100vw, 560px")} alt={`${p.name}, ${p.title || "MentorsMD senior team"}`} loading={i ? "lazy" : undefined} decoding="async" style={{ objectPosition: p.photoPosition }} />
             )}
           </div>
           <div>

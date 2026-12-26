@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSet } from "@/lib/photo";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { safeHref } from "@/lib/siteContent";
@@ -113,7 +114,7 @@ export function HowItWorks({ items, footer }: { items: HowItem[]; footer?: React
         <div aria-hidden="true">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="how-photo" src={stripFocus(photo)} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(photo) }} />
+            <img className="how-photo" {...photoSet(stripFocus(photo), "(max-width: 760px) 100vw, 640px")} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(photo) }} />
           ) : (
             <>
               {Array.from({ length: VIEWS }, (_, k) => {

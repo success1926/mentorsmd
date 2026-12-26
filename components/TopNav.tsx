@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { clearAllDrafts } from "@/lib/formDraft";
 import { usePathname } from "next/navigation";
@@ -307,7 +308,9 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
         </nav>
       )}
 
-      {drawerOpen && (
+      {/* On the page itself, not inside the bar: inside it, anything on a higher
+          layer than the bar (Compare tray, admin edit buttons) covers the menu. */}
+      {drawerOpen && createPortal(
         <div ref={drawerRef} className="nav-drawer" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => (e.target as HTMLElement).closest("a") && setDrawerOpen(false)}>
           <div className="between" style={{ marginBottom: 12 }}>
             <Logo />
@@ -339,7 +342,8 @@ export function TopNav({ showReviews = false }: { showReviews?: boolean }) {
               </button>
             </>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </header>
   );

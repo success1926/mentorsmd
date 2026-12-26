@@ -21,7 +21,7 @@ import { hoursSummary, shortHours } from "@/lib/hours";
 
 // The line under a name in the list (redesign Oct 2026): the package and
 // its hours left, a booked intro call, or "Waiting for a reply".
-function contextLine(c: any, userId: string, role: string): { text: string; muted: boolean } | null {
+function contextLine(c: any, userId: string): { text: string; muted: boolean } | null {
   const pkg = c.context?.package;
   if (pkg) return { text: `${pkg.title} · ${shortHours(pkg.minutesLeft)} left${pkg.count > 1 ? ` (+${pkg.count - 1} more)` : ""}`, muted: false };
   const intro = c.context?.introCallAt;
@@ -113,7 +113,7 @@ export function Inbox({ selectedId }: { selectedId?: string }) {
           {shown.map((c) => {
             const other = role === "SELLER" ? c.buyer : c.seller;
             const last = c.messages?.[0];
-            const ctx = contextLine(c, userId, role);
+            const ctx = contextLine(c, userId);
             // The open conversation is being read right now.
             const unread = c.id !== selectedId ? (role === "SELLER" ? c.sellerUnread : c.buyerUnread) || 0 : 0;
             return (

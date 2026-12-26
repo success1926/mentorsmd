@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSet } from "@/lib/photo";
 import { useEffect, useRef, useState } from "react";
 import type { SeniorPerson } from "@/components/SeniorPeople";
 
@@ -43,7 +44,7 @@ export function TeamStrip({ people }: { people: SeniorPerson[] }) {
           <article key={i} className={`team-card paint-${PAINT[i % PAINT.length]}`}>
             {p.photo && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.photo} alt={p.name} loading="lazy" decoding="async" style={{ objectPosition: p.photoPosition }} />
+              <img {...photoSet(p.photo, "320px")} alt={p.name} loading="lazy" decoding="async" style={{ objectPosition: p.photoPosition }} />
             )}
             <div>
               {p.creds && <h3>{p.creds}</h3>}

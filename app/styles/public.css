@@ -32,8 +32,8 @@
 .nav { --nav-active: var(--primary); border-bottom-color: transparent; transition: color 0.3s; }
 .nav::before { background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: background 0.3s; }
 .nav-inner { max-width: 1440px; height: 72px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 30px; font-size: 15px; }
-.nav .logo { font-size: 21px; letter-spacing: -0.02em; }
-.nav .logo-mark { width: 32px; height: 32px; }
+.nav .logo, .nav-drawer .logo { font-size: 21px; letter-spacing: -0.02em; }
+.nav .logo-mark, .nav-drawer .logo-mark { width: 32px; height: 32px; }
 .nav-links { display: flex; align-items: center; gap: 26px; flex: 1; font-weight: 500; white-space: nowrap; }
 .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--nav-active); opacity: 1; }
 .nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; white-space: nowrap; }
@@ -115,6 +115,7 @@ a.footer-social:hover .bg { fill: rgba(255, 255, 255, 0.2); }
   .foot-brand { grid-column: 1 / -1; }
   .footer-col { gap: 0; }
   .footer-col > a, .footer-col > .link-btn { display: flex; align-items: center; min-height: 44px; }
+  .footer-col > a[href^="mailto:"] { font-size: min(15px, 3.7vw); }
   .footer-legal { gap: 0 20px; }
   .footer-legal > * { display: inline-flex; align-items: center; min-height: 36px; }
 }

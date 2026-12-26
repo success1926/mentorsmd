@@ -10,7 +10,6 @@ import { Btn, Btns2, Card, Chip, Eyebrow, Field, FieldLabel, H, Half, Hdr, KV, L
 import { CallSheet, DayChips, ErrText, WarningsCard, useConfirm, useReloadOnFocus, warningsOf, type Warning } from "../../../components/mentorSheets";
 import { api, dollars, errorText, useApi } from "../../../lib/api";
 import { useOverlay } from "../../../lib/overlay";
-import { useColors } from "../../../lib/theme";
 import { mentorShare, PLATFORM_FEE_PERCENT } from "../../../lib/fee";
 import { finishPhase, hoursLabel, hoursSummary, hoursToRespond, isLowOnHours, markCompleteBlocker, priceFor, respondIn, shortHours, TOP_UP_HOURS } from "../../../lib/orders";
 import { dayString, firstName, fmtDay } from "../../../lib/format";

@@ -16,7 +16,11 @@ export function useFocusTrap(ref: RefObject<HTMLElement>, open: boolean, onClose
     const box = ref.current;
     const focusables = () =>
       Array.from(box?.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])") || []).filter((el) => !el.hasAttribute("disabled"));
-    focusables()[0]?.focus();
+    // The panel itself, not its first link: iPhone Safari draws a ring around a link focused this way.
+    if (box) {
+      box.tabIndex = -1;
+      box.focus({ preventScroll: true });
+    }
 
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -28,7 +32,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement>, open: boolean, onClose
         if (!els.length) return;
         const first = els[0];
         const last = els[els.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {

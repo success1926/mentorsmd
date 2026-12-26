@@ -319,12 +319,12 @@ function Card({ m, r, best, picks, logos }: { m: BrowseMentor; r: MatchResult; b
 
   return (
     <article className={`gb-card${best ? " is-best" : ""}`} data-flip-id={m.id}>
-      <Link href={`/mentors/${m.id}`} className="gb-photo" aria-label={`${m.name}'s profile`}>
+      <Link href={`/mentors/${m.id}`} className="gb-photo" aria-label={`${m.name}'s profile${best ? ", Best Match" : topRated ? ", Top Rated" : m.reviewCount === 0 ? ", New Mentor" : ""}`}>
         {m.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img {...photoSet(m.photoUrl, "(max-width: 700px) 100vw, 440px", [384, 640])} alt="" loading="lazy" decoding="async" width={440} height={408} />
         ) : (
-          <span className="avatar" style={{ background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
+          <span className="avatar" aria-hidden="true" style={{ background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
         )}
         {best ? <span className="badge gb-flag">Best Match</span> : topRated ? <span className="badge gb-flag">Top Rated</span> : m.reviewCount === 0 ? <span className="badge gb-flag">New Mentor</span> : null}
       </Link>
@@ -451,7 +451,7 @@ function Spotlight({ mentors, logos }: { mentors: BrowseMentor[]; logos: LogoMap
           // eslint-disable-next-line @next/next/no-img-element
           <img key={m.id} {...photoSet(m.photoUrl, "(max-width: 900px) 100vw, 720px", [384, 640])} alt={m.name} width={720} height={560} decoding="async" />
         ) : (
-          <span className="avatar" style={{ background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
+          <span className="avatar" aria-hidden="true" style={{ background: tintFor(m.id) }}>{initialsOf(m.name)}</span>
         )}
       </div>
       <div key={m.id} className="spot-say">

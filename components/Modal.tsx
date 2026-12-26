@@ -30,9 +30,9 @@ export function Modal({ open, onClose, label, children, dismissable = true, wide
     const previous = document.activeElement as HTMLElement | null;
     const box = boxRef.current;
     const focusables = () => Array.from(box?.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])") || []).filter((el) => !el.hasAttribute("disabled"));
-    // Focus the first field (or button) when it opens.
-    const first = box?.querySelector<HTMLElement>("input, select, textarea") || focusables()[0];
-    first?.focus();
+    // Focus the first field when it opens, or the pop-up itself (iPhone
+    // Safari draws a ring around a button focused this way).
+    (box?.querySelector<HTMLElement>("input, select, textarea") || box)?.focus();
 
     const me = {};
     openModals.push(me);
@@ -47,7 +47,7 @@ export function Modal({ open, onClose, label, children, dismissable = true, wide
         if (!els.length) return;
         const firstEl = els[0];
         const lastEl = els[els.length - 1];
-        if (e.shiftKey && document.activeElement === firstEl) {
+        if (e.shiftKey && (document.activeElement === firstEl || document.activeElement === box)) {
           e.preventDefault();
           lastEl.focus();
         } else if (!e.shiftKey && document.activeElement === lastEl) {
@@ -91,7 +91,7 @@ export function Modal({ open, onClose, label, children, dismissable = true, wide
   if (!open) return null;
   return (
     <div className={`modal-scrim${booker ? " modal-scrim-sheet" : ""}${top ? " modal-scrim-top" : ""}`} onMouseDown={(e) => { if (dismissable && e.target === e.currentTarget) onClose(); }}>
-      <div ref={boxRef} className={`modal${wide ? " modal-wide" : ""}${booker ? " modal-booker" : ""}`} role="dialog" aria-modal="true" aria-label={label}>
+      <div ref={boxRef} className={`modal${wide ? " modal-wide" : ""}${booker ? " modal-booker" : ""}`} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}>
         {dismissable && (
           <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
             ×
