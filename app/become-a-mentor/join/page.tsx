@@ -199,7 +199,7 @@ function OnboardCoachForm() {
         <MentorWelcome />
         <div className="stack-sm">
           <h1 className="page-title">Set Up Your Mentor Profile</h1>
-          <span className="badge badge-brand" style={{ alignSelf: "flex-start" }}>Invite for {email}</span>
+          <span className="badge badge-brand badge-wrap" style={{ alignSelf: "flex-start" }}>Invite for {email}</span>
         </div>
         <form onSubmit={handleSubmit} className="stack join-form" style={{ gap: 0 }}>
           <h2 className="join-group">About You</h2>

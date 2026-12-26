@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextStyle, type ViewStyle,
@@ -35,19 +35,25 @@ export function Logo({ size = 40 }: { size?: number }) {
 // True inside the bottom tabs (components/tabs.tsx), where the tab bar
 // already covers the phone's home bar.
 export const InTabs = createContext(false);
+// Whether the screen has scrolled, for the painted panel at its top.
+export const HeroScrolled = createContext(false);
 // A screen: safe area at the top, scrolling content with 20pt sides.
 // `footer` stays pinned under the content (a message box, say) and moves up with the keyboard.
 // `hero` is a painted panel that starts behind the status bar, edge to edge (components/paint.tsx).
+// Once it scrolls, a plain strip sits behind the clock so text never runs through it.
 export function Screen({ children, footer, edges = ["top"], scroll = true, hero }: { children: ReactNode; footer?: ReactNode; edges?: ("top" | "bottom")[]; scroll?: boolean; hero?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const inTabs = useContext(InTabs);
   // Room for the home bar, unless something else already leaves it.
   const homeBar = inTabs || footer || edges.includes("bottom") ? 0 : insets.bottom;
+  const [scrolled, setScrolled] = useState(false);
+  const onScroll = hero ? (e: { nativeEvent: { contentOffset: { y: number } } }) => setScrolled(e.nativeEvent.contentOffset.y > 12) : undefined;
   if (hero) edges = edges.filter((e) => e !== "top");
   const body = scroll ? (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: hero ? 0 : 8, paddingBottom: 32 + homeBar, gap: 22, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-      {hero ? <View style={{ marginHorizontal: -20 }}>{hero}</View> : null}
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: hero ? 0 : 8, paddingBottom: 32 + homeBar, gap: 22, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={1} onScroll={onScroll} onScrollEndDrag={onScroll} onMomentumScrollEnd={onScroll}>
+      {hero ? <HeroScrolled.Provider value={scrolled}><View style={{ marginHorizontal: -20 }}>{hero}</View></HeroScrolled.Provider> : null}
       {children}
     </ScrollView>
   ) : (
@@ -59,6 +65,7 @@ export function Screen({ children, footer, edges = ["top"], scroll = true, hero 
         {body}
         {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.rule, backgroundColor: c.bg }}>{footer}</View> : null}
       </KeyboardAvoidingView>
+      {hero && scrolled ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: c.bg }} /> : null}
     </SafeAreaView>
   );
 }
@@ -404,14 +411,17 @@ export function FieldLabel({ children }: { children: ReactNode }) {
   return <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.ink }}>{children}</Text>;
 }
 // `numeric` with `big` is a one-time code, which the phone can fill in.
-export function Field({ label, value, onChange, multiline, placeholder, numeric, secure, big, kind }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; placeholder?: string; numeric?: boolean; secure?: boolean; big?: boolean; kind?: keyof typeof FIELD_KINDS }) {
+// `onSubmit` runs when Return is pressed; `next` labels that key Next (the
+// caller moves to the next box) instead of Go.
+export function Field({ label, value, onChange, multiline, placeholder, numeric, secure, big, kind, onSubmit, next, inputRef }: { onSubmit?: (text: string) => void; next?: boolean; inputRef?: Ref<ComponentRef<typeof TextInput>>; label: string; value: string; onChange: (v: string) => void; multiline?: boolean; placeholder?: string; numeric?: boolean; secure?: boolean; big?: boolean; kind?: keyof typeof FIELD_KINDS }) {
   const c = useColors();
   const isEmail = label.toLowerCase().includes("email");
   const isCode = numeric && big;
   return (
     <View style={{ gap: 6 }}>
       <FieldLabel>{label}</FieldLabel>
-      <TextInput value={value} onChangeText={onChange} multiline={multiline} placeholder={placeholder} placeholderTextColor={c.faint} accessibilityLabel={label}
+      <TextInput ref={inputRef} value={value} onChangeText={onChange} multiline={multiline} placeholder={placeholder} placeholderTextColor={c.faint} accessibilityLabel={label}
+        {...(onSubmit ? { onSubmitEditing: (e: { nativeEvent: { text: string } }) => onSubmit(e.nativeEvent.text), returnKeyType: next ? "next" as const : "go" as const, submitBehavior: next ? "submit" as const : "blurAndSubmit" as const } : null)}
         keyboardType={numeric ? "number-pad" : isEmail ? "email-address" : "default"} secureTextEntry={secure} autoCapitalize={secure || isEmail ? "none" : "sentences"}
         autoCorrect={!(secure || isEmail || numeric)} spellCheck={!(secure || isEmail || numeric)}
         textContentType={isEmail ? "username" : secure ? "password" : isCode ? "oneTimeCode" : "none"} autoComplete={isEmail ? "email" : secure ? "current-password" : isCode ? "one-time-code" : "off"}

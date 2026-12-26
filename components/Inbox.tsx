@@ -240,8 +240,24 @@ function Thread({ conversationId }: { conversationId: string }) {
   // A reply from the mentor can unlock booking.
   useEffect(() => {
     if (messages.length) refreshEligibility();
-    bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight });
   }, [messages.length, refreshEligibility]);
+
+  // Open on the newest message. On phones the messages aren't a scrolling
+  // box of their own (globals.css), so the page moves down instead. Runs
+  // again once the header above has loaded, since that pushes them down.
+  // Also when a warning, an error or an attached file appears above the reply
+  // box: on phones it would open underneath that box, out of sight.
+  const headerLoaded = !!ctx;
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body || (!messages.length && !warnings && !sendError && !needsEmail)) return;
+    if (getComputedStyle(body).overflowY !== "visible") {
+      body.scrollTo({ top: body.scrollHeight });
+      return;
+    }
+    const below = (body.parentElement || body).getBoundingClientRect().bottom - window.innerHeight;
+    if (below > 0) window.scrollBy({ top: below });
+  }, [messages.length, headerLoaded, warnings, sendError, needsEmail, pendingFile]);
 
   async function handleSend(acknowledgeWarnings = false) {
     if ((!draft.trim() && !pendingFile) || sending) return;

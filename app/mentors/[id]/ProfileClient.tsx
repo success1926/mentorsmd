@@ -177,7 +177,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
 
   const ask = useConfirm();
   async function toggleBlock(block: boolean) {
-    if (block && !(await ask.confirm({ title: `Block ${seller.name}?`, body: "Neither of you will be able to message the other.", confirmLabel: "Block", cancelLabel: "Keep it", danger: true }))) return;
+    if (block && !(await ask.confirm({ title: `Block ${seller.name}?`, body: "Neither of you will be able to message the other.", confirmLabel: "Block", cancelLabel: "Keep It", danger: true }))) return;
     try {
       await setBlocked(seller.id, block);
       setBlockedState({ iBlocked: block, theyBlocked: blocked?.theyBlocked || false });
@@ -813,7 +813,7 @@ function IntroCallPanel({ seller, first, unlock, unlockError, onChanged, onMessa
   }
 
   async function cancel() {
-    if (!intro || !(await confirmBox({ title: "Cancel Your Intro Call?", body: "You can book a new time afterwards.", confirmLabel: "Cancel the Call", cancelLabel: "Keep it", danger: true }))) return;
+    if (!intro || !(await confirmBox({ title: "Cancel Your Intro Call?", body: "You can book a new time afterwards.", confirmLabel: "Cancel the Call", cancelLabel: "Keep It", danger: true }))) return;
     setCancelling(true);
     setError("");
     const { ok, data: d } = await postJson(`/api/intro-calls/${intro.id}`, undefined, "DELETE");

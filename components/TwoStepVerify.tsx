@@ -31,6 +31,14 @@ export function TwoStepVerify({ next }: { next: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const autoSent = useRef(false);
+  // Came here straight after changing the password (ChangePasswordModal.tsx).
+  const [passwordChanged, setPasswordChanged] = useState(false);
+  useEffect(() => {
+    try {
+      const at = Number(sessionStorage.getItem("mmd_password_changed"));
+      if (at && Date.now() - at < 10 * 60 * 1000) setPasswordChanged(true);
+    } catch {}
+  }, []);
 
   useEffect(() => {
     // Already done (or never needed): carry on.
@@ -97,6 +105,7 @@ export function TwoStepVerify({ next }: { next: string }) {
     if (!d?.ticket) return;
     setBusy(true);
     await update({ mfaTicket: d.ticket });
+    try { sessionStorage.removeItem("mmd_password_changed"); } catch {}
     // Reload so every part of the page sees the verified session.
     window.location.href = next;
   }
@@ -140,6 +149,7 @@ export function TwoStepVerify({ next }: { next: string }) {
                 : "You turned on 2-step verification, so we need a code to finish logging in."}
           </p>
         </div>
+        {passwordChanged && <Alert tone="success">Your password has been changed. Enter a new code to stay logged in here.</Alert>}
         {!info && !error && <span className="text-muted">Loading…</span>}
 
         {mode === "TOTP" && firstTime && app && (

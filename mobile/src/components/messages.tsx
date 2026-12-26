@@ -30,6 +30,13 @@ export function ConvoRow({ name, photo, context, last, myId, unread, at, onPress
   );
 }
 
+// Shows the newest message. Again a moment later, because Android can call
+// this before the messages have taken their full height.
+export function toNewest(list: { scrollToEnd: (o: { animated: boolean }) => void } | null) {
+  list?.scrollToEnd({ animated: false });
+  setTimeout(() => list?.scrollToEnd({ animated: false }), 120);
+}
+
 // The messages of a conversation, with the day above each new day and the
 // time under each message.
 export function MessageList({ list, myId }: { list: Msg[]; myId?: string }) {

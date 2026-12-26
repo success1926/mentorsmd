@@ -1,14 +1,14 @@
 import { Image } from "expo-image";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View, type StyleProp, type ViewStyle } from "react-native";
+import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import { fonts, useColors } from "../lib/theme";
 import { money } from "../lib/format";
 import { type Mentor } from "../lib/live";
-import { H, Icon, SchoolLogo, SS, TT } from "./ui";
+import { H, HeroScrolled, Icon, SchoolLogo, SS, TT } from "./ui";
 
 // The painted look (Dec 2026): brush-stroke panels, the hero at the top of
 // Home, swipeable cards, hour rings and the dark numbers block.
@@ -50,15 +50,30 @@ export function Painted({ kind, children, style }: { kind: PaintKind; children?:
   );
 }
 
+type Nav = { getState: () => { type?: string } | undefined; getParent: () => Nav | undefined; setOptions: (o: { statusBarStyle: "light" | "auto" }) => void };
 // White clock and battery while a dark panel is behind them; only for the
-// screen you're looking at.
+// screen you're looking at, and only until it scrolls. iPhones take the color
+// from the stack's screen, not from StatusBar.
 export function LightStatusBar({ on = true }: { on?: boolean }) {
+  const navigation = useNavigation();
+  const scrolled = useContext(HeroScrolled);
   const [focused, setFocused] = useState(false);
   useFocusEffect(useCallback(() => {
     setFocused(true);
     return () => setFocused(false);
   }, []));
-  return on && focused ? <StatusBar style="light" /> : null;
+  const light = on && focused && !scrolled;
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    // A tab's color is set on the stack screen that holds the tabs.
+    let nav: Nav | undefined = navigation as unknown as Nav;
+    while (nav && nav.getState()?.type !== "stack") nav = nav.getParent();
+    if (!nav) return;
+    const screen = nav;
+    screen.setOptions({ statusBarStyle: light ? "light" : "auto" });
+    return () => screen.setOptions({ statusBarStyle: "auto" });
+  }, [light, navigation]);
+  return light ? <StatusBar style="light" /> : null;
 }
 
 // The panel at the top of Home, Log In and Sign Up. Pass to Screen's `hero`.

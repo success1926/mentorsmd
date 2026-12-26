@@ -3,6 +3,7 @@
 // The package page (/orders/[id]): every hours package, for the student,
 // the mentor and admins. All packages since the hourly redesign have a
 // `kind`; the page itself is HoursPackage.
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { HoursPackage } from "./HoursPackage";
@@ -38,7 +39,10 @@ export default function OrderDetailPage() {
     return loadError ? (
       <div className="page-mid stack">
         <Alert tone="danger">{loadError}</Alert>
-        <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => { setLoadError(""); loadOrder(); }}>Try Again</button>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <button className="btn" onClick={() => { setLoadError(""); loadOrder(); }}>Try Again</button>
+          <Link href="/dashboard" className="btn btn-ghost">Back to Home</Link>
+        </div>
       </div>
     ) : (
       <div className="page-mid">

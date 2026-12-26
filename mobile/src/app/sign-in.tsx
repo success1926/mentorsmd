@@ -1,6 +1,7 @@
 import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
+import type { TextInput } from "react-native";
 import { Hero } from "../components/paint";
 import { Btn, Card, Field, Link, Note, Screen, Small } from "../components/ui";
 import { SITE, errorText } from "../lib/api";
@@ -15,6 +16,7 @@ export default function SignIn() {
   const { user, signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const pwBox = useRef<ComponentRef<typeof TextInput>>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,12 +26,13 @@ export default function SignIn() {
     if (area) router.dismissTo("/");
   }, [area, router]));
 
-  const go = async () => {
+  // Return passes what is in the box: the last letter may not be in `pw` yet.
+  const go = async (typed = pw) => {
     setError(null);
-    if (!email.trim() || !pw) return setError("Enter your email and password.");
+    if (!email.trim() || !typed) return setError("Enter your email and password.");
     setBusy(true);
     try {
-      const r = await signIn(email, pw);
+      const r = await signIn(email, typed);
       if (r.status === "needs-code") {
         router.push({ pathname: "/two-step", params: { challenge: r.challenge, method: r.method, email: r.email } });
       } else if (!areaFor(r.user.role)) {
@@ -48,10 +51,10 @@ export default function SignIn() {
       {user && !area ? (
         <Card tone="warn"><Note style={{ color: c.warnFg }}>Team accounts use the MentorsMD website. Students and mentors can sign in here.</Note></Card>
       ) : null}
-      <Field label="Email" value={email} onChange={setEmail} placeholder="you@example.com" />
-      <Field label="Password" value={pw} onChange={setPw} secure />
+      <Field label="Email" value={email} onChange={setEmail} placeholder="you@example.com" next onSubmit={() => pwBox.current?.focus()} />
+      <Field label="Password" value={pw} onChange={setPw} secure inputRef={pwBox} onSubmit={(t) => { if (!busy) go(t); }} />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="dark" label={busy ? "Logging In…" : "Log In"} disabled={busy} onPress={go} />
+      <Btn kind="dark" label={busy ? "Logging In…" : "Log In"} disabled={busy} onPress={() => go()} />
       <Link style={{ alignSelf: "center" }} label="Forgot Password?" onPress={() => WebBrowser.openBrowserAsync(SITE + "/forgot-password")} />
       <Link style={{ alignSelf: "center" }} label="New Here? Create a Free Account" onPress={() => router.replace("/sign-up")} />
       <Link style={{ alignSelf: "center" }} label="Browse Mentors Without Signing In" onPress={() => router.push("/browse")} />

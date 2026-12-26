@@ -233,7 +233,7 @@ export function GuidedBrowse({ mentors, logos, q = "", quick, empty }: { mentors
             <p>
               {q && (
                 <>
-                  Results for &ldquo;{q}&rdquo;. <Link href={clearSearch()} className="link" scroll={false}>Clear Search</Link>{" "}
+                  Results for &ldquo;{q}&rdquo;. <Link href={clearSearch()} className="link" scroll={false}>Clear Search</Link>.{" "}
                 </>
               )}
               {sub}
