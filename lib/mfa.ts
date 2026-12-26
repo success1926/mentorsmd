@@ -161,7 +161,7 @@ export async function twoStepAtLogin(userId: string): Promise<{ needs: boolean; 
     let cookie: string | undefined;
     try {
       const { cookies } = await import("next/headers");
-      cookie = cookies().get(trustCookieName(id))?.value;
+      cookie = (await cookies()).get(trustCookieName(id))?.value;
     } catch {
       cookie = undefined;
     }

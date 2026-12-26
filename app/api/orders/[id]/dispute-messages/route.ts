@@ -20,7 +20,8 @@ async function getAuthorizedOrder(orderId: string, userId: string, role: string)
   return order;
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 
@@ -41,7 +42,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 // /api/orders/[id]/dispute was called. Notifies whoever didn't just post:
 // admin posts -> buyer and seller are emailed; buyer or seller posts ->
 // every admin is emailed.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 

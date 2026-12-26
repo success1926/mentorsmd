@@ -6,7 +6,8 @@ import { requireUser } from "@/lib/session";
 // Marks a conversation read for the logged-in person. Called when a new
 // message arrives while they already have the thread open (?orderId= on a
 // package's page, lib/unread.ts).
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;

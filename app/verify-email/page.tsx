@@ -4,7 +4,8 @@ import { AuthShell } from "@/components/AuthShell";
 export const metadata = { title: "Confirm Your Email", robots: { index: false } };
 
 // Where the "Confirm your email" link lands (via /api/email/verify).
-export default function VerifyEmailPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function VerifyEmailPage(props: { searchParams: Promise<{ status?: string }> }) {
+  const searchParams = await props.searchParams;
   const ok = searchParams?.status === "ok";
   return (
     <AuthShell>

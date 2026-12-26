@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 // Admin -> People -> a student: MentorsMD credit balance and history
 // (People permission), and manual adjustments (Orders permission; every
 // change needs a reason and goes in the action log).
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin(["people", "orders"]);
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const [balanceCents, entries] = await Promise.all([creditBalance(params.id), creditEntries(params.id, 100)]);
@@ -17,7 +18,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 // Body: { amountCents (positive adds, negative removes), reason }
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("orders");
   if (!admin) return NextResponse.json({ error: "Changing credit needs the Orders permission" }, { status: 403 });
   const body = await readBody(req);

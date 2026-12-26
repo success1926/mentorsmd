@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const base = siteUrl();
-  const stateCookie = cookies().get(GOOGLE_CAL_STATE_COOKIE)?.value;
+  const stateCookie = (await cookies()).get(GOOGLE_CAL_STATE_COOKIE)?.value;
   const back = (flag: string) => {
     const res = NextResponse.redirect(`${base}/dashboard/availability?gcal=${flag}#calendar`);
     res.cookies.set(GOOGLE_CAL_STATE_COOKIE, "", { path: "/api/calendar/google", maxAge: 0 });

@@ -13,7 +13,8 @@ import { offersRuleBlocks, syncProfileComplete } from "@/lib/profileSync";
 
 // Public: a single package, used by the checkout page (which previously
 // downloaded every gig on the site just to find this one).
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const gig = await prisma.gig.findFirst({
     where: { id: params.id, ...bookableGigWhere },
     include: { seller: { select: { id: true, name: true, credential: true, photoUrl: true } } },
@@ -33,7 +34,8 @@ async function assertOwnsGig(gigId: string, userId: string) {
 
 // Edits an hour bundle or a specialized package. Its price follows from
 // the new hours and rate; existing orders keep what they paid.
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 
@@ -87,7 +89,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json({ gig: updated });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 

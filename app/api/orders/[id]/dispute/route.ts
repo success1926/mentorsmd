@@ -11,7 +11,8 @@ import { requireUser } from "@/lib/session";
 // notifies every admin account so a human decides (see /api/orders/[id]/refund
 // and the release endpoint, which an admin can call on any order regardless
 // of who'd normally be allowed to).
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 

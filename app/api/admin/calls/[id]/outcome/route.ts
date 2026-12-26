@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
 //                    second one on the order opens the refund dispute)
 const ALLOWED: CallOutcome[] = ["HELD", "FREE_REBOOK", "STUDENT_NO_SHOW", "MENTOR_NO_SHOW"];
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("calls");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
 

@@ -16,7 +16,8 @@ function safeTarget(raw: string | undefined): URL | null {
   }
 }
 
-export default function LeavingPage({ searchParams }: { searchParams: { url?: string } }) {
+export default async function LeavingPage(props: { searchParams: Promise<{ url?: string }> }) {
+  const searchParams = await props.searchParams;
   const target = safeTarget(searchParams?.url);
   return (
     <AuthShell title="One Quick Check" body="Links in messages can go anywhere, so we show you where before you leave." paint="blue">

@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 // Admin -> Emails -> a reminder email: switch it on or off and set its
 // timing ("After 1 day, then 3 days"). Used by the daily cron
 // (lib/scheduledEmails.ts).
-export async function PUT(req: Request, { params }: { params: { key: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("emails");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const def = EMAILS[params.key];

@@ -1,7 +1,9 @@
 import { PrismaClient } from "@prisma/client";
 import { safeValues } from "@/lib/safeText";
 
-// Prevents creating a new PrismaClient on every hot reload in dev.
+// One client per server. Next.js can load this file more than once (each bundle
+// has its own copy, and dev reloads it), and every client opens its own set of
+// database connections.
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
 function makeClient() {
@@ -13,4 +15,4 @@ function makeClient() {
 
 export const prisma = globalForPrisma.prisma || makeClient();
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+globalForPrisma.prisma = prisma;

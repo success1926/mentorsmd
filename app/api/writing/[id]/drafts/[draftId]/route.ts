@@ -7,7 +7,8 @@ import { LIMITS } from "@/lib/writingRules";
 
 // Save a draft's text ({ html }), rename it ({ name }) or make it the
 // ★ main draft ({ isMain: true }), the one mentors and comments see.
-export async function PATCH(req: Request, { params }: { params: { id: string; draftId: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string; draftId: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
@@ -54,7 +55,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string; dr
   return NextResponse.json({ ok: true, updatedAt: saved.updatedAt });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string; draftId: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string; draftId: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);

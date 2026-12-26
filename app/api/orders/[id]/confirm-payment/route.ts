@@ -6,7 +6,8 @@ import { requireUser } from "@/lib/session";
 // The student is back from Stripe but the webhook hasn't confirmed the
 // payment yet: check the Stripe page directly (lib/hourCheckout.ts).
 //   { sessionId }   the cs_... id Stripe put on the return link
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;

@@ -24,7 +24,11 @@ function Line({ label, value, strong = false }: { label: string; value: string; 
 
 // One receipt, printable (student area v2, Oct 2026). Only the student who
 // paid can open it: anyone else gets "not found".
-export default async function ReceiptPage({ params, searchParams }: { params: { id: string }; searchParams: { stripe?: string } }) {
+export default async function ReceiptPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ stripe?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   const user = session?.user as any;
   if (!user || user.role !== "BUYER") notFound();

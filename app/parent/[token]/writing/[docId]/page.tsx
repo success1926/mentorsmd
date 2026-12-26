@@ -14,7 +14,8 @@ export const metadata = { title: "Writing", robots: { index: false } };
 
 // One document on the parent page: the main draft and the comments,
 // read-only. Same rules as the list (lib/writing.ts parentCanSee).
-export default async function ParentWritingDocPage({ params }: { params: { token: string; docId: string } }) {
+export default async function ParentWritingDocPage(props: { params: Promise<{ token: string; docId: string }> }) {
+  const params = await props.params;
   const consent = await consentByViewToken(params.token);
   if (!consent) notFound();
   const doc = await prisma.writingDoc.findFirst({

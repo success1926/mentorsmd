@@ -7,7 +7,8 @@ import { LIMITS } from "@/lib/writingRules";
 
 // A new draft: a copy of { fromDraftId } (or blank / { text } / { html },
 // e.g. pasted or uploaded). The student's only.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);

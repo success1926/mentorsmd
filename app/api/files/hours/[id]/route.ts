@@ -7,7 +7,8 @@ import { requireUser } from "@/lib/session";
 
 // Download the file on an hours-log entry (written work). Only the student
 // and mentor on the package, or an admin who can open orders.
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;

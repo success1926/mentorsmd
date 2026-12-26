@@ -5,7 +5,8 @@ import { fileRedirect } from "@/lib/storage";
 
 // Download a mentor applicant's résumé. Admins with Applications or Leads
 // only (résumés are private files; see lib/storage.ts).
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!(await currentAdmin(["applications", "leads"]))) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }

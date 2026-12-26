@@ -47,7 +47,8 @@ async function runAll(queries: Record<string, string>) {
   return out;
 }
 
-export default async function AnalyticsPage({ searchParams }: { searchParams: { days?: string } }) {
+export default async function AnalyticsPage(props: { searchParams: Promise<{ days?: string }> }) {
+  const searchParams = await props.searchParams;
   // The layout checks this too; repeated here because the page talks to PostHog.
   const admin = await currentAdmin("analytics");
   if (!admin) return null;

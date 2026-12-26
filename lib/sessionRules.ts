@@ -1,5 +1,5 @@
 // Login session limits. Edge-safe (no database), so both the auth
-// callbacks and middleware.ts can use them.
+// callbacks and proxy.ts can use them.
 //
 //   Students and mentors: logged out after 7 days with no activity
 //   (SESSION_IDLE_SECONDS, the cookie lifetime, renewed whenever they use
@@ -43,7 +43,7 @@ export function homeForRole(role: unknown) {
 // After the password (or Google), anyone who needs the second step gets a
 // "pending" role until they enter their code: ADMIN_2FA, SELLER_2FA or
 // BUYER_2FA. Every existing check for "ADMIN", "SELLER" or "BUYER" refuses
-// those, and middleware.ts sends them to the code page.
+// those, and proxy.ts sends them to the code page.
 //   Admins: every login (token.mfa).
 //   Mentors, and students who turned it on: logins since 2-step for them
 //   started (token.needs2fa), so nobody already logged in is thrown out.

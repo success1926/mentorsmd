@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
   let applied: string | null = null;
-  const intentCookie = cookies().get(SIGNUP_COOKIE)?.value;
+  const intentCookie = (await cookies()).get(SIGNUP_COOKIE)?.value;
   if (intentCookie && user.role === "BUYER" && !user.dateOfBirth) {
     const intent = decodeSignupIntent(intentCookie);
     const dob = intent ? parseDob(intent.dob) : null;
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
       applied = r.ok ? "ok" : "under13" in r ? "under13" : null;
     }
   }
-  if (intentCookie) cookies().delete(SIGNUP_COOKIE);
+  if (intentCookie) (await cookies()).delete(SIGNUP_COOKIE);
   if (applied === "under13") return NextResponse.json({ under13: true });
 
   const gate = await accountGate(user.id);

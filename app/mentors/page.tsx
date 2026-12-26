@@ -23,7 +23,7 @@ type SP = Record<string, string | string[] | undefined>;
 // Student demand (#82): every search or filter is logged (lib/searchLog.ts).
 async function logSearch(f: Filters, resultCount: number) {
   try {
-    const h = headers();
+    const h = await headers();
     const session = await getServerSession(authOptions);
     const { visitorId } = attributionFromCookieHeader(h.get("cookie"));
     logBrowseSearch(f, resultCount, { userId: (session?.user as any)?.id, role: (session?.user as any)?.role, visitorId, userAgent: h.get("user-agent") });
@@ -41,7 +41,8 @@ function toParams(sp: SP) {
   return p;
 }
 
-export default async function BrowsePage({ searchParams }: { searchParams: SP }) {
+export default async function BrowsePage(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const filters = parseBrowseFilters(searchParams);
   // Guided match (Nov 2026, components/GuidedBrowse.tsx): Best for,
   // Specialties and Price are ranked in the browser, so they aren't used to

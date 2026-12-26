@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function CalendarPage() {
   const session = await getServerSession(authOptions);
   const user = session?.user as any;
-  if (!user) return null; // middleware sends logged-out visitors to /login
+  if (!user) return null; // proxy.ts sends logged-out visitors to /login
   if (user.role === "SELLER") redirect("/dashboard/availability");
   if (user.role === "ADMIN") redirect("/admin/calls");
   if (user.role !== "BUYER") {

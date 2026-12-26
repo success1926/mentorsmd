@@ -9,7 +9,8 @@ import { requireUser } from "@/lib/session";
 // EVERY order the user had and searched for one client-side, which also
 // meant admins (who aren't the buyer or seller) couldn't open a disputed
 // order at all.
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 

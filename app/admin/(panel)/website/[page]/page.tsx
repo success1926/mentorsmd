@@ -1,7 +1,7 @@
 "use client";
 
 import { titleCase } from "@/lib/titleCase";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, use } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import type { FieldDef, ListDef, ScalarDef } from "@/lib/siteContent";
@@ -41,7 +41,8 @@ const PREVIEW_KEY = "mmd-site-preview-open";
 // in the page's section order) and Layout (order, hide/show, space above,
 // added sections). ?section=<id> opens the form at that section; so does an
 // Edit button clicked inside the preview panel (sent with postMessage).
-export default function AdminWebsiteEditPage({ params }: { params: { page: string } }) {
+export default function AdminWebsiteEditPage(props: { params: Promise<{ page: string }> }) {
+  const params = use(props.params);
   const { data: session, status } = useSession();
   const isAdmin = (session?.user as any)?.role === "ADMIN";
   const [data, setData] = useState<PageData | null>(null);

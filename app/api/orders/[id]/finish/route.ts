@@ -8,7 +8,8 @@ import { requireUser } from "@/lib/session";
 //   { action: "APPROVE" }                          student, within the 48 hours
 //   { action: "LAST_CALL" | "LAST_REVISION", note } student, once per package
 // Opening a dispute uses /api/orders/[id]/dispute, as before.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;

@@ -9,7 +9,8 @@ import { ipKey } from "@/lib/request";
 // secret link from the email is the proof.
 //   { action: "consent", signature: "Full Name", confirm: true }
 //   { action: "decline" }
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const r = await rateLimit(RATE_LIMITS.parentPagePerIpHour, ipKey(req));
   if (!r.ok) return tooMany(r.retryAfterSec);
   const body = await readBody(req);

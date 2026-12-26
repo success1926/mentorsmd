@@ -39,7 +39,8 @@ function fail(err: any) {
   return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await load(params);
   if ("error" in ctx) return ctx.error;
   const { order, user, isMentor, isStudent } = ctx;
@@ -60,7 +61,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await load(params);
   if ("error" in ctx) return ctx.error;
   const { order, user, isMentor, isStudent } = ctx;
@@ -121,7 +123,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await load(params);
   if ("error" in ctx) return ctx.error;
   const { order, user, isAdmin } = ctx;

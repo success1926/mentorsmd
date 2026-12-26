@@ -15,7 +15,8 @@ import { sendLive } from "@/lib/realtime";
 // written work on their active package with the student (linked to this
 // document, so it shows in the hours log with its name), closes the review
 // request and emails the student. 0 = send back without logging time.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);

@@ -7,7 +7,8 @@ import { requireUser } from "@/lib/session";
 // One conversation plus the orders between these two people, for the
 // side panel on the message thread (order status, and "Book a call" when
 // a paid package includes one).
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const signedIn = await requireUser();
   if (signedIn instanceof NextResponse) return signedIn;
   const userId = signedIn.id;

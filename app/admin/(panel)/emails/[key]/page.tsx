@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, use } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -78,7 +78,8 @@ function snippet(v: EmailVar, inSubject: boolean) {
 
 // Admin -> Emails -> one email: edit the subject and text, live preview
 // with sample data, save, reset to the standard wording, send a test.
-export default function EditEmailPage({ params }: { params: { key: string } }) {
+export default function EditEmailPage(props: { params: Promise<{ key: string }> }) {
+  const params = use(props.params);
   const { data: session, status } = useSession();
   const isAdmin = (session?.user as any)?.role === "ADMIN";
   const [def, setDef] = useState<EmailDef | null>(null);

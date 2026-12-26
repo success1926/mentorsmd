@@ -5,7 +5,8 @@ import { recordingAccessLink } from "@/lib/daily";
 
 // Admin-only "Watch recording": asks Daily for a short-lived link to the
 // recording. The link is never stored or shown to the student or mentor.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin(["calls", "disputes"]);
   if (!admin) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });

@@ -6,6 +6,6 @@ import { SitePreviewBarClient } from "./SitePreviewBarClient";
 // changes from Admin -> Website. Visitors never see it.
 export async function SitePreviewBar() {
   if (!(await isSitePreview())) return null;
-  const key = previewPageKey();
+  const key = await previewPageKey();
   return <SitePreviewBarClient pageKey={key} pageLabel={key ? SITE_PAGES[key].label : null} />;
 }

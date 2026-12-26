@@ -18,7 +18,7 @@ import { ADMIN_IDLE_MS, ADMIN_WARN_BEFORE_MS, isPending2faRole, verifyPathFor } 
 
 const WAS_LOGGED_IN = "mmd_was_logged_in";
 const LAST_ACTIVITY = "mmd_last_activity";
-const PROTECTED = ["/account", "/dashboard", "/messages", "/orders", "/admin", "/gigs", "/calls", "/calendar", "/credit", "/receipts", "/about-you", "/two-step"]; // the same list as middleware.ts
+const PROTECTED = ["/account", "/dashboard", "/messages", "/orders", "/admin", "/gigs", "/calls", "/calendar", "/credit", "/receipts", "/about-you", "/two-step"]; // the same list as proxy.ts
 
 function store(key: string, value?: string) {
   try {
@@ -80,7 +80,7 @@ export function SessionWatcher() {
     if (status !== "unauthenticated" || loggingOutHere()) return;
     const params = new URLSearchParams(window.location.search);
     if (PROTECTED.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
-      // Reload this private page so the server (middleware.ts) sends it to
+      // Reload this private page so the server (proxy.ts) sends it to
       // the login page with the right explanation. Also covers logging out
       // in another tab. Throttled so a network hiccup can't cause a loop.
       let last = 0;
@@ -102,7 +102,7 @@ export function SessionWatcher() {
   }, [status, pathname, router]);
 
   // ---- 1b. Admins finish 2-step verification before using Admin ----
-  // (Mentors and students are sent to /two-step by middleware.ts.)
+  // (Mentors and students are sent to /two-step by proxy.ts.)
   useEffect(() => {
     if (role === "ADMIN_2FA" && pathname.startsWith("/admin") && pathname !== "/admin/verify") router.replace("/admin/verify");
   }, [role, pathname, router]);

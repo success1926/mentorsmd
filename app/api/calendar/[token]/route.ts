@@ -20,7 +20,8 @@ function day(d: Date) {
   return d.toISOString().slice(0, 10).replace(/-/g, "");
 }
 
-export async function GET(_req: Request, { params }: { params: { token: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = (params.token || "").replace(/\.ics$/, "");
   if (token.length < 20) return new Response("Not found", { status: 404 });
 

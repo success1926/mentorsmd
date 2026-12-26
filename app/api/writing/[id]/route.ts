@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 // One document, as the student or a mentor it's shared with sees it
 // (lib/writing.ts docPayload). Admins use /api/admin/writing/[id].
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
@@ -30,7 +31,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
 // The student changes the document: details, sharing, or final/reopen.
 // { title?, school?, folder?, limitCount?, limitUnit? } | { shares: mentorIds[] } | { status: "FINAL" | "DRAFTING" }
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
@@ -102,7 +104,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
 // The student deletes a document. It's kept (hidden) so hour entries and
 // History still point at something.
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);

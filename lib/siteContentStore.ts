@@ -2,6 +2,7 @@ import { cache } from "react";
 import { cookies, draftMode } from "next/headers";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { finishing } from "@/lib/finishInBackground";
+import { EXPIRE_NOW } from "@/lib/publicCache";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { isSitePageKey, resolveValues, type PageValues, type SitePageKey } from "@/lib/siteContent";
@@ -33,7 +34,7 @@ const liveRows = unstable_cache(
 // True only for a logged-in admin who opened Preview from the editor.
 export const isSitePreview = cache(async (): Promise<boolean> => {
   try {
-    if (!draftMode().isEnabled) return false;
+    if (!(await draftMode()).isEnabled) return false;
     return !!(await currentAdmin("website"));
   } catch {
     return false;
@@ -41,8 +42,8 @@ export const isSitePreview = cache(async (): Promise<boolean> => {
 });
 
 // The page being previewed (for the preview bar's Publish/Discard buttons).
-export function previewPageKey(): SitePageKey | null {
-  const k = cookies().get(PREVIEW_PAGE_COOKIE)?.value;
+export async function previewPageKey(): Promise<SitePageKey | null> {
+  const k = (await cookies()).get(PREVIEW_PAGE_COOKIE)?.value;
   return isSitePageKey(k) ? k : null;
 }
 
@@ -64,6 +65,6 @@ export async function getSiteContent<K extends SitePageKey>(key: K): Promise<Pag
 // After publishing: refresh the cached content and every page that shows it
 // (the footer is on all pages).
 export function refreshSiteContent() {
-  revalidateTag(SITE_CONTENT_TAG);
+  revalidateTag(SITE_CONTENT_TAG, EXPIRE_NOW);
   revalidatePath("/", "layout");
 }

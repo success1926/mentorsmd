@@ -8,7 +8,8 @@ import { requireUser } from "@/lib/session";
 
 // Cancels a free intro call: the student or mentor until 24 hours before
 // the start, admins any time. The student can then book a new one.
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const user = me;

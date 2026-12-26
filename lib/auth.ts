@@ -202,7 +202,7 @@ export const authOptions: NextAuthOptions = {
     async createUser({ user }) {
       try {
         const { headers } = await import("next/headers");
-        const cookie = headers().get("cookie");
+        const cookie = (await headers()).get("cookie");
         const attribution = signupAttribution(cookie);
         await prisma.user.update({ where: { id: user.id }, data: attribution });
         await recordSignup(user.id, cookie, attribution.signupSource);
@@ -302,7 +302,7 @@ export const authOptions: NextAuthOptions = {
         // 2-step verification (lib/mfa.ts): admins and mentors on every
         // login, students who turned it on. A browser the person trusted
         // for 30 days skips it. Until it's done the session gets a pending
-        // role (lib/sessionRules.ts) and middleware.ts sends them to enter
+        // role (lib/sessionRules.ts) and proxy.ts sends them to enter
         // their code. Google sign-ins go through here too.
         // If the check itself fails, admins and mentors still need the code.
         const step = await twoStepAtLogin(user.id).catch(() => ({ needs: token.role === "ADMIN" || token.role === "SELLER", trusted: false }));

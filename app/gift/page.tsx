@@ -18,7 +18,8 @@ export const metadata = { alternates: { canonical: "/gift" },
 // Gift MentorsMD (lib/gifts.ts): a parent or guardian, with no account,
 // buys MentorsMD credit for their student, or (?offer=<id>, from
 // "Buying for your student?" on a mentor's profile) that exact package.
-export default async function GiftPage({ searchParams }: { searchParams: { offer?: string; cancelled?: string } }) {
+export default async function GiftPage(props: { searchParams: Promise<{ offer?: string; cancelled?: string }> }) {
+  const searchParams = await props.searchParams;
   let offer: GiftOffer | null = null;
   let offerGone = false;
   if (searchParams.offer) {

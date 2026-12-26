@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 // Open call times for one order, from the mentor's availability minus
 // their other calls, buffers, notice, days off, busy dates and their own
 // calendar's busy times. ?exclude=<callId> when moving an existing call.
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;

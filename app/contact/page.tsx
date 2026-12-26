@@ -12,7 +12,8 @@ export const metadata = { alternates: { canonical: "/contact" }, title: "Contact
 // come from NEXT_PUBLIC_CONTACT_EMAIL / NEXT_PUBLIC_CONTACT_PHONE in Vercel
 // (lib/siteContent.ts). The phone card only shows when a number is set.
 // The message form saves a lead (Admin -> Leads) and emails the team.
-export default async function ContactPage({ searchParams }: { searchParams: { topic?: string } }) {
+export default async function ContactPage(props: { searchParams: Promise<{ topic?: string }> }) {
+  const searchParams = await props.searchParams;
   const c = await getSiteContent("contact");
   const EMAIL = c.email;
   const PHONE = c.phone;

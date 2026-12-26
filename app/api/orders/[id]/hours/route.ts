@@ -11,7 +11,8 @@ import { requireUser } from "@/lib/session";
 // The mentor logs written work on a package: { minutes: 30 | 60, workDate:
 // "YYYY-MM-DD", note, fileUrl?, fileName? } (the file is uploaded first
 // through /api/upload with { orderId }). It can't go over the hours left.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const mentorId = me.id;

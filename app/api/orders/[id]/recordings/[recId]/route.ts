@@ -6,7 +6,8 @@ import { requireUser } from "@/lib/session";
 // "Watch recording" for the mentor in their package workspace (redesign
 // Oct 2026): a short-lived link from Daily, like Admin's, for recordings of
 // calls on their own hours packages. Never stored; students can't use it.
-export async function POST(_req: Request, { params }: { params: { id: string; recId: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string; recId: string }> }) {
+  const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const userId = me.id;

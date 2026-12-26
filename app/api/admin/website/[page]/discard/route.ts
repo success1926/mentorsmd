@@ -8,7 +8,8 @@ import { SITE_PAGES, isSitePageKey } from "@/lib/siteContent";
 export const dynamic = "force-dynamic";
 
 // Discard draft: throw away unpublished changes (the live page is untouched).
-export async function POST(_req: Request, { params }: { params: { page: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ page: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("website");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const key = params.page;

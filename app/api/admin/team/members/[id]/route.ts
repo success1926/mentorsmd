@@ -14,7 +14,8 @@ import { logAdminAction } from "@/lib/adminLog";
 //   { action: "reset-2fa" }     sets up 2-step verification again at next login
 //   { action: "end-sessions" }  logs them out everywhere
 // There must always be at least one active Owner. Every change is logged.
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("team");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   if (admin.adminRole !== "OWNER") return NextResponse.json({ error: "Only Owners can manage the team" }, { status: 403 });

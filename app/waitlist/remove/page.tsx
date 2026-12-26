@@ -6,7 +6,8 @@ export const metadata = { title: "Leave the Waitlist", robots: { index: false } 
 // Opened from the "Remove me from the waitlist" link in the waitlist
 // email. Nothing happens until they press the button, so email scanners
 // that open links can't remove anyone.
-export default function WaitlistRemovePage({ searchParams }: { searchParams: { id?: string; sig?: string } }) {
+export default async function WaitlistRemovePage(props: { searchParams: Promise<{ id?: string; sig?: string }> }) {
+  const searchParams = await props.searchParams;
   return (
     <AuthShell>
       <div className="stack">

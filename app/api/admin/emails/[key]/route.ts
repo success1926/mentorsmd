@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 // Admin -> Emails -> one email: GET the saved and default wording, PUT to
 // save new wording (checked first), DELETE to go back to the default.
-export async function GET(_req: Request, { params }: { params: { key: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("emails");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const def = EMAILS[params.key];
@@ -28,7 +29,8 @@ export async function GET(_req: Request, { params }: { params: { key: string } }
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
-export async function PUT(req: Request, { params }: { params: { key: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("emails");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const def = EMAILS[params.key];
@@ -53,7 +55,8 @@ export async function PUT(req: Request, { params }: { params: { key: string } })
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { key: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin("emails");
   if (!admin) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const def = EMAILS[params.key];

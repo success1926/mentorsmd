@@ -59,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // lib/reviewWall.ts). The /reviews page itself keeps working either way.
   const showReviews = await hasReviewWall().catch(() => false);
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable} ${momentHtmlClasses()}`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${body.variable} ${mono.variable} ${momentHtmlClasses()}`} suppressHydrationWarning>
       <head>
         {/* Moments 18 and 19: decides before the first paint whether the intro or sign-in welcome covers the page. */}
         <script dangerouslySetInnerHTML={{ __html: momentHeadScript() }} />
