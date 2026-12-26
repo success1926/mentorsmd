@@ -128,7 +128,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     case "pause":
       // Paused pending review: mentors are hidden (and can't unpause
       // themselves), students can't send messages.
-      await placeSafetyHold(user.id, typeof reason === "string" && reason.trim() ? reason.trim() : "Paused by an admin", adminId);
+      await placeSafetyHold(user.id, typeof reason === "string" && reason.trim() ? reason.trim() : "Paused by an admin");
       data = {};
       break;
     case "unpause":

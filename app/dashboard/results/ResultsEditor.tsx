@@ -6,7 +6,6 @@ import { MedicalSchoolPicker } from "@/components/MedicalSchoolPicker";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState, LoadingBlock } from "@/components/ui";
 import { resultBadgeClass } from "@/components/admin/resultTones";
-import { LoadFailed } from "@/components/LoadFailed";
 import { fmtDay } from "@/lib/format";
 import { postJson } from "@/lib/postJson";
 import { RESULT_NOTE_MAX, RESULT_STATUSES, RESULT_STATUS_LABEL, cycleOptions } from "@/lib/cycleResults";

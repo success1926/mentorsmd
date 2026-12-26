@@ -562,7 +562,7 @@ function OfferLine({ offer, meta, onOpen }: { offer: PublicOffer; meta: string; 
       <div id={id} role="tooltip" className="pf-pop">
         {offer.coverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={stripFocus(offer.coverUrl)} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(offer.coverUrl) }} />
+          <img {...photoSet(stripFocus(offer.coverUrl), "(max-width: 760px) 100vw, 420px")} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(offer.coverUrl) }} />
         )}
         <b>{offerLabel(offer)}</b>
         <span className="pf-pop-meta">
@@ -716,7 +716,7 @@ function OfferDetails({
       {fromAll && <button type="button" className="modal-back" onClick={onBack}>← All Packages</button>}
       {offer.coverUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={stripFocus(offer.coverUrl)} alt="" className="pf-offer-cover" width={640} height={160} decoding="async" style={{ objectPosition: focusPosition(offer.coverUrl) }} />
+        <img {...photoSet(stripFocus(offer.coverUrl), "(max-width: 760px) 100vw, 640px")} alt="" className="pf-offer-cover" width={640} height={160} decoding="async" style={{ objectPosition: focusPosition(offer.coverUrl) }} />
       )}
       <div className="stack-sm">
         <h2 className="modal-title">{offer.kind === "HOURLY" ? `1 Hour with ${first}` : offerLabel(offer)}</h2>

@@ -32,7 +32,6 @@ export const GROUPS: { key: GuidedKey; title: string; short: string; options: re
 
 export const labelOf = (key: GuidedKey, value: string) => GROUPS.find((g) => g.key === key)?.options.find((o) => o[0] === value)?.[1] || value;
 export const BEST_LABEL: Record<string, string> = Object.fromEntries(BEST_OPTIONS);
-export const BEST_CODE: Record<string, string> = Object.fromEntries(BEST_OPTIONS.map(([v, l]) => [l, v]));
 
 // A service matches a specialized package of that service, or one of the
 // mentor's strongest stages.

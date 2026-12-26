@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSet } from "@/lib/photo";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { safeHref } from "@/lib/siteContent";
@@ -21,7 +22,7 @@ export function PathCard({ p, i, wide }: { p: PathItem; i: number; wide: boolean
       {p.photo && (
         <div className="path-pic">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={stripFocus(p.photo)} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(p.photo) }} />
+          <img {...photoSet(stripFocus(p.photo), "(max-width: 760px) 100vw, 420px")} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(p.photo) }} />
           {p.points.length > 1 ? <Ticks points={p.points} /> : p.points.length === 1 || p.tag ? (
             <div className="path-note">
               {p.tag && <span className="eyebrow">{p.tag}</span>}

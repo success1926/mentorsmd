@@ -129,7 +129,7 @@ export async function createFlagsForFindings(
 
 // Pause an account pending review. Mentors are hidden from search (and
 // can't unpause themselves); students can't send messages.
-export async function placeSafetyHold(userId: string, reason: string, adminId: string | null) {
+export async function placeSafetyHold(userId: string, reason: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.role === "ADMIN") return false;
   await prisma.user.update({
@@ -155,7 +155,7 @@ async function checkAutoPause(userId: string | null | undefined) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, safetyHoldAt: true, role: true, profileStatus: true } });
   if (!user || user.safetyHoldAt || user.role === "ADMIN" || user.profileStatus === "REMOVED") return false;
   const reason = `${upheld} upheld flags in ${AUTO_PAUSE_DAYS} days`;
-  await placeSafetyHold(userId, `Paused automatically: ${reason}`, null);
+  await placeSafetyHold(userId, `Paused automatically: ${reason}`);
   await logAdminAction({
     adminId: null,
     action: "USER_AUTO_PAUSE",
@@ -212,7 +212,7 @@ export async function resolveFlag(flagId: string, adminId: string, action: FlagA
     await sendSafetyWarningEmail(subject.email, subject.name, flag.reason, note).catch((err) => console.error("Couldn't send the warning email:", err));
     summary = `Warned ${who}: ${flag.reason}`;
   } else if (action === "PAUSE" && subject) {
-    await placeSafetyHold(subject.id, note?.trim() || flag.reason, adminId);
+    await placeSafetyHold(subject.id, note?.trim() || flag.reason);
     summary = `Paused ${who} pending review: ${flag.reason}`;
   } else if (action === "REMOVE" && subject) {
     await prisma.user.update({
