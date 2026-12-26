@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { createContext, useContext, useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from "react";
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useColorScheme, View,
   type StyleProp, type TextStyle, type ViewStyle,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,14 +19,19 @@ export const Icon = ({ name, size = 20, color }: { name: IconName; size?: number
   return <Feather name={name} size={size} color={color || c.ink} />;
 };
 
-// The graduation cap with the stethoscope tassel (the website's logo).
+// The graduation cap with the stethoscope tassel: the website's logo and the
+// app's icon. In dark mode the cap is lighter, so it shows on the dark page.
+export const capColors = (dark: boolean) => (dark ? { top: "#CFC4FF", base: "#8B74F5", hole: "#110E22" } : { top: "#2B1F6B", base: "#5536D6", hole: "#FFFFFF" });
 export function Logo({ size = 40 }: { size?: number }) {
+  const cap = capColors(useColorScheme() === "dark");
   return (
-    <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Path d="M20 8 L36 15 L20 22 L4 15 Z" fill="#5536D6" />
-      <Path d="M11 18.5 V25 C11 28 15 30 20 30 C25 30 29 28 29 25 V18.5 L20 22.5 Z" fill="#2B1F6B" />
-      <Path d="M33 16 V24" stroke="#F07FA6" strokeWidth={1.6} fill="none" />
-      <Circle cx={33} cy={26.5} r={2.4} fill="none" stroke="#F07FA6" strokeWidth={1.6} />
+    <Svg width={size} height={size} viewBox="0 0 64 64">
+      <Path d="M17 28v10c0 8 30 8 30 0V28l-15 7z" fill={cap.base} />
+      <Path d="M32 7l28 14-28 14L4 21z" fill={cap.top} />
+      <Circle cx={32} cy={21} r={2.6} fill="#F07FA6" />
+      <Path d="M32 21l21 4.5V40" fill="none" stroke="#F07FA6" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx={53} cy={46} r={5.5} fill="#F07FA6" />
+      <Circle cx={53} cy={46} r={2.2} fill={cap.hole} />
     </Svg>
   );
 }

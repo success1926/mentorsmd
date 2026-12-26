@@ -39,10 +39,11 @@ export const MOMENTS = {
   publicPageFade: true,
   // 17. Buttons and cards lift a little on hover, card photos zoom slightly, and menu links get a sliding underline.
   hoverLift: true,
-  // 18. Every time the homepage is opened or reloaded (not when moving to it from another page of the site): mentor circles drift in around the logo, lines link them, the
-  //     line "Find the mentor who just got in" appears, then they spread out and the hero rises in. A click, tap or
-  //     key press skips it. Never shown to search engines, link previews or people who ask for reduced motion.
-  //     Code: components/FirstVisitIntro.tsx.
+  // 18. Every time the homepage is opened or reloaded (not when moving to it from another page of the site): the cap logo
+  //     draws itself, the headline comes into focus under it word by word with its underline, then both shrink into
+  //     their places as the homepage appears (about 5.5 seconds). A click, tap or key press skips it. Never shown to
+  //     search engines, link previews or people who ask for reduced motion. Code: components/FirstVisitIntro.tsx.
+  //     The phone app opens the same way (mobile/src/components/opening.tsx).
   firstVisitIntro: true,
   // 19. Right after signing in (password, Google, or after the 2-step code): your initials pop up, the MentorsMD cap
   //     drops onto them with a little confetti and "You're in, <first name>", then it lifts away to show your page.
