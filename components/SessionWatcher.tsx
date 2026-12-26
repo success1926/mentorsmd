@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Modal } from "@/components/Modal";
+import { switchDestination } from "@/components/SwitchSide";
 import { ADMIN_IDLE_MS, ADMIN_WARN_BEFORE_MS, isPending2faRole, verifyPathFor } from "@/lib/sessionRules";
 
 // Watches the login session in the browser:
@@ -65,7 +66,7 @@ export function SessionWatcher() {
     const verify = verifyPathFor(role);
     const onPrivatePage = PROTECTED.some((p) => pathname === p || pathname.startsWith(p + "/"));
     if (!onPrivatePage || pathname === verify) return;
-    window.location.replace(`${verify}?next=${encodeURIComponent(pathname + window.location.search)}`);
+    window.location.replace(`${verify}?next=${encodeURIComponent(switchDestination() ?? pathname + window.location.search)}`);
   }, [role, pathname]);
 
   // ---- 1. Session ended while a private page was open ----

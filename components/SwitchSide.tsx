@@ -11,14 +11,24 @@ import { clearAllDrafts } from "@/lib/formDraft";
 
 export const sideName = (role: string) => (role === "SELLER" ? "Mentor" : "Student");
 
+// Where a switch in progress is headed. If the other side needs a 2-step code,
+// SessionWatcher.tsx may send the page to the code step first; it uses this,
+// so both ways end up in the same place (not on a page of the old side).
+let destination: string | null = null;
+export const switchDestination = () => destination;
+
 // Changes this login to the other side and opens it. False if it couldn't.
 export function useSwitchSide() {
   const { update } = useSession();
   return async (role: "BUYER" | "SELLER", to = "/dashboard") => {
+    destination = to;
     const session: any = await update({ switchSide: role }).catch(() => null);
     // (Or role + "_2FA": they enter a 2-step code first, then land on `to`.)
     const now = String(session?.user?.role || "");
-    if (!now.startsWith(role)) return false;
+    if (!now.startsWith(role)) {
+      destination = null;
+      return false;
+    }
     clearAllDrafts();
     // A full load, so nothing from the other side stays on screen.
     window.location.assign(now === role ? to : `/two-step?next=${encodeURIComponent(to)}`);
