@@ -135,8 +135,10 @@
 html.mm-intro body { animation: mmIntroLock 5s; }
 html.mm-intro.mm-intro-js body { animation: none; overflow: hidden; }
 @keyframes mmIntroLock { from, to { overflow: hidden; } }
-/* .site-main is its own layer (isolation in globals.css), so lift the whole layer above the top bar while the intro shows. */
-html.mm-intro .site-main, .site-main:has(> div > .mm-intro-ov[style*="flex"]) { z-index: 9000; }
+/* .site-main is its own layer (isolation in globals.css), so lift the whole layer above the top bar while the intro shows
+   ("mm-intro-land" = while it lands or fades). A class, not :has() on the cover's style: iPhone Safari didn't notice that
+   ending, so the page stayed on top and showed through the phone menu. */
+html.mm-intro .site-main, html.mm-intro-land .site-main { z-index: 9000; }
 html.mm-intro .mm-intro-ov { display: flex; animation: mmIntroSafety 0s 5s forwards; }
 html.mm-intro-js .mm-intro-ov { animation: none; }
 .mm-intro-ov { position: fixed; inset: 0; z-index: 9000; overflow: hidden; cursor: pointer; }

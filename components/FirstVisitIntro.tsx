@@ -39,7 +39,7 @@ export function FirstVisitIntro() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", skip);
       timers.forEach(clearTimeout);
-      html.classList.remove("mm-intro", "mm-intro-js");
+      html.classList.remove("mm-intro", "mm-intro-js", "mm-intro-land");
       el.style.display = "none";
       anims.forEach((a) => a.cancel());
     };
@@ -48,7 +48,7 @@ export function FirstVisitIntro() {
       if (over) return;
       over = true;
       el.style.display = "flex";
-      html.classList.remove("mm-intro");
+      html.classList.replace("mm-intro", "mm-intro-land");
       // Anything on the page itself that was waiting shows now, under the fading cover.
       anims.forEach((a) => { const t = (a.effect as KeyframeEffect | null)?.target; if (t && !el.contains(t)) a.cancel(); });
       el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-out", fill: "both" });
@@ -145,7 +145,7 @@ export function FirstVisitIntro() {
         if (over) return;
         // Unlock the page first (its scrollbar comes back), then measure where everything really goes.
         el.style.display = "flex";
-        html.classList.remove("mm-intro");
+        html.classList.replace("mm-intro", "mm-intro-land");
         const h = real?.getBoundingClientRect(), m = mark?.getBoundingClientRect();
         const seen = h && m && m.width > 0 && h.top >= 0 && h.top < H && m.top >= 0 && m.bottom < H && Math.abs(h.width - box.width) < 40;
         const o = { duration: LAND, easing: IO };
