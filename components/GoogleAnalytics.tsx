@@ -20,18 +20,21 @@ import { hasSecretParams, recordable } from "@/components/PostHogAnalytics";
 const GA_ID = "G-LWX6L49HTQ";
 const LIVE_HOSTS = ["mentorsmd.com", "www.mentorsmd.com"];
 
+// Shared with Google Tag Manager (components/GoogleTagManager.tsx).
+export const googleAllowed = (status: string, pathname: string) =>
+  LIVE_HOSTS.includes(window.location.hostname) &&
+  status === "unauthenticated" &&
+  recordable(pathname) &&
+  !hasSecretParams(window.location.search) &&
+  navigator.doNotTrack !== "1";
+
 export function GoogleAnalytics() {
   const pathname = usePathname() || "/";
   const { status } = useSession();
   const [started, setStarted] = useState(false);
 
   useLayoutEffect(() => {
-    const allowed =
-      LIVE_HOSTS.includes(window.location.hostname) &&
-      status === "unauthenticated" &&
-      recordable(pathname) &&
-      !hasSecretParams(window.location.search) &&
-      navigator.doNotTrack !== "1";
+    const allowed = googleAllowed(status, pathname);
     (window as any)[`ga-disable-${GA_ID}`] = !allowed;
     if (allowed) setStarted(true);
   }, [status, pathname]);

@@ -11,6 +11,7 @@ import { AccountGate } from "@/components/AccountGate";
 import { Tracker } from "@/components/Tracker";
 import { PostHogAnalytics } from "@/components/PostHogAnalytics";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
+import { GoogleTagManager } from "@/components/GoogleTagManager";
 import { SitePreviewBar } from "@/components/website/SitePreviewBar";
 import { SiteEditButtons } from "@/components/website/SiteEditButtons";
 import { siteUrl } from "@/lib/siteUrl";
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Tracker />
           <PostHogAnalytics />
           <GoogleAnalytics />
+          <GoogleTagManager />
           <PublicMotion />
           <SignInWelcome />
           <main id="main" tabIndex={-1} className="site-main">{children}</main>
