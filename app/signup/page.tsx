@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthShell, GoogleButton } from "@/components/AuthShell";
+import { tagManagerLoaded } from "@/components/GoogleTagManager";
 import { Alert, Field } from "@/components/ui";
 import { postJson } from "@/lib/postJson";
 import { browserTimeZone } from "@/lib/tz";
@@ -93,6 +94,8 @@ export default function StudentSignupPage() {
       return;
     }
     // The optional "About you" step first (skippable), then Browse.
+    // A full page load keeps Google Tag Manager out of account pages.
+    if (tagManagerLoaded()) return window.location.assign(withNext("/about-you?welcome=1"));
     router.push(withNext("/about-you?welcome=1"));
     router.refresh();
   }

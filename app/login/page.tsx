@@ -10,6 +10,7 @@ import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards
 import { CANT_CONNECT } from "@/lib/postJson";
 import { homeForRole, isPending2faRole, verifyPathFor } from "@/lib/sessionRules";
 import { markWelcome, startWelcome } from "@/components/SignInWelcome";
+import { tagManagerLoaded } from "@/components/GoogleTagManager";
 
 // Only allow redirects back into this site.
 function safeCallback() {
@@ -80,9 +81,16 @@ function LoginForm() {
       markWelcome();
       const realRole = String(role).replace("_2FA", "");
       const next = cb || homeForRole(realRole);
-      router.push(`${verifyPathFor(role)}?next=${encodeURIComponent(next)}`);
+      const verify = `${verifyPathFor(role)}?next=${encodeURIComponent(next)}`;
+      // A full page load keeps Google Tag Manager out of account pages.
+      if (tagManagerLoaded()) return window.location.assign(verify);
+      router.push(verify);
       router.refresh();
       return;
+    }
+    if (tagManagerLoaded()) {
+      markWelcome(); // plays on the page they land on
+      return window.location.assign(cb || homeForRole(role));
     }
     startWelcome(session?.user?.name || "");
     router.push(cb || homeForRole(role));
