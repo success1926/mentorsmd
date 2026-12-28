@@ -51,7 +51,8 @@ const SORTS = [
   { value: "new", label: "Newest" },
 ];
 
-const PER_PAGE = [10, 20, 50];
+// Multiples of 12, so rows of three (and of two on a tablet) always fill.
+const PER_PAGE = [12, 24, 48];
 
 function snapshot(m: BrowseMentor) {
   return compareSnapshot({ ...m, school: m.medicalSchool, packageCount: m.totalPackages, roleTypes: m.roleTitles });
@@ -69,7 +70,7 @@ export function GuidedBrowse({ mentors, logos, q = "", quick, empty }: { mentors
   const urlPicks = useMemo(() => picksFrom(params ?? new URLSearchParams()), [params]);
   const [picks, setPicks] = useState<Picks>(urlPicks);
   const [sort, setSort] = useState(params?.get("sort") || "best");
-  // Mentors per page (10 / 20 / 50, ?per=) and which page (?page=).
+  // Mentors per page (12 / 24 / 48, ?per=) and which page (?page=).
   const per = PER_PAGE.includes(Number(params?.get("per"))) ? Number(params?.get("per")) : PER_PAGE[0];
   const pageParam = Math.max(1, Math.floor(Number(params?.get("page")) || 1));
   const compare = useCompare();
