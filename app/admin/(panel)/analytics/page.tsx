@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { currentAdmin } from "@/lib/adminTeam";
-import { hogql, posthogProjectUrl, posthogReady, posthogReplayUrl, posthogTrackingOn } from "@/lib/posthog";
+import { hogql, posthogHeatmapsUrl, posthogProjectUrl, posthogReady, posthogReplayUrl, posthogTrackingOn } from "@/lib/posthog";
 import { BarChart, DataTable, type TableData } from "@/components/admin/Insights";
 import { PageHeader } from "@/components/ui";
 
@@ -68,6 +68,7 @@ export default async function AnalyticsPage(props: { searchParams: Promise<{ day
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <a className="btn btn-sm" href={posthogProjectUrl()} target="_blank" rel="noopener noreferrer">Open in PostHog ↗</a>
           <a className="btn btn-sm" href={posthogReplayUrl()} target="_blank" rel="noopener noreferrer">Session Recordings ↗</a>
+          <a className="btn btn-sm" href={posthogHeatmapsUrl()} target="_blank" rel="noopener noreferrer">Heatmaps ↗</a>
         </div>
       </div>
     </>
@@ -103,6 +104,13 @@ export default async function AnalyticsPage(props: { searchParams: Promise<{ day
         group by sid having pv > 0)`,
     perDay: `select toString(toDate(timestamp)) as d, count(distinct person_id) from events where ${PV} group by d order by d`,
     pages: `select properties.$pathname as p, count() as views, count(distinct person_id) as visitors from events where ${PV} group by p order by views desc limit 20`,
+    // Clicks on account pages have no words (components/PostHogAnalytics.tsx), so only public pages are listed.
+    clicks: `select coalesce(nullIf(elements_chain_texts[1], ''), properties.$el_text) as t, count() as c, count(distinct person_id) as people from events
+        where event = '$autocapture' and properties.$event_type = 'click' and ${W} and length(t) > 1 group by t order by c desc limit 20`,
+    // New students land on /about-you right after signing up.
+    funnel: `select count(), countIf(prof), countIf(su), countIf(su and joined) from (
+        select person_id, max(match(properties.$pathname, '^/mentors/[^/]+/?$')) as prof, max(properties.$pathname = '/signup') as su, max(properties.$pathname = '/about-you') as joined
+        from events where ${PV} group by person_id)`,
     entry: `select p, count() as c from (select argMin(properties.$pathname, timestamp) as p from events where ${PV} and ${SID} group by properties.$session_id) group by p order by c desc limit 10`,
     exit: `select p, count() as c from (select argMax(properties.$pathname, timestamp) as p from events where ${PV} and ${SID} group by properties.$session_id) group by p order by c desc limit 10`,
     referrers: `select src, count() as c from (select argMin(properties.$referring_domain, timestamp) as src from events where ${PV} and ${SID} group by properties.$session_id) group by src order by c desc limit 10`,
@@ -145,7 +153,17 @@ export default async function AnalyticsPage(props: { searchParams: Promise<{ day
     { label: "Bounce Rate", value: pct(bounce), hint: "Visits that saw only one page" },
   ];
 
+  const steps = (r.funnel.rows[0] as number[] | undefined) ?? [0, 0, 0, 0];
+  const funnel: TableData = {
+    key: "funnel",
+    title: "From Visit to Student Account",
+    note: "How many of the visitors reached each step on the website.",
+    columns: [{ key: "step", label: "Step" }, { key: "visitors", label: "Visitors", kind: "count" }, { key: "share", label: "Share of Visitors", kind: "percent" }],
+    rows: ["Visited the Site", "Viewed a Mentor's Profile", "Opened Sign Up", "Created a Student Account"].map((step, i) => ({ step, visitors: num(steps[i]), share: num(steps[0]) ? num(steps[i]) / num(steps[0]) : 0 })),
+  };
+
   const tables: { t: TableData; error?: string }[][] = [
+    [{ error: r.funnel.error, t: funnel }],
     [
       {
         error: r.pages.error,
@@ -155,6 +173,16 @@ export default async function AnalyticsPage(props: { searchParams: Promise<{ day
           note: "Top 20 pages by views.",
           columns: [{ key: "path", label: "Page" }, { key: "views", label: "Views", kind: "count" }, { key: "visitors", label: "Visitors", kind: "count" }],
           rows: r.pages.rows.map((row) => ({ path: str(row[0], "/"), views: num(row[1]), visitors: num(row[2]) })),
+        },
+      },
+      {
+        error: r.clicks.error,
+        t: {
+          key: "clicks",
+          title: "Most Clicked Buttons and Links",
+          note: "Top 20 on the public pages.",
+          columns: [{ key: "text", label: "Button or Link" }, { key: "clicks", label: "Clicks", kind: "count" }, { key: "visitors", label: "Visitors", kind: "count" }],
+          rows: r.clicks.rows.map((row) => ({ text: str(row[0]).slice(0, 60), clicks: num(row[1]), visitors: num(row[2]) })),
         },
       },
     ],

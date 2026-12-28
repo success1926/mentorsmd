@@ -16,6 +16,7 @@ export const posthogTrackingOn = () => !!process.env.NEXT_PUBLIC_POSTHOG_KEY;
 // Links into the PostHog app.
 export const posthogProjectUrl = () => `${host()}/project/${projectId() || "664808"}`;
 export const posthogReplayUrl = () => `${posthogProjectUrl()}/replay/home`;
+export const posthogHeatmapsUrl = () => `${posthogProjectUrl()}/heatmaps`;
 
 const runQuery = unstable_cache(
   async (query: string): Promise<unknown[][]> => {
