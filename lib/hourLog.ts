@@ -143,7 +143,7 @@ export async function logWrittenWork(
     include: { ...hoursInclude, buyer: { select: { email: true, name: true } }, seller: { select: { email: true, name: true } }, gig: { select: { title: true } } },
   });
   if (order) {
-    // The Writing Room sends its own "sent back" email instead.
+    // The Notebook sends its own email instead.
     if (!input.skipStudentEmail) await sendWrittenTimeLoggedEmail(order.buyer.email, {
       mentorName: order.seller.name,
       packageTitle: order.packageTitle || order.gig.title,

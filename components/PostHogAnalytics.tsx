@@ -32,7 +32,7 @@ const RECORDABLE = [/^\/$/, /^\/mentors(\/[^/]+)?\/?$/, /^\/senior-team\/?$/, /^
 export const recordable = (path: string) => RECORDABLE.some((r) => r.test(path));
 
 // Paths whose last part is a private token.
-const TOKEN_PATHS = /\/(consent|parent|gift|api\/calendar)\/(?!claim\b|google\b)[^/?#"'\s]+/g;
+const TOKEN_PATHS = /\/(consent|parent\/notebook|parent|gift|api\/calendar)\/(?!claim\b|google\b)[^/?#"'\s]+/g;
 // Query values that must never leave the browser.
 const SECRET_PARAMS = /([?&])(token|code|email|callbackUrl|mfaTicket)=[^&#"'\s]*/gi;
 export const hasSecretParams = (query: string) => query.search(SECRET_PARAMS) !== -1;

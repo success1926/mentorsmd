@@ -50,6 +50,7 @@ import { LIMITS, isNonEmptyString, isValidNewPassword, normalizeEmail, PASSWORD_
 import { isValidTimeZone } from "@/lib/tz";
 import { isReservedName, RESERVED_NAME_ERROR } from "@/lib/reservedNames";
 import { logAdminAction } from "@/lib/adminLog";
+import { fillNotebook } from "@/lib/notebookPlan";
 import { reportError } from "@/lib/sentry";
 import { createFlag } from "@/lib/flags";
 import { sendGiftReceiptEmail, sendGiftReceivedEmail, sendOrderPaidEmail } from "@/lib/email";
@@ -388,6 +389,7 @@ export async function fulfilGift(giftId: string, session: Stripe.Checkout.Sessio
       giftUrl: giftPageUrl(token),
     }).catch((err) => console.error("Gift receipt to the parent failed", err));
   }
+  if (orderId) await fillNotebook(orderId).catch((err) => reportError("Couldn't fill the Notebook in", err, { orderId }));
   if (orderId && gift.mentorId) {
     const mentor = await prisma.user.findUnique({ where: { id: gift.mentorId }, select: { email: true } });
     // The normal "new order" email, saying a parent bought it.

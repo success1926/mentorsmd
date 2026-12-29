@@ -162,7 +162,10 @@ const PHONE_RE = /(?<!\d)(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)
 const CASHTAG_RE = /(?<![\w$])\$[a-z][a-z0-9_]{2,19}\b/gi;
 
 export function contactDetails(text: string): string[] {
-  const out = [...(text.match(EMAIL_RE) || []), ...(text.match(PHONE_RE) || []).filter((p) => p.replace(/\D/g, "").length >= 10)];
+  // Typed out: without it, the build sometimes reads these as empty lists and fails.
+  const emails: string[] = text.match(EMAIL_RE) || [];
+  const phones: string[] = text.match(PHONE_RE) || [];
+  const out = [...emails, ...phones.filter((p) => p.replace(/\D/g, "").length >= 10)];
   return Array.from(new Set(out.map((s) => s.trim())));
 }
 

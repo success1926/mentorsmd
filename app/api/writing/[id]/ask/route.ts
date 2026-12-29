@@ -18,12 +18,12 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
-  if (!a || a.viewer !== "student") return NextResponse.json({ error: "Document not found" }, { status: 404 });
-  if (a.doc.status === "FINAL") return NextResponse.json({ error: "This document is final. Reopen it first." }, { status: 400 });
+  if (!a || a.viewer !== "student") return NextResponse.json({ error: "File not found" }, { status: 404 });
+  if (a.doc.status === "FINAL") return NextResponse.json({ error: "This is marked final. Reopen it first." }, { status: 400 });
   const b = await readBody(req);
   const mentorId = String(b.mentorId || "");
   const share = a.doc.shares.find((s) => s.mentorId === mentorId);
-  if (!share) return NextResponse.json({ error: "Share the document with this mentor first." }, { status: 400 });
+  if (!share) return NextResponse.json({ error: "Share the file with this mentor first." }, { status: 400 });
   if ((await mentorAccess(mentorId, me.id)) !== "comment") return NextResponse.json({ error: "Your package with this mentor has ended. Buy more hours to ask for a review." }, { status: 400 });
   const est = Number(b.estMinutes);
   if (!ESTIMATE_OPTIONS.includes(est)) return NextResponse.json({ error: "Pick how long it should take." }, { status: 400 });
@@ -39,11 +39,11 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   await prisma.writingDoc.update({ where: { id: a.doc.id }, data: { status: "ASKED" } });
   await logEvent(a.doc.id, me.id, "ASKED", `${share.mentor.name} (about ${minutesLabel(est)})`);
 
-  const docUrl = `${SITE_URL}/dashboard/writing/${a.doc.id}`;
+  const docUrl = `${SITE_URL}/dashboard/notebook/${a.doc.id}`;
   // A short note in their message thread, tagged with the package.
   const order = await activeOrderBetween(me.id, mentorId);
   if (order?.conversationId) {
-    const body = `I asked you to review "${a.doc.title}" in the Writing Room (about ${minutesLabel(est)}).${note ? `\n\n${note}` : ""}\n\n${docUrl}`;
+    const body = `I asked you to review "${a.doc.title}" in my Notebook (about ${minutesLabel(est)}).${note ? `\n\n${note}` : ""}\n\n${docUrl}`;
     const message = await prisma.message.create({
       data: { body, conversationId: order.conversationId, senderId: me.id, orderId: order.id },
       include: { sender: { select: { id: true, name: true, role: true } } },

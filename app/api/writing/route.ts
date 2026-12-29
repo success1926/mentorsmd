@@ -2,25 +2,34 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { cleanHtml, docSummary, logEvent, mentorAccessForStudent, summaryInclude, textToHtml } from "@/lib/writing";
+import { SITE_URL } from "@/lib/email";
+import { cleanHtml, docSummary, logEvent, mentorAccessForStudent, studentFolders, summaryInclude, textToHtml } from "@/lib/writing";
+import { NB_SHEET_MAX, saveSheet } from "@/lib/notebook/sheet";
+import type { Prisma } from "@prisma/client";
 import { hoursLeftByMentor } from "@/lib/writingHours";
-import { LIMITS, WRITING_KINDS, isFolder, isKind } from "@/lib/writingRules";
+import { LIMITS, WRITING_KINDS, isFileType, isKind } from "@/lib/writingRules";
 
 export const dynamic = "force-dynamic";
 
-// Writing Room lists (lib/writing.ts).
-// Student: their documents, the mentors they can share with (and hours
-// left with each), and the parent switch. Mentor: documents shared with
+// Deleted files can be put back for this long.
+const KEEP_DELETED_DAYS = 30;
+
+// The Notebook's lists (lib/writing.ts).
+// Student: their files and folders, the mentors they can share with (and
+// hours left with each), what they deleted lately, and the parent switch. Mentor: documents shared with
 // them by students they still have access to.
 export async function GET() {
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
 
   if (me.role === "BUYER") {
-    const [docs, access, user] = await Promise.all([
+    const deletedSince = new Date(Date.now() - KEEP_DELETED_DAYS * 86400_000);
+    const [docs, access, user, folders, deleted] = await Promise.all([
       prisma.writingDoc.findMany({ where: { studentId: me.id, deletedAt: null }, orderBy: { updatedAt: "desc" }, include: summaryInclude }),
       mentorAccessForStudent(me.id),
-      prisma.user.findUnique({ where: { id: me.id }, select: { minorStatus: true, writingParentView: true } }),
+      prisma.user.findUnique({ where: { id: me.id }, select: { minorStatus: true, writingParentView: true, writingParentToken: true } }),
+      studentFolders(me.id),
+      prisma.writingDoc.findMany({ where: { studentId: me.id, deletedAt: { gte: deletedSince } }, orderBy: { deletedAt: "desc" }, take: 100, select: { id: true, title: true, type: true, deletedAt: true } }),
     ]);
     const ids = [...access.keys()];
     const [people, hours] = await Promise.all([
@@ -40,7 +49,9 @@ export async function GET() {
       role: "student",
       docs: docs.map((d) => docSummary(d)),
       mentors,
-      parent: { eligible: user?.minorStatus === "CONSENTED", on: !!user?.writingParentView },
+      folders,
+      deleted,
+      parent: { eligible: !user?.minorStatus || user.minorStatus === "CONSENTED", minor: !!user?.minorStatus, on: !!user?.writingParentView, link: user?.writingParentToken ? `${SITE_URL}/parent/notebook/${user.writingParentToken}` : null },
     });
   }
 
@@ -63,41 +74,56 @@ export async function GET() {
     const students = [...new Set(docs.map((d) => d.student!.id))];
     const hours = new Map<string, number>();
     for (const sid of students) hours.set(sid, (await hoursLeftByMentor(sid, [me.id])).get(me.id)?.left ?? 0);
-    return NextResponse.json({ role: "mentor", docs, hoursLeft: Object.fromEntries(hours) });
+    // Students they work with who haven't shared anything yet are listed too.
+    const active = await prisma.order.findMany({ where: { sellerId: me.id, kind: { not: null }, status: "IN_ESCROW" }, select: { buyerId: true, buyer: { select: { id: true, name: true } } }, distinct: ["buyerId"] });
+    const people = [];
+    for (const o of active) {
+      const access = byStudent.get(o.buyerId) ?? (await mentorAccessForStudent(o.buyerId));
+      if (!access.get(me.id)) continue;
+      if (!hours.has(o.buyerId)) hours.set(o.buyerId, (await hoursLeftByMentor(o.buyerId, [me.id])).get(me.id)?.left ?? 0);
+      people.push(o.buyer);
+    }
+    return NextResponse.json({ role: "mentor", docs, students: people, hoursLeft: Object.fromEntries(hours) });
   }
 
-  return NextResponse.json({ error: "The Writing Room is for students and mentors." }, { status: 403 });
+  return NextResponse.json({ error: "The Notebook is for students and mentors." }, { status: 403 });
 }
 
-// A student starts a document: { title, kind, folder?, school?, limitCount?, limitUnit?, text? }.
+// A student starts a file: { title, type, folderId?, shares?: mentorIds, html? | text? | sheet?, and for an
+// essay kind?, limitCount?, limitUnit? }.
 export async function POST(req: Request) {
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
-  if (me.role !== "BUYER") return NextResponse.json({ error: "Only students can add documents." }, { status: 403 });
+  if (me.role !== "BUYER") return NextResponse.json({ error: "Only students can add files." }, { status: 403 });
   const b = await readBody(req);
   const title = String(b.title || "").trim().slice(0, LIMITS.title);
-  if (!title) return NextResponse.json({ error: "Give the document a title." }, { status: 400 });
-  if (!isKind(b.kind)) return NextResponse.json({ error: "Pick what kind of writing this is." }, { status: 400 });
-  const kind = WRITING_KINDS.find((k) => k.key === b.kind)!;
-  const folder = isFolder(b.folder) ? b.folder : kind.folder;
-  const school = folder === "SECONDARIES" ? String(b.school || "").trim().slice(0, LIMITS.school) || null : null;
+  if (!title) return NextResponse.json({ error: "Give it a name." }, { status: 400 });
+  const type = isFileType(b.type) ? b.type : "ESSAY";
+  const kind = WRITING_KINDS.find((k) => k.key === (isKind(b.kind) ? b.kind : type === "ESSAY" ? "OTHER" : "NOTES"))!;
+  const folderId = typeof b.folderId === "string" ? b.folderId : null;
+  if (folderId && !(await prisma.notebookFolder.count({ where: { id: folderId, studentId: me.id, deletedAt: null } }))) return NextResponse.json({ error: "That folder isn't there any more." }, { status: 400 });
+  const access = await mentorAccessForStudent(me.id);
+  const shares = [...new Set<string>((Array.isArray(b.shares) ? b.shares : []).filter((x: unknown) => typeof x === "string" && access.has(x)))];
   const limitCount = Number.isInteger(b.limitCount) && b.limitCount > 0 && b.limitCount <= 100000 ? b.limitCount : kind.limit;
   const limitUnit = b.limitUnit === "WORDS" || b.limitUnit === "CHARS" ? b.limitUnit : kind.unit;
   const count = await prisma.writingDoc.count({ where: { studentId: me.id, deletedAt: null } });
-  if (count >= LIMITS.docsPerStudent) return NextResponse.json({ error: "You have too many documents. Delete some you don't need." }, { status: 400 });
-  const html = typeof b.html === "string" ? cleanHtml(b.html) : textToHtml(String(b.text || ""));
+  if (count >= LIMITS.docsPerStudent) return NextResponse.json({ error: "You have too many files. Delete some you don't need." }, { status: 400 });
+  const sheet = type === "SHEET" ? saveSheet(b.sheet ?? { cols: ["", "", "", "", "", ""], rows: Array.from({ length: 20 }, () => ["", "", "", "", "", ""]) }, NB_SHEET_MAX) : null;
+  const html = sheet ? "" : typeof b.html === "string" ? cleanHtml(b.html) : textToHtml(String(b.text || ""));
   if (html.length > LIMITS.html) return NextResponse.json({ error: "That's too long to save." }, { status: 400 });
 
   const doc = await prisma.writingDoc.create({
     data: {
       studentId: me.id,
       title,
+      type,
       kind: kind.key,
-      folder,
-      school,
-      limitCount: limitCount ?? null,
-      limitUnit: limitCount ? limitUnit || "CHARS" : null,
-      drafts: { create: { name: "Draft 1", isMain: true, html } },
+      folder: kind.folder,
+      folderId,
+      limitCount: type === "ESSAY" ? limitCount ?? null : null,
+      limitUnit: type === "ESSAY" && limitCount ? limitUnit || "CHARS" : null,
+      drafts: { create: { name: "Draft 1", isMain: true, html, sheet: (sheet ?? undefined) as unknown as Prisma.InputJsonValue | undefined } },
+      shares: { create: shares.map((mentorId) => ({ mentorId })) },
     },
   });
   await logEvent(doc.id, me.id, "CREATED", title);

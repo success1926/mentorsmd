@@ -9,9 +9,10 @@ export const dynamic = "force-dynamic";
 // The phone app's checkout (Stripe's payment sheet, with Apple Pay and
 // Google Pay). The same rules, prices and credit-first as the website's
 // checkout (lib/hourCheckout.ts); only the last step differs.
-//   { type: "offer", gigId }                          buy an offer from a profile
+//   { type: "offer", gigId, plan? }                   buy an offer from a profile
 //   { type: "call", mentorId, start (ISO), minutes }  pay for a single call
-//   { type: "hours", orderId, hours }                 add hours to a package
+//   { type: "hours", orderId, hours, plan? }          add hours to a package
+// plan: { services, note }, what it's for (lib/notebook/plan.ts); older apps don't send it.
 // Answers { paid: true, orderId, topUpId? } when credit covered it all, or
 // { paid: false, orderId, topUpId?, clientSecret, paymentIntentId,
 //   chargeCents, creditCents, publishableKey } for the payment sheet.
@@ -30,13 +31,13 @@ export async function POST(req: Request) {
   try {
     let result;
     if (body.type === "offer" && typeof body.gigId === "string") {
-      result = await startOfferAppPayment(student, body.gigId);
+      result = await startOfferAppPayment(student, body.gigId, body.plan);
     } else if (body.type === "call" && typeof body.mentorId === "string" && typeof body.start === "string") {
       const start = new Date(body.start);
       if (isNaN(start.getTime())) return NextResponse.json({ error: "Pick a time." }, { status: 400 });
       result = await startPayPerCallAppPayment(student, body.mentorId, start, body.minutes);
     } else if (body.type === "hours" && typeof body.orderId === "string") {
-      result = await startTopUpAppPayment(student, body.orderId, body.hours);
+      result = await startTopUpAppPayment(student, body.orderId, body.hours, body.plan);
     } else {
       return NextResponse.json({ error: "Update the app and try again." }, { status: 400 });
     }

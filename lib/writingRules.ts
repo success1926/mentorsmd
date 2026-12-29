@@ -1,6 +1,18 @@
-// Writing Room (Nov 2026): pure rules shared by the website, the server and
-// the phone app's API. No database here, safe to import in the browser.
-// The server side (who can see what, saving, emails) is lib/writing.ts.
+// The Notebook (the Writing Room until Dec 2026): pure rules shared by the
+// website, the server and the phone app's API. No database here, safe to
+// import in the browser. The server side (who can see what, saving, emails)
+// is lib/writing.ts; what a package fills in is lib/notebook/plan.ts.
+
+// ESSAY: the student's own writing; mentors comment, never edit.
+// DOC and SHEET: mentors it's shared with edit it too.
+export const FILE_TYPES = [
+  { key: "DOC", label: "Document" },
+  { key: "SHEET", label: "Sheet" },
+  { key: "ESSAY", label: "Essay" },
+] as const;
+export type FileType = (typeof FILE_TYPES)[number]["key"];
+export const isFileType = (t: unknown): t is FileType => FILE_TYPES.some((x) => x.key === t);
+export const typeLabel = (t: string) => FILE_TYPES.find((x) => x.key === t)?.label || "Essay";
 
 export const WRITING_KINDS = [
   { key: "PERSONAL_STATEMENT", label: "Personal Statement", folder: "PRIMARY", limit: 5300, unit: "CHARS" },
@@ -50,14 +62,13 @@ export function statusLabel(status: string, opts: { shared: boolean; audience?: 
 export const ESTIMATE_OPTIONS = [30, 60, 90, 120];
 export const LOG_OPTIONS = [30, 60] as const;
 
-// After a student's last package with a mentor ends, that mentor can still
-// read (not comment on) what was shared for this many days.
-export const READ_ONLY_DAYS = 14;
-
 export const LIMITS = {
   title: 120,
   school: 80,
-  html: 200_000,
+  html: 400_000,
+  folderName: 60,
+  folders: 100,
+  folderDepth: 5,
   quote: 1000,
   comment: 4000,
   note: 1000,
@@ -70,7 +81,7 @@ export const LIMITS = {
 // point). Paragraph breaks become blank lines.
 export function htmlToText(html: string) {
   return html
-    .replace(/<\/(p|li)>/gi, "\n\n")
+    .replace(/<\/(p|li|h2|h3)>/gi, "\n\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;/g, " ")
@@ -125,146 +136,14 @@ export const EVENT_LABEL: Record<string, string> = {
   FINAL: "marked it final",
   REOPENED_DOC: "reopened it for editing",
   DELETED: "deleted it",
+  RESTORED: "put it back",
+  MOVED: "moved it to",
+  COPIED: "made a copy of",
+  EDITED: "edited it",
+  OLD_VERSION: "went back to an earlier version",
+  FROM_PLAN: "was added from the package",
+  LOGGED: "logged time",
 };
-
-// ---- Cleaning what the editor sends ----
-// Only these tags, with no attributes at all, are ever stored. Everything
-// else is dropped (its text kept); script/style blocks are dropped whole.
-const ALLOWED = new Set(["p", "br", "b", "strong", "i", "em", "u", "s", "strike", "ul", "ol", "li"]);
-const RENAME: Record<string, string> = { strong: "b", em: "i", strike: "s", div: "p", h1: "p", h2: "p", h3: "p", h4: "p", blockquote: "p" };
-
-const INLINE = new Set(["b", "i", "u", "s", "span"]);
-
-// What an inline tag switches on or off. Google Docs writes bold and italic as styles on a <span>, and wraps
-// everything it copies in <b style="font-weight:normal">. The style is only read here, never kept.
-function inlineStyle(name: string, tag: string) {
-  const css = (/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)?.slice(1).find(Boolean) || "").toLowerCase();
-  const value = (prop: string) => new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]*)`).exec(css)?.[1].trim() || "";
-  const on = new Set<string>(name === "span" ? [] : [name]);
-  const off = new Set<string>();
-  const set = (t: string, yes: boolean) => { (yes ? on : off).add(t); (yes ? off : on).delete(t); };
-  const weight = value("font-weight");
-  if (weight) set("b", /^bold/.test(weight) || Number.parseInt(weight, 10) >= 600);
-  const slant = value("font-style");
-  if (slant) set("i", /^(italic|oblique)/.test(slant));
-  const line = `${value("text-decoration")} ${value("text-decoration-line")}`;
-  if (line.includes("underline")) on.add("u");
-  if (line.includes("line-through")) on.add("s");
-  return { name, on, off };
-}
-
-// The result is always well formed: a row of <p>, <ul> and <ol>, with no <p> inside a list item (two paragraphs
-// in one item become a line break) and bold/italic closed at the end of each paragraph.
-export function cleanHtml(input: string) {
-  const s = String(input || "").replace(/<(script|style|template|iframe|object)[\s\S]*?<\/\1\s*>/gi, "").replace(/<!--[\s\S]*?-->/g, "");
-  const out: string[] = [];
-  const inline: ReturnType<typeof inlineStyle>[] = []; // inline tags open in the input
-  const lists: { tag: string; li: boolean; filled: boolean; newLine: boolean }[] = []; // lists open in the output
-  let have: string[] = []; // b/i/u/s open in the output
-  let open = false; // a <p> is open in the output
-  let inP = 0; // paragraph tags open in the input
-  let space = ""; // spaces at the start of a paragraph, kept once it has words
-  let breaks = 0; // line breaks in loose text, kept only when more text follows
-
-  function formatTo(want: string[]) {
-    let same = 0;
-    while (same < have.length && have[same] === want[same]) same++;
-    for (const t of have.slice(same).reverse()) out.push(`</${t}>`);
-    for (const t of want.slice(same)) out.push(`<${t}>`);
-    have = want;
-  }
-  function wanted() {
-    const on = new Set<string>();
-    for (const x of inline) { x.off.forEach((t) => on.delete(t)); x.on.forEach((t) => on.add(t)); }
-    return [...on];
-  }
-  function endParagraph() {
-    formatTo([]);
-    if (open) out.push("</p>");
-    open = false;
-    space = "";
-    breaks = 0;
-  }
-  function endItem() {
-    formatTo([]);
-    const list = lists[lists.length - 1];
-    if (list?.li) out.push("</li>");
-    if (list) list.li = false;
-  }
-  function endList() {
-    endItem();
-    const list = lists.pop();
-    if (list) out.push(`</${list.tag}>`);
-  }
-  function startItem() {
-    endItem();
-    out.push("<li>");
-    Object.assign(lists[lists.length - 1], { li: true, filled: false, newLine: false });
-  }
-  // Words or a line break: opens whatever paragraph or list item they need.
-  function add(content: string) {
-    const list = lists[lists.length - 1];
-    if (list) {
-      if (!list.li) startItem();
-      if (list.newLine && list.filled) { formatTo([]); out.push("<br>"); }
-      list.newLine = false;
-      list.filled = true;
-    } else {
-      if (!open) out.push("<p>", space);
-      open = true;
-      space = "";
-      for (; breaks; breaks--) out.push("<br>");
-    }
-    formatTo(wanted());
-    out.push(content);
-  }
-
-  for (const part of s.split(/(<[^<>]*>)/)) {
-    if (!(part.startsWith("<") && part.endsWith(">"))) {
-      // Text: keep entities, but never a raw < or >.
-      const text = part.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      const list = lists[lists.length - 1];
-      if (text.trim()) add(text);
-      else if (list ? list.li && list.filled && !list.newLine : open && !breaks) { if (text) add(text); }
-      else if (!list && inP) space += text;
-      continue;
-    }
-    const tag = /^<\s*(\/)?\s*([a-zA-Z0-9]+)[^>]*?(\/)?\s*>$/.exec(part);
-    if (!tag) continue;
-    const closing = !!tag[1];
-    let name = tag[2].toLowerCase();
-    name = RENAME[name] || name;
-    if (INLINE.has(name)) {
-      if (!closing) { inline.push(inlineStyle(name, part)); continue; }
-      const at = inline.map((x) => x.name).lastIndexOf(name);
-      if (at >= 0) inline.splice(at, 1);
-      continue;
-    }
-    if (!ALLOWED.has(name)) continue;
-    if (name === "li" && !lists.length) name = "p"; // an item copied without its list
-    if (name === "br") {
-      if (lists.length || inP) add("<br>");
-      else if (open) breaks++;
-    } else if (name === "p") {
-      inP = Math.max(0, inP + (closing ? -1 : 1));
-      if (lists.length) lists[lists.length - 1].newLine = true;
-      else endParagraph();
-    } else if (name === "li") {
-      if (closing) endItem();
-      else startItem();
-    } else if (closing) {
-      if (lists.length) endList();
-    } else {
-      if (lists.length) formatTo([]);
-      else endParagraph();
-      out.push(`<${name}>`);
-      lists.push({ tag: name, li: false, filled: false, newLine: false });
-    }
-  }
-  while (lists.length) endList();
-  endParagraph();
-  return out.join("");
-}
 
 // Text the student pastes or types without paragraphs becomes paragraphs.
 export function textToHtml(text: string) {

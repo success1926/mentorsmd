@@ -7,6 +7,7 @@
 // package workspace: totals (hours used / left, calls held, earned so far),
 // log written work, recordings of their calls, messages and files, and
 // "Mark work complete".
+import { PlanCard } from "@/components/notebook/PlanPicker";
 import { useEffect, useState } from "react";
 import { useDisputeThread } from "@/lib/hooks/useDisputeThread";
 import { stillToSend } from "@/lib/hooks/useConversation";
@@ -217,6 +218,8 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
               {isSeller ? `Your earnings for it, including unused hours, are paid with the monthly payout on the 24th.` : "Thanks for working with MentorsMD."}
             </div>
           )}
+
+          {(isBuyer || isSeller) && <PlanCard order={order} isBuyer={isBuyer} open={phase === "WORKING" || phase === "AWAITING_STUDENT"} onChanged={reload} />}
 
           {/* Hours */}
           <div className="card stack" style={{ gap: 16 }}>

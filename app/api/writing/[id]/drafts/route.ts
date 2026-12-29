@@ -12,8 +12,9 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
-  if (!a || a.viewer !== "student") return NextResponse.json({ error: "Document not found" }, { status: 404 });
-  if (!a.canEdit) return NextResponse.json({ error: "This document is final. Reopen it to add drafts." }, { status: 400 });
+  if (!a || a.viewer !== "student") return NextResponse.json({ error: "File not found" }, { status: 404 });
+  if (a.doc.type !== "ESSAY") return NextResponse.json({ error: "Only essays have drafts." }, { status: 400 });
+  if (!a.canEdit) return NextResponse.json({ error: "This is marked final. Reopen it to add drafts." }, { status: 400 });
   const b = await readBody(req);
   const drafts = await prisma.writingDraft.findMany({ where: { docId: a.doc.id }, select: { id: true, html: true, name: true } });
   if (drafts.length >= LIMITS.draftsPerDoc) return NextResponse.json({ error: `A document can have up to ${LIMITS.draftsPerDoc} drafts. Delete an old one first.` }, { status: 400 });

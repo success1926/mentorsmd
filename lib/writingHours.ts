@@ -1,4 +1,4 @@
-// Writing Room: hours left between a student and each mentor (for the
+// Notebook: hours left between a student and each mentor (for the
 // share list, the mentor's side panel and emails). Server only.
 import { prisma } from "@/lib/prisma";
 import { hoursSummary } from "@/lib/hours";

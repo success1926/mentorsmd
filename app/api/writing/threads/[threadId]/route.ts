@@ -9,19 +9,19 @@ import { sendLive } from "@/lib/realtime";
 import { LIMITS } from "@/lib/writingRules";
 
 // On a comment thread: { action: "reply", body } | { action: "resolve" } |
-// { action: "reopen" }. The student and the mentor who started it can do
+// { action: "reopen" }. The student and the mentor it's between can do
 // all three (a mentor only while their package is active).
 export async function POST(req: Request, props: { params: Promise<{ threadId: string }> }) {
   const params = await props.params;
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
-  const thread = await prisma.writingThread.findUnique({ where: { id: params.threadId }, select: { id: true, docId: true, authorId: true, resolvedAt: true, quote: true } });
+  const thread = await prisma.writingThread.findUnique({ where: { id: params.threadId }, select: { id: true, docId: true, authorId: true, mentorId: true, resolvedAt: true, quote: true } });
   if (!thread) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
   const a = await docForUser(thread.docId, me);
-  if (!a || (a.viewer === "mentor" && thread.authorId !== me.id)) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  if (!a || (a.viewer === "mentor" && thread.authorId !== me.id && thread.mentorId !== me.id)) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
   if (!a.canReply) return NextResponse.json({ error: "Your package with this student has ended, so you can read but not reply." }, { status: 403 });
   const b = await readBody(req);
-  const notify = [a.doc.studentId, thread.authorId].filter((id) => id !== me.id);
+  const notify = [a.doc.studentId, thread.authorId, thread.mentorId].filter((id): id is string => !!id && id !== me.id);
 
   if (b.action === "reply") {
     const body = String(b.body || "").trim();

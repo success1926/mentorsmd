@@ -1,3 +1,4 @@
+import { openSite } from "../../../lib/site";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { View } from "react-native";
@@ -14,7 +15,7 @@ export default function More() {
       <T>More</T>
       <View>
         <SwitchSideRow />
-        <Row tt="Writing Room" ss="Your essays and your mentors’ comments" onPress={() => router.push("/student/writing")} />
+        <Row tt="Notebook" ss="Your essays, documents and sheets, shared with your mentors" onPress={() => openSite("/dashboard/notebook")} />
         <Row tt="Calendar" ss="Upcoming and past calls" onPress={() => router.push("/student/calendar")} />
         <Row tt="MentorsMD Credit" ss={credit.data ? `${dollars(credit.data.balanceCents)} to spend` : "Used first at checkout"} onPress={() => router.push("/student/credit")} />
         <Row tt="Receipts" ss="Everything you’ve paid for" onPress={() => router.push("/student/receipts")} />

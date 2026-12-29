@@ -34,7 +34,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/people", label: "Everyone", perm: ["people", "mentors"], group: "People", also: ["/admin/mentors"], otherwise: { unless: "people", href: "/admin/mentors" } },
   { href: "/admin/minors", label: "Under 18", perm: "minors", group: "People" },
 
-  { href: "/admin/writing", label: "Student Writing", perm: "writing", group: "People" },
+  { href: "/admin/writing", label: "Student Notebooks", perm: "writing", group: "People" },
 
   { href: "/admin/orders", label: "Orders & Payouts", perm: "orders", group: "Money" },
 

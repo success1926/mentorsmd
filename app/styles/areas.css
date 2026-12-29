@@ -196,12 +196,6 @@ body:has(.area-shell) { background: #FAF9FD; }
 .area-main .pkg-entry.is-card, .area-main .pkg-entry.is-card + .pkg-entry.is-card { border: 1px solid var(--line); }
 .area-main .pkg-entry-name { font-size: 17px; }
 
-/* Writing Room */
-.area-main .wr-list, .area-main .wr-paperwrap, .area-main .wr-th, .area-main .wr-composer { border-radius: 10px; }
-.area-main .wr-paperwrap { background: #F1EEF8; }
-.area-main .wr-tab, .area-main .wr-float { border-radius: 6px; }
-.area-main .wr-folders h4, .area-main .wr-rail h4 { font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 500; }
-.area-main .wr-rail { top: 72px; }
 .area-main .adm-matrix-group th { text-transform: none; letter-spacing: 0; font-size: 13px; }
 
 /* ---------- Home pages (components/AreaHome.tsx) ---------- */
@@ -437,7 +431,6 @@ body:has(.area-shell) { background: #FAF9FD; }
   .area-main .stack-phone td:empty { display: none; }
   /* Fingers need more room than a mouse. */
   .area-main .btn-link, .area-main .link-btn { padding-block: 8px; margin-block: -4px; }
-  .area-main .wr-tab { min-height: 36px; padding: 6px 13px; }
   .area-main .wr-tool button { min-width: 36px; min-height: 36px; }
   .area-main .data-table th button { min-height: 36px; }
 }

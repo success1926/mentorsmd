@@ -5,6 +5,8 @@
 // call" (from hours, or pay-per-call), "Add Hours", the 48-hour decision
 // banner, the package's own message thread with shared files, the hours
 // log, and the mentor's "Log written work" form.
+import { PlanPicker } from "@/components/notebook/PlanPicker";
+import type { Plan } from "@/lib/notebook/plan";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Modal } from "@/components/Modal";
@@ -214,6 +216,7 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
     if (!open) return;
     fetch("/api/me/credit").then((r) => r.json()).then((d) => setCredit(d.balanceCents || 0)).catch(() => {});
   }, [open]);
+  const [plan, setPlan] = useState<Plan>({ services: [], note: "" });
   const rate = order.rateCents || 0;
   const price = priceFor(hours * 60, rate);
   // The same split checkout makes (at least 50 cents on the card when credit
@@ -222,7 +225,7 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
   async function go() {
     setBusy(true);
     setError("");
-    const { ok, data } = await postJson(`/api/orders/${order.id}/top-up`, { hours });
+    const { ok, data } = await postJson(`/api/orders/${order.id}/top-up`, { hours, plan });
     if (ok && data.url) {
       window.location.href = data.url;
       return;
@@ -247,6 +250,7 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
           {split.creditCents > 0 && <span>Credit applied: {money(split.creditCents)}. {split.chargeCents === 0 ? "Nothing to pay by card." : `You pay ${money(split.chargeCents)} by card.`}</span>}
           <span>Unused hours aren&apos;t refunded if you finish early; mentors aren&apos;t penalized for working efficiently.</span>
         </div>
+        <PlanPicker plan={plan} onChange={setPlan} mentorFirst={firstName(order.seller?.name) || "your mentor"} label="What Are These Hours For? (Optional)" had={order.planServices} />
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
         <div className="row-wrap" style={{ justifyContent: "flex-end" }}>
           <button className="btn" onClick={onClose}>Cancel</button>

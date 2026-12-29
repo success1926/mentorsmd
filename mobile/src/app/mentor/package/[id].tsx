@@ -1,3 +1,4 @@
+import { PlanCard } from "../../../components/plan";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -98,6 +99,8 @@ function HoursPackage({ o, reload }: { o: any; reload: () => void }) {
           {h.left < 30 ? <Small>No hours left to log. The student can add hours.</Small> : null}
         </>
       ) : o.conversationId ? <Btn kind="line" label={`Message ${who}`} onPress={() => router.push(`/mentor/chat/${o.conversationId}`)} /> : null}
+
+      <PlanCard order={o} them={who} student={false} open={phase === "WORKING" || phase === "AWAITING_STUDENT"} onChanged={reload} />
 
       <HoursCard h={h} rateCents={o.rateCents}>
         <SS>Calls {shortHours(h.usedCalls)} · Written {shortHours(h.usedWritten)}</SS>

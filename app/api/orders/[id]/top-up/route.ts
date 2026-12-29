@@ -4,7 +4,7 @@ import { CheckoutError, startTopUpCheckout } from "@/lib/hourCheckout";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { getSession, sessionUser } from "@/lib/session";
 
-// "Add hours" on a package: { hours: 1 | 2 | 3 | 5 } at the package's own
+// "Add hours" on a package: { hours: 1 | 2 | 3 | 5, plan? } at the package's own
 // per-hour rate. Credit first, then Stripe Checkout (lib/hourCheckout.ts).
 export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -17,7 +17,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   if (!r.ok) return tooMany(r.retryAfterSec, "Please wait a moment and try again.");
   const body = await readBody(req);
   try {
-    const { url } = await startTopUpCheckout({ id: studentId, email: me.email }, params.id, Number(body.hours));
+    const { url } = await startTopUpCheckout({ id: studentId, email: me.email }, params.id, Number(body.hours), body.plan);
     return NextResponse.json({ url });
   } catch (err) {
     if (err instanceof CheckoutError) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });

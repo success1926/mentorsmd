@@ -6,8 +6,8 @@ import { docSummary, summaryInclude } from "@/lib/writing";
 
 export const dynamic = "force-dynamic";
 
-// Admin -> Student writing (read-only): every student's documents, the
-// latest History across all of them, and writing time mentors logged.
+// Admin -> Student Notebooks (read-only): every student's files, the
+// latest History across all of them, and the time mentors logged.
 export async function GET() {
   const admin = await currentAdmin("writing");
   if (!admin) return NextResponse.json({ error: "Not allowed" }, { status: 403 });

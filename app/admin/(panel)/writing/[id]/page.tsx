@@ -1,12 +1,12 @@
-import { WritingDoc } from "@/components/writing/WritingDoc";
+import { FilePage } from "@/components/notebook/FilePage";
 
-// Admin -> Student writing -> one document: read-only, every draft, every
+// Admin -> Student Notebooks -> one file: read-only, every draft, every
 // mentor's comments and the full History.
-export default async function AdminWritingDocPage(props: { params: Promise<{ id: string }> }) {
+export default async function AdminNotebookFilePage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   return (
     <div className="page">
-      <WritingDoc docId={params.id} admin />
+      <FilePage docId={params.id} admin />
     </div>
   );
 }

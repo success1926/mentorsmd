@@ -19,7 +19,7 @@ export default function MentorMore() {
       <T>More</T>
       <View>
         <SwitchSideRow />
-        <Row tt="Student Writing" ss="Comment on essays students shared with you" onPress={() => router.push("/mentor/writing")} />
+        <Row tt="Student Notebooks" ss="Files your students shared with you" onPress={() => openSite("/dashboard/notebook")} />
         <Row tt="My Profile" ss={profileSub} onPress={() => router.push("/mentor/profile")} />
         <Row tt="Rates & Packages" ss="Your hourly rate, hour bundles and packages" onPress={() => router.push("/mentor/rates")} />
         <Row tt="Payouts" ss={m && !m.payoutsStarted ? "Connect your bank account to get paid" : "Earnings and monthly payouts"} onPress={() => router.push("/mentor/payouts")} />
