@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafetySheet } from "../../../components/safety";
 import { useConfirm } from "../../../components/mentorSheets";
+import { PlanCard, PlanPicker, type Plan } from "../../../components/plan";
 import { CallCard, MoveSheet, useRefresh, usePaySheet, type CalCall } from "../../../components/shared";
 import { HoursCard, HoursLog, KIND_LABEL, SharedFiles } from "../../../components/package";
 import { useTick } from "../../../components/paint";
@@ -54,8 +55,8 @@ export default function Package() {
   const topUps = o.topUps || [];
   const bought = o.minutesPurchased - topUps.reduce((s, t) => s + t.minutes, 0);
 
-  const addHours = () => openSheet(() => <AddHoursSheet order={o} onPick={(hours) => pay({
-    what: { type: "hours", orderId: o.id, hours },
+  const addHours = () => openSheet(() => <AddHoursSheet order={o} onPick={(hours, plan) => pay({
+    what: { type: "hours", orderId: o.id, hours, plan },
     title: `${hoursLabel(hours * 60)} more: ${title}`,
     mentorName: mentor?.name || "",
     priceCents: priceFor(hours * 60, o.rateCents || 0),
@@ -105,6 +106,8 @@ export default function Package() {
           <Half><Btn kind="line" label="Message" disabled={!o.conversationId} onPress={() => router.push(`/student/chat/${o.conversationId}`)} /></Half>
         </Btns2>
       ) : o.conversationId && phase !== "PAYING" ? <Btn kind="line" label={`Message ${mf}`} onPress={() => router.push(`/student/chat/${o.conversationId}`)} /> : null}
+
+      <PlanCard order={o} them={mf} student open={phase === "WORKING" || phase === "AWAITING_STUDENT"} onChanged={q.reload} />
 
       <HoursCard h={h} rateCents={o.rateCents}>
         {phase === "WORKING" ? <Small>{h.left >= 30 ? "Calls are 30 or 60 minutes, on your mentor’s calendar. No payment needed." : "No hours left for a call."}</Small> : null}
@@ -272,10 +275,11 @@ function ReviewCard({ order, onDone }: { order: Pkg; onDone: () => void }) {
 }
 
 // "Add hours": 1, 2, 3 or 5 hours at this package's rate.
-function AddHoursSheet({ order, onPick }: { order: Pkg; onPick: (hours: number) => void }) {
+function AddHoursSheet({ order, onPick }: { order: Pkg; onPick: (hours: number, plan: Plan) => void }) {
   const { closeSheet } = useOverlay();
   const credit = useApi<{ balanceCents: number }>("/api/me/credit");
   const [hours, setHours] = useState(1);
+  const [plan, setPlan] = useState<Plan>({ services: [], note: "" });
   const rate = order.rateCents || 0;
   const price = priceFor(hours * 60, rate);
   const split = splitCredit(price, credit.data?.balanceCents || 0);
@@ -291,7 +295,8 @@ function AddHoursSheet({ order, onPick }: { order: Pkg; onPick: (hours: number) 
         {split.creditCents > 0 ? <Note>Credit applied: {dollars(split.creditCents)}. {split.chargeCents === 0 ? "Nothing to pay by card." : `You pay ${dollars(split.chargeCents)} by card.`}</Note> : null}
         <Small>Unused hours aren’t refunded if you finish early; mentors aren’t penalized for working efficiently.</Small>
       </Card>
-      <Btn kind="dark" label={`Add ${hours} Hour${hours === 1 ? "" : "s"}`} disabled={!rate} onPress={() => { closeSheet(); setTimeout(() => onPick(hours), 350); }} />
+      <PlanPicker plan={plan} onChange={setPlan} label="What Are These Hours For? (Optional)" />
+      <Btn kind="dark" label={`Add ${hours} Hour${hours === 1 ? "" : "s"}`} disabled={!rate} onPress={() => { closeSheet(); setTimeout(() => onPick(hours, plan), 350); }} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
     </>
   );

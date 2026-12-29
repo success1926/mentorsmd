@@ -128,7 +128,7 @@ export async function searchLive(params: Record<string, string | null>): Promise
 
 type Offer = { id: string; kind: string; title: string; description: string | null; minutes: number | null; price: number; rateCents?: number; service?: string | null; hiddenFromStudents?: boolean };
 // An offer a student can buy (the website's PublicOffer): price in cents.
-export type LiveOffer = { id: string; kind: "HOURLY" | "BUNDLE" | "SPECIALIZED" | string; title: string; description: string | null; minutes: number; price: number; rateCents: number };
+export type LiveOffer = { id: string; kind: "HOURLY" | "BUNDLE" | "SPECIALIZED" | string; title: string; description: string | null; minutes: number; price: number; rateCents: number; service?: string | null };
 export type LiveSeller = { available: boolean; listed: boolean; adultsOnlyForViewer: boolean };
 const STAGE: Record<string, string> = { SCHOOL_LIST: "School list", PERSONAL_STATEMENT: "Personal statement", ACTIVITIES: "Activities", SECONDARIES: "Secondaries", INTERVIEW_PREP: "Interview prep", WAITLIST_LETTERS: "Waitlist / update letters" };
 const SPEC: Record<string, string> = { SCHOOL_LIST: "School List & Strategy", PERSONAL_STATEMENT: "Personal Statement", ACTIVITIES: "Activities & Experiences", SECONDARIES: "Secondaries", INTERVIEW_PREP: "Interview Prep", WAITLIST_LETTERS: "Waitlist & Update Letters" };
@@ -171,7 +171,7 @@ export async function liveProfile(id: string): Promise<{ mentor: Mentor; reviews
   const reviews: LiveReview[] = d.reviews || [];
   if (reviews.length) mentor.rating = reviews.reduce((a, r) => a + r.rating, 0) / reviews.length;
   const buyable = (o: Offer): LiveOffer | null =>
-    o && !o.hiddenFromStudents && o.price > 0 ? { id: o.id, kind: o.kind, title: o.title, description: o.description, minutes: o.minutes || 60, price: o.price, rateCents: o.rateCents || 0 } : null;
+    o && !o.hiddenFromStudents && o.price > 0 ? { id: o.id, kind: o.kind, title: o.title, description: o.description, minutes: o.minutes || 60, price: o.price, rateCents: o.rateCents || 0, service: o.service } : null;
   const list = (xs: Offer[] | undefined) => (xs || []).map(buyable).filter(Boolean) as LiveOffer[];
   return {
     mentor,

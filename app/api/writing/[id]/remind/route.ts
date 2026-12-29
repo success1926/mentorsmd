@@ -14,7 +14,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
-  if (!a || a.viewer !== "student") return NextResponse.json({ error: "Document not found" }, { status: 404 });
+  if (!a || a.viewer !== "student") return NextResponse.json({ error: "File not found" }, { status: 404 });
   const b = await readBody(req);
   const r = await prisma.writingRequest.findFirst({
     where: { docId: a.doc.id, mentorId: String(b.mentorId || ""), closedAt: null },
@@ -32,7 +32,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     studentName: a.doc.student.name,
     docTitle: a.doc.title,
     askedAgo: days === 1 ? "yesterday" : `${days} days ago`,
-    docUrl: `${SITE_URL}/dashboard/writing/${a.doc.id}`,
+    docUrl: `${SITE_URL}/dashboard/notebook/${a.doc.id}`,
   }).catch((err) => console.error("Writing reminder email failed", err));
   await logEvent(a.doc.id, me.id, "REMINDED", r.mentor.name);
   return NextResponse.json({ ok: true });

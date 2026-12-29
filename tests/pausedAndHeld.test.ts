@@ -232,7 +232,7 @@ test("safety flags: each finding is its own, and an alert that reached nobody is
   assert.equal(did("flag.updateMany").at(-1).data.emailedAt, null);
 });
 
-test("Writing Room time goes on a package that has the hours", async () => {
+test("Notebook time goes on a package that has the hours", async () => {
   const { activeOrderBetween } = await import("@/lib/writing");
   const pack = (id: string, minutesPurchased: number) => ({ id, minutesPurchased, hourEntries: [], callBookings: [] });
   answers["order.findMany"] = () => [pack("newest", 30), pack("older", 120)];

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CompareTick, HeroGlow, useCompareFooter } from "../../components/brand";
+import { isWork } from "../../components/plan";
 import { useCallbackAll, usePaySheet, useRefresh } from "../../components/shared";
 import { useReviewReport, useSafetySheet } from "../../components/safety";
 import { Btn, Card, Chip, Chips, H, Hdr, Icon, Link, LoadError, Loading, Note, Price, ReadMore, RowV, SchoolList, SchoolLogo, Screen, Small, SS, Stars, TT } from "../../components/ui";
@@ -115,7 +116,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
     if (!canTake) return toast(seller.adultsOnlyForViewer ? `${name1} works with students 18 and over.` : `${name1} isn’t taking new orders right now.`);
     if (unlock.loading && !unlock.data) return;
     if (!unlocked) return toast(`Buying unlocks once ${name1} replies to your message, or after your free intro call.`);
-    pay({ what: { type: "offer", gigId: o.id }, title, mentorName: m.name, priceCents: o.price });
+    pay({ what: { type: "offer", gigId: o.id, plan: isWork(o.service) ? { services: [o.service], note: "" } : undefined }, title, mentorName: m.name, priceCents: o.price });
   };
   const hrs = (o: LiveOffer) => Math.round((o.minutes / 60) * 10) / 10;
   const hrsLabel = (o: LiveOffer) => `${hrs(o)} hour${hrs(o) === 1 ? "" : "s"}`;

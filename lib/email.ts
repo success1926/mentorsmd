@@ -142,8 +142,9 @@ export async function sendNewMessageEmail(toEmail: string, fromName: string, pre
   await sendTemplate("new_message", toEmail, { fromName, messagePreview: previewText(previewMessage), conversationLink: conversationUrl });
 }
 
-export async function sendOrderPaidEmail(sellerEmail: string, gigTitle: string, buyerName: string, orderUrl: string) {
-  await sendTemplate("new_order", sellerEmail, { studentName: buyerName, packageTitle: gigTitle, orderLink: orderUrl });
+// workingOn: what they're buying it for ("Personal Statement, Secondaries"), or "".
+export async function sendOrderPaidEmail(sellerEmail: string, gigTitle: string, buyerName: string, orderUrl: string, workingOn = "") {
+  await sendTemplate("new_order", sellerEmail, { studentName: buyerName, packageTitle: gigTitle, orderLink: orderUrl, workingOn: workingOn ? blocks.quote(`What they want to work on: ${workingOn}`) : "" });
 }
 
 export async function sendDisputeOpenedEmail(adminEmail: string, gigTitle: string, reason: string, orderUrl: string) {

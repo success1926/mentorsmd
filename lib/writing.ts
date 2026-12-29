@@ -1,29 +1,30 @@
-// Writing Room (Nov 2026), server side. Students write essays on the site
-// (drafts with a ★ main draft), share each document with mentors they've
-// booked hours with, and those mentors highlight and comment (never edit).
-// Mentors log their time from the document; it comes out of the student's
-// hours like any written work (lib/hourLog.ts). Admins (permission
-// "writing") read everything. A student under 18 with parental consent can
-// let that parent read along on the parent page.
+// The Notebook, server side (the Writing Room until Dec 2026; the tables
+// keep their Writing names). One notebook per student: folders, documents,
+// sheets and essays, all private until the student shares a file with a
+// mentor they have an active package with. Mentors log their time from a
+// file; it comes out of the student's hours like any written work
+// (lib/hourLog.ts).
 //
 // Who sees what:
-//  - student: all their own documents, every draft, every comment.
-//  - mentor: documents shared with them, main draft only, only the comment
-//    threads they started (other mentors' advice stays private). They can
-//    comment while the student has an active package with them, and read
-//    for READ_ONLY_DAYS after the last one ends.
-//  - admin: everything, read-only, plus History.
-//  - parent (no account, the private parent page): shared documents only
-//    (not "Only me"), main draft and comments, read-only, while the student
-//    has the switch on.
-// Pure rules (kinds, limits, counts) are in lib/writingRules.ts.
+//  - student: all their own files, every draft, every comment.
+//  - mentor: files shared with them, only while the student has an active
+//    package with them. They edit shared documents and sheets, and only
+//    comment on essays (main draft). They see only the comments between
+//    them and the student (other mentors' advice stays private).
+//  - admin (permission "writing"): everything, read-only, plus History.
+//  - parent (no account, a private link): files shared with a mentor, never
+//    "Only Me" ones, read-only, while the student has the switch on.
+// Pure rules (types, limits, counts) are in lib/writingRules.ts; what a
+// package adds to the Notebook is lib/notebookPlan.ts.
 import { prisma } from "@/lib/prisma";
 import { blockBetween } from "@/lib/blocks";
 import { hoursSummary } from "@/lib/hours";
-import { READ_ONLY_DAYS, htmlToParagraphs, htmlToText } from "@/lib/writingRules";
+import { htmlToParagraphs, htmlToText } from "@/lib/writingRules";
+import { type SheetData, sameSheet, shownRows } from "@/lib/notebook/sheet";
+import type { Prisma } from "@prisma/client";
 
 export type WritingViewer = "student" | "mentor" | "admin" | "parent";
-export type MentorAccess = "comment" | "read" | null;
+export type MentorAccess = "comment" | null;
 
 export class WritingError extends Error {
   constructor(message: string, public status = 400) {
@@ -31,30 +32,18 @@ export class WritingError extends Error {
   }
 }
 
-export { cleanHtml, textToHtml } from "@/lib/writingRules";
+export { textToHtml } from "@/lib/writingRules";
+export { cleanHtml } from "@/lib/notebook/clean";
 
-
-
-// ---- Which mentors a student can share with, and for how long ----
-// Per mentor: "comment" while any hours package with them is active,
-// "read" for READ_ONLY_DAYS after the last one ended, otherwise nothing.
-// Blocked pairs get nothing.
-export async function mentorAccessForStudent(studentId: string, now = new Date()) {
+// ---- Which mentors a student can share with ----
+// Every mentor with an active hours package. When the last one ends, the
+// mentor's access ends with it. Blocked pairs get nothing.
+export async function mentorAccessForStudent(studentId: string) {
   const orders = await prisma.order.findMany({
-    where: { buyerId: studentId, kind: { not: null }, status: { in: ["IN_ESCROW", "COMPLETED", "RELEASED", "REFUNDED"] } },
-    select: { sellerId: true, status: true, createdAt: true, completedAt: true, refundedAt: true, markedCompleteAt: true },
+    where: { buyerId: studentId, kind: { not: null }, status: "IN_ESCROW" },
+    select: { sellerId: true },
   });
-  const map = new Map<string, MentorAccess>();
-  const cutoff = now.getTime() - READ_ONLY_DAYS * 24 * 3600 * 1000;
-  for (const o of orders) {
-    if (o.status === "IN_ESCROW") {
-      map.set(o.sellerId, "comment");
-      continue;
-    }
-    if (map.get(o.sellerId) === "comment") continue;
-    const ended = (o.completedAt || o.refundedAt || o.markedCompleteAt || o.createdAt).getTime();
-    if (ended >= cutoff) map.set(o.sellerId, "read");
-  }
+  const map = new Map<string, MentorAccess>(orders.map((o) => [o.sellerId, "comment"]));
   if (map.size) {
     const blocks = await prisma.block.findMany({
       where: { OR: [{ blockerId: studentId, blockedId: { in: [...map.keys()] } }, { blockedId: studentId, blockerId: { in: [...map.keys()] } }] },
@@ -89,9 +78,9 @@ export async function activeOrderBetween(studentId: string, mentorId: string, mi
 export type DocAccess = {
   doc: NonNullable<Awaited<ReturnType<typeof loadDocRow>>>;
   viewer: WritingViewer;
-  canEdit: boolean; // the student, unless it's final
-  canComment: boolean; // a mentor with an active package
-  canReply: boolean; // student, or a mentor with access
+  canEdit: boolean; // the words: the student (unless it's final), or a mentor on a document or sheet
+  canComment: boolean; // the student, or a mentor it's shared with (not on sheets)
+  canReply: boolean;
   mentorAccess: MentorAccess;
 };
 
@@ -99,6 +88,7 @@ async function loadDocRow(id: string) {
   return prisma.writingDoc.findFirst({
     where: { id, deletedAt: null },
     include: {
+      notebookFolder: { select: { id: true, name: true } },
       student: { select: { id: true, name: true, photoUrl: true, minorStatus: true, writingParentView: true, deletedAt: true } },
       shares: { include: { mentor: { select: { id: true, name: true, photoUrl: true } } }, orderBy: { createdAt: "asc" } },
     },
@@ -109,12 +99,12 @@ export async function docForUser(id: string, user: { id: string; role: string },
   const doc = await loadDocRow(id);
   if (!doc) return null;
   if (doc.studentId === user.id) {
-    return { doc, viewer: "student", canEdit: doc.status !== "FINAL", canComment: false, canReply: true, mentorAccess: null };
+    return { doc, viewer: "student", canEdit: doc.status !== "FINAL", canComment: doc.type !== "SHEET", canReply: true, mentorAccess: null };
   }
   if (user.role === "SELLER" && doc.shares.some((s) => s.mentorId === user.id)) {
     const access = await mentorAccess(user.id, doc.studentId);
     if (!access) return null;
-    return { doc, viewer: "mentor", canEdit: false, canComment: access === "comment", canReply: access === "comment", mentorAccess: access };
+    return { doc, viewer: "mentor", canEdit: doc.type !== "ESSAY", canComment: doc.type !== "SHEET", canReply: true, mentorAccess: access };
   }
   if (user.role === "ADMIN" && adminCanRead) {
     return { doc, viewer: "admin", canEdit: false, canComment: false, canReply: false, mentorAccess: null };
@@ -122,10 +112,25 @@ export async function docForUser(id: string, user: { id: string; role: string },
   return null;
 }
 
-// What a parent may see: the switch is on, consent is in place, and the
-// document is shared with at least one mentor (not "Only me").
+// What a parent may see: the student's switch is on (and, for a student
+// under 18, consent is in place), and the file is shared with a mentor.
 export function parentCanSee(doc: { shares: unknown[]; student: { writingParentView: boolean; minorStatus: string | null } }) {
-  return doc.student.writingParentView && doc.student.minorStatus === "CONSENTED" && doc.shares.length > 0;
+  return doc.student.writingParentView && (!doc.student.minorStatus || doc.student.minorStatus === "CONSENTED") && doc.shares.length > 0;
+}
+// An adult student's private link for their parent (/parent/notebook/<token>).
+// Minors' parents use their own page, /parent/<token>/writing.
+export async function studentByParentToken(token: string) {
+  if (!/^[a-f0-9]{48}$/.test(token)) return null;
+  return prisma.user.findFirst({ where: { writingParentToken: token, writingParentView: true, minorStatus: null, role: "BUYER", deletedAt: null }, select: { id: true, name: true } });
+}
+// The shared files a parent sees, newest first.
+export async function parentFiles(studentId: string) {
+  const docs = await prisma.writingDoc.findMany({
+    where: { studentId, deletedAt: null, shares: { some: {} } },
+    orderBy: { updatedAt: "desc" },
+    include: { ...summaryInclude, notebookFolder: { select: { name: true } }, drafts: { where: { isMain: true }, take: 1, select: { html: true } } },
+  });
+  return docs.map((d) => ({ id: d.id, title: d.title, type: d.type, folder: d.notebookFolder?.name || null, updatedAt: d.updatedAt, mentors: d.shares.map((x) => x.mentor.name), openComments: d.threads.filter((t) => !t.resolvedAt).length, text: htmlToText(d.drafts[0]?.html || ""), limitCount: d.limitCount, limitUnit: d.limitUnit }));
 }
 
 // ---- History ----
@@ -142,7 +147,7 @@ export async function docPayload(a: DocAccess, meId: string | null) {
       orderBy: { createdAt: "asc" },
     }),
     prisma.writingThread.findMany({
-      where: { docId: doc.id, ...(viewer === "mentor" ? { authorId: meId || "-" } : {}) },
+      where: { docId: doc.id, ...(viewer === "mentor" ? { OR: [{ authorId: meId || "-" }, { mentorId: meId || "-" }] } : {}) },
       orderBy: { createdAt: "asc" },
       include: {
         author: { select: { id: true, name: true, role: true } },
@@ -169,7 +174,9 @@ export async function docPayload(a: DocAccess, meId: string | null) {
       select: { id: true, minutes: true, createdAt: true, note: true, orderId: true, loggedBy: { select: { id: true, name: true } } },
     }),
   ]);
+  const editor = doc.editedById ? await prisma.user.findUnique({ where: { id: doc.editedById }, select: { id: true, name: true } }) : null;
   const mentorIds = doc.shares.map((s) => s.mentorId);
+  const nameOf = new Map(doc.shares.map((s) => [s.mentorId, s.mentor.name]));
   // Colour per mentor, so the student can tell two mentors' comments apart.
   const tone = (authorId: string) => Math.max(0, mentorIds.indexOf(authorId)) % 4;
   const shares = viewer === "mentor" ? doc.shares.filter((s) => s.mentorId === meId) : doc.shares;
@@ -177,8 +184,12 @@ export async function docPayload(a: DocAccess, meId: string | null) {
     doc: {
       id: doc.id,
       title: doc.title,
+      type: doc.type,
       kind: doc.kind,
       folder: doc.folder,
+      folderId: viewer === "mentor" ? null : doc.notebookFolder?.id ?? null,
+      folderName: viewer === "mentor" ? null : doc.notebookFolder?.name ?? null,
+      editedBy: editor ? { id: editor.id, name: editor.name } : null,
       school: doc.school,
       limitCount: doc.limitCount,
       limitUnit: doc.limitUnit,
@@ -192,7 +203,7 @@ export async function docPayload(a: DocAccess, meId: string | null) {
     canComment: a.canComment,
     canReply: a.canReply,
     mentorAccess: a.mentorAccess,
-    drafts: drafts.map((d) => ({ id: d.id, name: d.name, isMain: d.isMain, html: d.html, paragraphs: htmlToParagraphs(d.html), updatedAt: d.updatedAt })),
+    drafts: drafts.map((d) => ({ id: d.id, name: d.name, isMain: d.isMain, html: d.html, sheet: (d.sheet as SheetData | null) ?? null, version: d.version, paragraphs: d.sheet ? shownRows(d.sheet as SheetData).filter((r) => r.some(Boolean)).map((r) => r.filter(Boolean).join(" · ")) : htmlToParagraphs(d.html), updatedAt: d.updatedAt })),
     threads: threadsRaw.map((t) => ({
       id: t.id,
       quote: t.quote,
@@ -201,7 +212,9 @@ export async function docPayload(a: DocAccess, meId: string | null) {
       resolvedAt: t.resolvedAt,
       resolvedBy: t.resolvedBy ? { id: t.resolvedBy.id, name: t.resolvedBy.name } : null,
       author: { id: t.author.id, name: t.author.name },
-      tone: tone(t.author.id),
+      // The mentor this comment is between ("" when it's only the student's).
+      mentor: t.mentorId ? { id: t.mentorId, name: nameOf.get(t.mentorId) || (t.author.id === t.mentorId ? t.author.name : "") } : null,
+      tone: tone(t.mentorId || t.author.id),
       replies: t.replies.map((r) => ({ id: r.id, body: r.body, createdAt: r.createdAt, author: { id: r.author.id, name: r.author.name, isStudent: r.author.id === doc.studentId } })),
     })),
     requests: openRequests.map((r) => ({ id: r.id, mentorId: r.mentorId, mentorName: r.mentor.name, estMinutes: r.estMinutes, note: r.note, createdAt: r.createdAt, remindedAt: r.remindedAt })),
@@ -213,20 +226,25 @@ export async function docPayload(a: DocAccess, meId: string | null) {
 // One line per document for the lists.
 export function docSummary(
   d: {
-    id: string; title: string; kind: string; folder: string; school: string | null; status: string; updatedAt: Date;
+    id: string; title: string; type: string; folderId?: string | null; editedById?: string | null; kind: string; folder: string; school: string | null; status: string; updatedAt: Date;
     limitCount: number | null; limitUnit: string | null;
     shares: { mentorId: string; mentor: { name: string; photoUrl?: string | null } }[];
-    threads?: { resolvedAt: Date | null; authorId: string }[];
+    threads?: { resolvedAt: Date | null; authorId: string; mentorId: string | null }[];
+    hourEntries?: { minutes: number; loggedById: string | null }[];
     requests?: { mentorId: string; estMinutes: number; note: string | null; createdAt: Date; closedAt: Date | null }[];
     student?: { id: string; name: string };
   },
   forMentorId?: string
 ) {
-  const threads = (d.threads || []).filter((t) => !forMentorId || t.authorId === forMentorId);
+  const threads = (d.threads || []).filter((t) => !forMentorId || t.authorId === forMentorId || t.mentorId === forMentorId);
   const req = (d.requests || []).find((r) => !r.closedAt && (!forMentorId || r.mentorId === forMentorId));
   return {
     id: d.id,
     title: d.title,
+    type: d.type,
+    folderId: forMentorId ? null : d.folderId ?? null,
+    editedById: d.editedById ?? null,
+    minutesLogged: (d.hourEntries || []).filter((h) => !forMentorId || h.loggedById === forMentorId).reduce((n, h) => n + h.minutes, 0),
     kind: d.kind,
     folder: d.folder,
     school: d.school,
@@ -244,7 +262,8 @@ export function docSummary(
 
 export const summaryInclude = {
   shares: { include: { mentor: { select: { name: true, photoUrl: true } } } },
-  threads: { select: { resolvedAt: true, authorId: true } },
+  threads: { select: { resolvedAt: true, authorId: true, mentorId: true } },
+  hourEntries: { where: { voidedAt: null }, select: { minutes: true, loggedById: true } },
   requests: { where: { closedAt: null }, select: { mentorId: true, estMinutes: true, note: true, createdAt: true, closedAt: true } },
 } as const;
 
@@ -293,3 +312,62 @@ export async function sendCheck(userId: string, studentId?: string): Promise<str
   }
   return null;
 }
+
+// ---- Saving ----
+// A new earlier version is kept at most this often per writer, so typing
+// for an hour leaves a handful of versions rather than hundreds.
+const KEEP_EVERY = 10 * 60_000;
+const KEEP_MAX = 50;
+
+type Content = { html?: string; sheet?: SheetData };
+export type SaveOutcome = { version: number; updatedAt: Date } | { clash: true };
+
+// Saves a draft's words or grid. `version` is the one the person started
+// from: if someone else saved since, nothing is overwritten (clash). What
+// was there before is kept in Earlier Versions, always when the last save
+// was by someone else and otherwise every ten minutes.
+export async function saveContent(docId: string, draftId: string, byId: string, c: Content, version: number | null, opts: { keep?: boolean } = {}): Promise<SaveOutcome | null> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"draft:" + draftId}))`;
+    const d = await tx.writingDraft.findFirst({ where: { id: draftId, docId }, include: { saves: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } } });
+    if (!d) return null;
+    const same = c.sheet ? !!d.sheet && sameSheet(d.sheet as SheetData, c.sheet) : c.html === d.html;
+    if (same) return { version: d.version, updatedAt: d.updatedAt };
+    if (version !== null && version !== d.version) return { clash: true };
+    const last = d.saves[0]?.createdAt.getTime() ?? d.createdAt.getTime();
+    const hadWords = !!d.sheet || !!htmlToText(d.html);
+    if (hadWords && (opts.keep || (d.savedById && d.savedById !== byId) || Date.now() - last > KEEP_EVERY)) {
+      await tx.writingSave.create({ data: { draftId, html: d.html, sheet: (d.sheet ?? undefined) as Prisma.InputJsonValue | undefined, byId: d.savedById, createdAt: d.updatedAt } });
+      const old = await tx.writingSave.findMany({ where: { draftId }, orderBy: { createdAt: "desc" }, skip: KEEP_MAX, select: { id: true } });
+      if (old.length) await tx.writingSave.deleteMany({ where: { id: { in: old.map((x) => x.id) } } });
+    }
+    const saved = await tx.writingDraft.update({
+      where: { id: draftId },
+      data: { ...(c.sheet ? { sheet: c.sheet as unknown as Prisma.InputJsonValue } : { html: c.html }), version: { increment: 1 }, savedById: byId },
+      select: { version: true, updatedAt: true },
+    });
+    await tx.writingDoc.update({ where: { id: docId }, data: { updatedAt: new Date(), editedById: byId } });
+    return saved;
+  });
+}
+
+// ---- Folders ----
+export async function studentFolders(studentId: string) {
+  return prisma.notebookFolder.findMany({ where: { studentId, deletedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, parentId: true, planMentorId: true } });
+}
+type FolderRow = { id: string; parentId: string | null };
+// A folder and everything inside it.
+export function folderAndInside(folders: FolderRow[], id: string): string[] {
+  const out = [id];
+  for (let i = 0; i < out.length; i++) for (const f of folders) if (f.parentId === out[i] && !out.includes(f.id)) out.push(f.id);
+  return out;
+}
+export function folderDepth(folders: FolderRow[], id: string | null): number {
+  let n = 0;
+  for (let at = id; at && n < 50; at = folders.find((f) => f.id === at)?.parentId ?? null) n++;
+  return n;
+}
+
+// Everyone else who has this file open: the student and the mentors it's
+// shared with (their page fetches it again).
+export const othersOn = (doc: { studentId: string; shares: { mentorId: string }[] }, meId: string) => [doc.studentId, ...doc.shares.map((s) => s.mentorId)].filter((id) => id !== meId);

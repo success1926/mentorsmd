@@ -5,7 +5,7 @@ import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { getSession, sessionUser } from "@/lib/session";
 
 // The Buy buttons on a mentor's profile (Hourly, bundles, specialized
-// packages) post here with { gigId }. Checks (student, offer on sale,
+// packages) post here with { gigId, plan: { services, note } } (what it's for, lib/notebook/plan.ts). Checks (student, offer on sale,
 // mentor listed, unlocked, under-18 rule), then MentorsMD credit first and
 // Stripe Checkout for the rest (lib/hourCheckout.ts). Answers { url }: the
 // Stripe page, or the new package page when credit covered everything.
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const body = await readBody(req);
   if (typeof body.gigId !== "string") return NextResponse.json({ error: "Package not found" }, { status: 404 });
   try {
-    const { url } = await startOfferCheckout({ id: studentId, email: me.email }, body.gigId);
+    const { url } = await startOfferCheckout({ id: studentId, email: me.email }, body.gigId, body.plan);
     return NextResponse.json({ url });
   } catch (err) {
     if (err instanceof CheckoutError) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });

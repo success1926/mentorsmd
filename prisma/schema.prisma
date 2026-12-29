@@ -327,14 +327,19 @@ model User {
   // ---- Writing Room (Nov 2026, lib/writing.ts) ----
   // Students under 18 with parental consent can let that parent read their
   // writing on the parent page (/parent/<token>/writing).
-  writingParentView Boolean          @default(false)
-  writingDocs       WritingDoc[]     @relation("WritingDocStudent")
-  writingShares     WritingShare[]   @relation("WritingShareMentor")
-  writingThreads    WritingThread[]  @relation("WritingThreadAuthor")
-  writingResolved   WritingThread[]  @relation("WritingThreadResolver")
-  writingReplies    WritingReply[]   @relation("WritingReplyAuthor")
-  writingRequests   WritingRequest[] @relation("WritingRequestMentor")
-  writingEvents     WritingEvent[]   @relation("WritingEventActor")
+  writingParentView  Boolean          @default(false)
+  // An adult student's private read-only link for their parent
+  // (/parent/notebook/<token>); minors use the consent page instead.
+  writingParentToken String?          @unique
+  notebookFolders    NotebookFolder[]
+  writingSaves       WritingSave[]
+  writingDocs        WritingDoc[]     @relation("WritingDocStudent")
+  writingShares      WritingShare[]   @relation("WritingShareMentor")
+  writingThreads     WritingThread[]  @relation("WritingThreadAuthor")
+  writingResolved    WritingThread[]  @relation("WritingThreadResolver")
+  writingReplies     WritingReply[]   @relation("WritingReplyAuthor")
+  writingRequests    WritingRequest[] @relation("WritingRequestMentor")
+  writingEvents      WritingEvent[]   @relation("WritingEventActor")
 
   @@unique([email, role])
 }
@@ -580,6 +585,10 @@ model Order {
   // that time was taken meanwhile, so the order page asks them to pick
   // another time.
   requestedCallStart DateTime?
+  // What the student is buying the hours for (lib/notebook/plan.ts keys):
+  // fills both people's Notebook when the payment clears.
+  planServices       String[]      @default([])
+  planNote           String?
   // Unused hours are paid to the mentor once the order is approved: how
   // many minutes that was, and the monthly payout that paid them.
   unusedMinutesPaid  Int?
@@ -658,6 +667,8 @@ model HourTopUp {
   stripePaymentIntentId String?
   createdAt             DateTime  @default(now())
   paidAt                DateTime?
+  planServices          String[]  @default([]) // what the added hours are for
+  planNote              String?
 
   order   Order  @relation(fields: [orderId], references: [id])
   orderId String
@@ -1502,23 +1513,35 @@ model CycleResult {
   @@index([cycle, status])
 }
 
-// ---- Writing Room (Nov 2026, lib/writing.ts) ----
+// ---- Notebook (Nov 2026 as the Writing Room, lib/writing.ts) ----
 // A student's own documents (personal statement, activities, secondaries,
 // notes). The student owns them; they share each one with mentors they've
 // booked hours with, who comment but never edit. Admins can read everything.
 
 model WritingDoc {
-  id         String    @id @default(cuid())
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  title      String
-  kind       String // PERSONAL_STATEMENT, ACTIVITY, SECONDARY, INTERVIEW, NOTES, OTHER (lib/writingRules.ts)
-  folder     String // PRIMARY, SECONDARIES, INTERVIEWS, NOTES, OTHER
-  school     String? // secondaries: the school, used as a sub-folder
-  limitCount Int? // character or word limit (no cap on typing: the count turns red)
-  limitUnit  String? // CHARS | WORDS
-  status     String    @default("DRAFTING") // DRAFTING, ASKED, BACK, FINAL
-  deletedAt  DateTime?
+  id           String    @id @default(cuid())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  title        String
+  kind         String // PERSONAL_STATEMENT, ACTIVITY, SECONDARY, INTERVIEW, NOTES, OTHER (lib/writingRules.ts)
+  folder       String // PRIMARY, SECONDARIES, INTERVIEWS, NOTES, OTHER
+  school       String? // secondaries: the school, used as a sub-folder
+  limitCount   Int? // character or word limit (no cap on typing: the count turns red)
+  limitUnit    String? // CHARS | WORDS
+  status       String    @default("DRAFTING") // DRAFTING, ASKED, BACK, FINAL
+  deletedAt    DateTime?
+  // ESSAY (mentors comment only), DOC or SHEET (mentors it's shared with
+  // edit it too). kind/folder/school above are from before the Notebook;
+  // folderId is where the file is now (none: the top of the Notebook).
+  type         String    @default("ESSAY")
+  editedById   String?
+  // Made from what a package is for (lib/notebookPlan.ts).
+  planOrderId  String?
+  planKey      String?
+  planMentorId String?
+
+  notebookFolder NotebookFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  folderId       String?
 
   student   User   @relation("WritingDocStudent", fields: [studentId], references: [id], onDelete: Cascade)
   studentId String
@@ -1530,7 +1553,29 @@ model WritingDoc {
   events      WritingEvent[]
   hourEntries HourEntry[]
 
+  @@unique([planOrderId, planKey])
   @@index([studentId, updatedAt])
+  @@index([folderId])
+}
+
+// The student's folders in the Notebook, any depth (at most 5).
+model NotebookFolder {
+  id           String    @id @default(cuid())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+  name         String
+  deletedAt    DateTime? // its files carry the same time, so Put Back brings them all back
+  planMentorId String? // "With <mentor>", made when they booked
+
+  student   User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+  parent    NotebookFolder?  @relation("NotebookFolderTree", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId  String?
+  children  NotebookFolder[] @relation("NotebookFolderTree")
+  docs      WritingDoc[]
+
+  @@index([studentId])
+  @@index([parentId])
 }
 
 model WritingDraft {
@@ -1538,13 +1583,33 @@ model WritingDraft {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   name      String
-  html      String   @default("") // cleaned by lib/writing.ts cleanHtml (p, br, b, i, u, s, ul, ol, li only)
+  html      String   @default("") // cleaned by lib/notebook/clean.ts
+  sheet     Json? // a SHEET's grid (lib/notebook/sheet.ts)
+  version   Int      @default(0) // goes up with every save; a save made from an older one is refused
+  savedById String?
   isMain    Boolean  @default(false) // the one mentors, parents and comments see
 
-  doc   WritingDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+  doc   WritingDoc    @relation(fields: [docId], references: [id], onDelete: Cascade)
   docId String
+  saves WritingSave[]
 
   @@index([docId])
+}
+
+// Earlier versions of a draft, kept while people write.
+model WritingSave {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  html      String   @default("")
+  sheet     Json?
+
+  draft   WritingDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  draftId String
+  by      User?        @relation(fields: [byId], references: [id], onDelete: SetNull)
+  byId    String?
+
+  @@index([draftId, createdAt])
+  @@index([byId])
 }
 
 model WritingShare {
@@ -1566,6 +1631,7 @@ model WritingThread {
   createdAt  DateTime  @default(now())
   quote      String // the highlighted words
   anchor     Int       @default(0) // where they started in the main draft's text (character offset)
+  mentorId   String? // the mentor this comment is between; no other mentor sees it
   resolvedAt DateTime?
 
   doc          WritingDoc     @relation(fields: [docId], references: [id], onDelete: Cascade)

@@ -42,6 +42,9 @@ import { sendCallTimeTakenEmail, sendHoursAddedEmail, sendOrderPaidEmail, sendPa
 import { sendParentReceipt } from "@/lib/minors";
 import { reportError } from "@/lib/sentry";
 import { owedToStudent } from "@/lib/owedRefunds";
+import { cleanPlan, planLabel, type Plan } from "@/lib/notebook/plan";
+import { aiCheckAndFlag } from "@/lib/messageSafety";
+import { addToPlan, fillNotebook } from "@/lib/notebookPlan";
 
 // Unpaid Stripe pages expire after 1 hour (Stripe's minimum is 30 minutes).
 const SESSION_MINUTES = 60;
@@ -174,6 +177,8 @@ type NewOrder = {
   title: string;
   description: string;
   requestedCallStart?: Date | null;
+  // What they'll work on (the checkout's "What Will You Work On Together?").
+  plan?: Plan;
 };
 
 // Creates the order and takes the credit (the shared first half of a
@@ -209,6 +214,8 @@ async function reserveOrder(o: NewOrder) {
         packageDescription: o.description,
         creditAppliedCents: split.creditCents,
         requestedCallStart: o.requestedCallStart ?? null,
+        planServices: o.plan?.services ?? [],
+        planNote: o.plan?.note ?? null,
       },
     });
     await spendCredit(tx, { userId: o.student.id, amountCents: split.creditCents, orderId: order.id, note: o.title });
@@ -283,11 +290,12 @@ async function createOrderAppPayment(o: NewOrder): Promise<AppPayment> {
 }
 
 // Buy an offer from the mentor's profile (Hourly, a bundle, a specialized package).
-export async function startOfferCheckout(student: Buyer, gigId: string) {
-  return createOrderCheckout(await offerOrder(student, gigId));
+// plan: what it's for ({ services, note }). Older app builds don't send one.
+export async function startOfferCheckout(student: Buyer, gigId: string, plan?: unknown) {
+  return createOrderCheckout({ ...(await offerOrder(student, gigId)), plan: cleanPlan(plan) });
 }
-export async function startOfferAppPayment(student: Buyer, gigId: string) {
-  return createOrderAppPayment(await offerOrder(student, gigId));
+export async function startOfferAppPayment(student: Buyer, gigId: string, plan?: unknown) {
+  return createOrderAppPayment({ ...(await offerOrder(student, gigId)), plan: cleanPlan(plan) });
 }
 
 async function offerOrder(student: Buyer, gigId: string): Promise<NewOrder> {
@@ -356,9 +364,14 @@ async function afterOrderPaid(orderId: string) {
   // Book the picked time first: a Stripe retry sees the order already paid
   // and won't run this again, so the booking shouldn't wait on emails.
   if (order.kind === "PAY_PER_CALL" && order.requestedCallStart) await bookRequestedCall(orderId);
+  // Their Notebook, before the emails that mention it. A problem here never
+  // holds up the purchase: the package page fills it in again.
+  await fillNotebook(orderId).catch((err) => reportError("Couldn't fill the Notebook in", err, { orderId }));
   const title = order.packageTitle || order.gig.title;
   const orderUrl = `${SITE_URL}/orders/${order.id}`;
-  await sendOrderPaidEmail(order.seller.email, title, order.buyer.name, orderUrl).catch((err) => console.error("Failed to send order-paid email:", err));
+  if (order.planNote) await aiCheckAndFlag(order.planNote, "message", { subjectUserId: order.buyerId, refId: `plan:${order.id}` }).catch(() => {});
+  const workingOn = [...order.planServices.map(planLabel), order.planNote].filter(Boolean).join(", ");
+  await sendOrderPaidEmail(order.seller.email, title, order.buyer.name, orderUrl, workingOn).catch((err) => console.error("Failed to send order-paid email:", err));
   await sendPackagePurchasedEmail(order.buyer.email, {
     packageTitle: title,
     mentorName: order.seller.name,
@@ -440,7 +453,8 @@ export async function confirmOrderFromSession(orderId: string, buyerId: string, 
 
 // "Add hours": 1, 2, 3 or 5 hours at the order's own per-hour rate.
 // Creates the top-up and takes the credit (the shared first half).
-async function reserveTopUp(student: Buyer, orderId: string, hours: unknown) {
+async function reserveTopUp(student: Buyer, orderId: string, hours: unknown, rawPlan?: unknown) {
+  const plan = cleanPlan(rawPlan);
   if (typeof hours !== "number" || !TOP_UP_HOURS.includes(hours)) throw new CheckoutError("Pick how many hours to add");
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { seller: { select: { name: true } }, gig: { select: { title: true } } } });
   if (!order || order.buyerId !== student.id || !order.kind) throw new CheckoutError("Package not found", 404);
@@ -461,7 +475,7 @@ async function reserveTopUp(student: Buyer, orderId: string, hours: unknown) {
     await lockCredit(tx, student.id);
     const split = splitCredit(total, await creditBalance(student.id, tx));
     const topUp = await tx.hourTopUp.create({
-      data: { orderId, buyerId: student.id, minutes, rateCents: order.rateCents!, amountCents: total, creditAppliedCents: split.creditCents, status: "PENDING" },
+      data: { orderId, buyerId: student.id, minutes, rateCents: order.rateCents!, amountCents: total, creditAppliedCents: split.creditCents, status: "PENDING", planServices: plan.services, planNote: plan.note },
     });
     await spendCredit(tx, { userId: student.id, amountCents: split.creditCents, orderId, topUpId: topUp.id, note: `Hours added: ${title}` });
     return { topUp, ...split };
@@ -469,8 +483,8 @@ async function reserveTopUp(student: Buyer, orderId: string, hours: unknown) {
   return { topUp, chargeCents, creditCents, minutes, title, order };
 }
 
-export async function startTopUpCheckout(student: Buyer, orderId: string, hours: unknown) {
-  const { topUp, chargeCents, creditCents, minutes, title, order } = await reserveTopUp(student, orderId, hours);
+export async function startTopUpCheckout(student: Buyer, orderId: string, hours: unknown, plan?: unknown) {
+  const { topUp, chargeCents, creditCents, minutes, title, order } = await reserveTopUp(student, orderId, hours, plan);
   if (chargeCents === 0) {
     await applyTopUp(topUp.id, null);
     return { url: `/orders/${orderId}?hours_added=1` };
@@ -496,8 +510,8 @@ export async function startTopUpCheckout(student: Buyer, orderId: string, hours:
 }
 
 // The phone app's "Add hours": the payment sheet instead of a Stripe page.
-export async function startTopUpAppPayment(student: Buyer, orderId: string, hours: unknown): Promise<AppPayment> {
-  const { topUp, chargeCents, creditCents, minutes, title, order } = await reserveTopUp(student, orderId, hours);
+export async function startTopUpAppPayment(student: Buyer, orderId: string, hours: unknown, plan?: unknown): Promise<AppPayment> {
+  const { topUp, chargeCents, creditCents, minutes, title, order } = await reserveTopUp(student, orderId, hours, plan);
   if (chargeCents === 0) {
     await applyTopUp(topUp.id, null);
     return { paid: true, orderId, topUpId: topUp.id };
@@ -578,6 +592,10 @@ export async function applyTopUp(topUpId: string, payment: Stripe.Checkout.Sessi
     include: { buyer: { select: { email: true } }, gig: { select: { title: true } }, hourEntries: true, callBookings: true },
   });
   if (!order) return;
+  // What the added hours are for joins the package's plan and the Notebook.
+  await addToPlan(order.id, { services: applied.planServices, note: applied.planNote })
+    .then(() => fillNotebook(order.id))
+    .catch((err) => reportError("Couldn't fill the Notebook in", err, { orderId: order.id }));
   await sendParentReceipt(order.id, applied.id).catch((err) => console.error("Failed to send the parent receipt:", err));
   const left = hoursSummary(order).left;
   // Back above 1 hour: the "1 hour left" email can go again later.

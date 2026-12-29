@@ -11,7 +11,7 @@ import { SITE_URL, sendWritingSentBackEmail } from "@/lib/email";
 import { hoursLabel } from "@/lib/pricing";
 import { sendLive } from "@/lib/realtime";
 
-// The mentor finishes: { minutes: 30 | 60 | 0, note? }. Logs the time as
+// "Log Time" on any file, or finishing a review the student asked for: { minutes: 30 | 60 | 0, note? }. Logs the time as
 // written work on their active package with the student (linked to this
 // document, so it shows in the hours log with its name), closes the review
 // request and emails the student. 0 = send back without logging time.
@@ -20,8 +20,8 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
-  if (!a || a.viewer !== "mentor") return NextResponse.json({ error: "Document not found" }, { status: 404 });
-  if (!a.canComment) return NextResponse.json({ error: "Your package with this student has ended." }, { status: 403 });
+  if (!a || a.viewer !== "mentor") return NextResponse.json({ error: "File not found" }, { status: 404 });
+  if (!a.mentorAccess) return NextResponse.json({ error: "Your package with this student has ended." }, { status: 403 });
   const b = await readBody(req);
   const minutes = Number(b.minutes);
   if (minutes !== 0 && !(LOG_OPTIONS as readonly number[]).includes(minutes)) return NextResponse.json({ error: "Log 30 or 60 minutes (or none)." }, { status: 400 });
@@ -36,7 +36,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
       await logWrittenWork(order.id, me.id, {
         minutes,
         workDate: new Date(),
-        note: `Writing Room: ${a.doc.title}${note ? `. ${note}` : ""}`.slice(0, 1000),
+        note: `Notebook: ${a.doc.title}${note ? `. ${note}` : ""}`.slice(0, 1000),
         writingDocId: a.doc.id,
         skipStudentEmail: true,
       });
@@ -46,11 +46,11 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     }
   }
 
-  await prisma.writingRequest.updateMany({ where: { docId: a.doc.id, mentorId: me.id, closedAt: null }, data: { closedAt: new Date() } });
-  if (a.doc.status !== "FINAL") await prisma.writingDoc.update({ where: { id: a.doc.id }, data: { status: "BACK" } });
-  await logEvent(a.doc.id, me.id, "SENT_BACK", minutes ? minutesLabel(minutes) : "no time logged");
+  const asked = await prisma.writingRequest.updateMany({ where: { docId: a.doc.id, mentorId: me.id, closedAt: null }, data: { closedAt: new Date() } });
+  if (asked.count && a.doc.status !== "FINAL") await prisma.writingDoc.update({ where: { id: a.doc.id }, data: { status: "BACK" } });
+  await logEvent(a.doc.id, me.id, minutes && !asked.count ? "LOGGED" : "SENT_BACK", minutes ? minutesLabel(minutes) : "no time logged");
 
-  const open = await prisma.writingThread.count({ where: { docId: a.doc.id, authorId: me.id, resolvedAt: null } });
+  const open = await prisma.writingThread.count({ where: { docId: a.doc.id, resolvedAt: null, OR: [{ authorId: me.id }, { mentorId: me.id }] } });
   const left = (await hoursLeftByMentor(a.doc.studentId, [me.id])).get(me.id)?.left ?? 0;
   const student = await prisma.user.findUnique({ where: { id: a.doc.studentId }, select: { email: true } });
   const mentor = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true } });
@@ -62,7 +62,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
       minutes: minutes ? hoursLabel(minutes) : "no time",
       hoursLeft: hoursLabel(left),
       note,
-      docUrl: `${SITE_URL}/dashboard/writing/${a.doc.id}`,
+      docUrl: `${SITE_URL}/dashboard/notebook/${a.doc.id}`,
     }).catch((err) => console.error("Writing sent-back email failed", err));
   }
   await sendLive([a.doc.studentId], "writing", { docId: a.doc.id });

@@ -9,6 +9,7 @@ import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
 import { api, dollars, errorText, SITE, useApi } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { PlanPicker, planProblem, type Plan } from "./plan";
 import { useConfirm, WarningsCard, warningsOf, type Warning } from "./mentorSheets";
 import { callMinutes, canChangeOnline, dayNum, dow, hoursSummary, JOIN_OPENS_MINUTES_BEFORE, joinState, pkgTitle, shortHours, splitCredit, type Pkg } from "../lib/orders";
 import { fmtDateTime, fmtDay, fmtTime, initialsOf } from "../lib/format";
@@ -36,9 +37,9 @@ export function PkgCard({ p }: { p: Pkg }) {
 // ---------- paying ----------
 // What can be bought in the app (/api/app/checkout on the website).
 export type CheckoutWhat =
-  | { type: "offer"; gigId: string }
+  | { type: "offer"; gigId: string; plan?: Plan }
   | { type: "call"; mentorId: string; start: string; minutes: 30 | 60 }
-  | { type: "hours"; orderId: string; hours: number };
+  | { type: "hours"; orderId: string; hours: number; plan?: Plan };
 type CheckoutStart = {
   paid: boolean; orderId: string; topUpId?: string;
   clientSecret?: string; paymentIntentId?: string; chargeCents?: number; creditCents?: number; publishableKey?: string | null;
@@ -125,17 +126,25 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
   const router = useRouter();
   const credit = useApi<{ balanceCents: number }>("/api/me/credit");
   const [busy, setBusy] = useState(false);
+  // A package: what it's for, asked here before paying.
+  const asks = item.what.type === "offer";
+  const [plan, setPlan] = useState<Plan>((item.what.type === "offer" && item.what.plan) || { services: [], note: "" });
+  const [missing, setMissing] = useState<string | null>(null);
   // Not the same as "no credit": the website still uses any credit first.
   const creditUnknown = !!credit.error && !credit.data;
   const balance = credit.data?.balanceCents || 0;
   const split = splitCredit(item.priceCents, balance);
   const pay = async () => {
+    const need = asks ? planProblem(plan) : null;
+    setMissing(need);
+    if (need) return;
+    const what = item.what.type === "offer" ? { ...item.what, plan } : item.what;
     setBusy(true);
     try {
       // Stripe's sheet can't open over this one.
       closeSheet();
       if (split.chargeCents > 0) await wait(450);
-      const r = await runCheckout(item.what);
+      const r = await runCheckout(what);
       if (r.status === "cancelled") return toast("Payment cancelled. Nothing was charged.");
       if (r.status === "checking") {
         toast(CHECKING_MESSAGE);
@@ -151,7 +160,7 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
       item.onFailed?.();
       const why = errorText(e);
       await wait(450);
-      openSheet(() => <PaySheet item={item} failed={why} />);
+      openSheet(() => <PaySheet item={{ ...item, what }} failed={why} />);
     } finally {
       setBusy(false);
     }
@@ -177,7 +186,9 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
           <Btn kind="line" sm label="Check Again" disabled={credit.loading} onPress={credit.reload} />
         </Card>
       ) : null}
-      {failed ? <Small style={{ color: c.danger }}>{failed}</Small> : null}
+      {asks ? <PlanPicker plan={plan} onChange={(p) => { setPlan(p); setMissing(null); }} label="What Are You Buying Hours For?" /> : null}
+      {asks ? <Small>We’ll start the files for it in your Notebook, shared with {item.mentorName.split(" ")[0]}.</Small> : null}
+      {missing || failed ? <Small style={{ color: c.danger }}>{missing || failed}</Small> : null}
       <Btn kind="dark" label={busy ? "Opening…" : creditUnknown ? "Continue to Pay" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with Credit"} disabled={busy || (credit.loading && !credit.data)} onPress={pay} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
       <Small>You pay MentorsMD, not the mentor. MentorsMD credit is used first. Unused hours aren’t refunded if you finish early; every hour used is logged on your package page.</Small>

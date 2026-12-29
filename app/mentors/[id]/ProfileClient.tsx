@@ -1,5 +1,7 @@
 "use client";
 
+import { PlanPicker } from "@/components/notebook/PlanPicker";
+import { PLAN_KEYS, type Plan, planProblem } from "@/lib/notebook/plan";
 import { photoSet } from "@/lib/photo";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { paintFor } from "@/components/PaintFrame";
@@ -684,6 +686,8 @@ function OfferDetails({
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState("");
   const [credit, setCredit] = useState(0);
+  // What it's for: a specialized package already says. Starts files in their Notebook (lib/notebook/plan.ts).
+  const [plan, setPlan] = useState<Plan>({ services: offer.service && PLAN_KEYS.includes(offer.service) ? [offer.service] : [], note: "" });
   const unlocked = !!unlock?.unlocked;
   // MentorsMD credit is applied first at checkout.
   useEffect(() => {
@@ -695,10 +699,12 @@ function OfferDetails({
   const creditUsed = splitCredit(offer.price || 0, credit).creditCents;
 
   async function buy() {
+    const missing = planProblem(plan);
+    if (missing) return setError(missing);
     setBuying(true);
     setError("");
     try {
-      const res = await fetch("/api/checkout/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gigId: offer.id }) });
+      const res = await fetch("/api/checkout/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gigId: offer.id, plan }) });
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.url) {
         window.location.href = d.url; // Stripe Checkout
@@ -742,6 +748,9 @@ function OfferDetails({
         </span>
       </div>
 
+      {isBuyer && !preview && unlocked && canBuy && !blockedNote && (
+        <PlanPicker plan={plan} onChange={(p) => { setPlan(p); setError(""); }} mentorFirst={first} label={offer.kind === "SPECIALIZED" ? `What Will You and ${first} Work On?` : "What Are You Buying Hours For?"} />
+      )}
       {error && <div role="alert" className="alert alert-danger">{error}</div>}
       {preview ? (
         <div className="stack-sm">

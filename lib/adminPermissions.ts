@@ -17,7 +17,7 @@ export const ADMIN_PERMISSIONS = [
   { key: "orders", label: "Orders, Payouts and Money (Earnings, Refunds, Releases)", group: "Marketplace" },
   { key: "services", label: "Custom Services", group: "Marketplace" },
   { key: "leads", label: "Leads", group: "Marketplace" },
-  { key: "writing", label: "Student Writing (Read-Only)", group: "Marketplace" },
+  { key: "writing", label: "Student Notebooks (Read-Only)", group: "Marketplace" },
   { key: "disputes", label: "Disputes", group: "Safety" },
   { key: "flags", label: "Flags Queue", group: "Safety" },
   { key: "calls", label: "Calls and Recordings", group: "Safety" },

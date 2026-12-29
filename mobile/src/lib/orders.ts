@@ -23,6 +23,8 @@ export type Pkg = {
   title?: string;
   packageTitle?: string | null;
   packageDescription?: string | null;
+  planServices?: string[];
+  planNote?: string | null;
   gig?: { title: string } | null;
   amount: number;
   rateCents: number | null;

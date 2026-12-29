@@ -19,7 +19,7 @@ export const STUDENT_NAV: StudentNavItem[] = [
   { key: "home", label: "Home", href: "/dashboard", exact: true },
   { key: "packages", label: "My Packages", href: "/orders" },
   { key: "messages", label: "Messages", href: "/messages" },
-  { key: "writing", label: "Writing Room", href: "/dashboard/writing" },
+  { key: "writing", label: "Notebook", href: "/dashboard/notebook" },
   { key: "calendar", label: "Calendar", href: "/calendar", also: ["/calls"] },
   { key: "mentors", label: "Find a Mentor", href: "/mentors" },
   { key: "credit", label: "MentorsMD Credit", href: "/credit" },

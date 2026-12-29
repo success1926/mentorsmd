@@ -1,7 +1,6 @@
-import { useLocalSearchParams } from "expo-router";
-import { WritingDocScreen } from "../../../components/writing";
+import { Redirect, useLocalSearchParams } from "expo-router";
 
 export default function WritingDoc() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <WritingDocScreen id={String(id)} role="student" />;
+  return <Redirect href={{ pathname: "/site", params: { path: `/dashboard/notebook/${encodeURIComponent(String(id))}` } }} />;
 }

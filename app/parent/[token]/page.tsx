@@ -61,7 +61,7 @@ export default async function ParentPage(props: { params: Promise<{ token: strin
     select: { id: true, startTime: true, endTime: true, status: true, outcome: true, mentor: { select: { name: true } } },
   });
   const first = consent.user.name.split(" ")[0];
-  // Writing Room: only if the student turned on "Let my parent read my writing".
+  // Notebook: only if the student turned on "Let My Parent Read Along".
   const writing = await prisma.user.findUnique({ where: { id: consent.userId }, select: { writingParentView: true } });
   const writingCount = writing?.writingParentView
     ? await prisma.writingDoc.count({ where: { studentId: consent.userId, deletedAt: null, shares: { some: {} } } })
@@ -148,10 +148,10 @@ export default async function ParentPage(props: { params: Promise<{ token: strin
       {writingCount !== null && (
         <section className="ar-painted is-rose pr-write">
           <div>
-            <h2 className="ar-h">Writing</h2>
-            <p>{first} lets you read their essays and their mentors&apos; comments ({writingCount} document{writingCount === 1 ? "" : "s"}).</p>
+            <h2 className="ar-h">Notebook</h2>
+            <p>{first} lets you read the files they share with their mentors ({writingCount} file{writingCount === 1 ? "" : "s"}).</p>
           </div>
-          <Link href={`/parent/${params.token}/writing`} className="btn">Read {first}&apos;s Writing</Link>
+          <Link href={`/parent/${params.token}/writing`} className="btn">Open {first}&apos;s Notebook</Link>
         </section>
       )}
 

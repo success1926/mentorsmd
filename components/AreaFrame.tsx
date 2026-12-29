@@ -16,7 +16,7 @@ import { useFocusTrap } from "@/components/useFocusTrap";
 
 // The painted strip behind the page title, for the main page of some sections (exact paths).
 const STRIPS: Record<string, "lav" | "plum" | "rose" | "blue"> = {
-  "/dashboard/writing": "rose",
+  "/dashboard/notebook": "rose",
   "/calendar": "blue",
   "/credit": "plum",
   "/dashboard/availability": "blue",
