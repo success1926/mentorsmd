@@ -4,7 +4,7 @@ import type { SheetData } from "@/lib/notebook/sheet";
 export type Person = { id: string; name: string };
 export type Share = { mentorId: string; name: string; photoUrl: string | null };
 export type FileRow = {
-  id: string; title: string; type: string; folderId: string | null; editedById: string | null; minutesLogged: number; kind: string; status: string; updatedAt: string;
+  id: string; title: string; type: string; notesWith: string | null; folderId: string | null; editedById: string | null; minutesLogged: number; kind: string; status: string; updatedAt: string;
   shares: Share[]; shared: boolean; openComments: number;
   request: { mentorId: string; estMinutes: number; note: string | null; createdAt: string } | null;
   student?: Person;
@@ -25,7 +25,7 @@ export type Thread = {
 export type Draft = { id: string; name: string; isMain: boolean; html: string; sheet: SheetData | null; version: number; updatedAt: string };
 export type FilePayload = {
   doc: {
-    id: string; title: string; type: string; kind: string; folderId: string | null; folderName: string | null; editedBy: Person | null; limitCount: number | null; limitUnit: string | null; status: string; updatedAt: string;
+    id: string; title: string; type: string; notesWith: string | null; kind: string; folderId: string | null; folderName: string | null; editedBy: Person | null; limitCount: number | null; limitUnit: string | null; status: string; updatedAt: string;
     student: Person; shares: (Share & { tone: number })[];
   };
   viewer: "student" | "mentor" | "admin";

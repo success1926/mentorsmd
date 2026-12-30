@@ -8,8 +8,9 @@
 // Who sees what:
 //  - student: all their own files, every draft, every comment.
 //  - mentor: files shared with them, only while the student has an active
-//    package with them. They edit shared documents and sheets, and only
-//    comment on essays (main draft). They see only the comments between
+//    package with them. They only comment on essays (main draft) and
+//    documents, and edit shared sheets and their own "Notes With" document
+//    (lib/writingRules.ts mentorCanEdit). They see only the comments between
 //    them and the student (other mentors' advice stays private).
 //  - admin (permission "writing"): everything, read-only, plus History.
 //  - parent (no account, a private link): files shared with a mentor, never
@@ -19,7 +20,7 @@
 import { prisma } from "@/lib/prisma";
 import { blockBetween } from "@/lib/blocks";
 import { hoursSummary } from "@/lib/hours";
-import { htmlToParagraphs, htmlToText } from "@/lib/writingRules";
+import { htmlToParagraphs, htmlToText, mentorCanEdit, notesWith } from "@/lib/writingRules";
 import { type SheetData, sameSheet, shownRows } from "@/lib/notebook/sheet";
 import type { Prisma } from "@prisma/client";
 
@@ -78,7 +79,7 @@ export async function activeOrderBetween(studentId: string, mentorId: string, mi
 export type DocAccess = {
   doc: NonNullable<Awaited<ReturnType<typeof loadDocRow>>>;
   viewer: WritingViewer;
-  canEdit: boolean; // the words: the student (unless it's final), or a mentor on a document or sheet
+  canEdit: boolean; // the words: the student (unless it's final), or a mentor on a sheet or their shared notes
   canComment: boolean; // the student, or a mentor it's shared with (not on sheets)
   canReply: boolean;
   mentorAccess: MentorAccess;
@@ -104,7 +105,7 @@ export async function docForUser(id: string, user: { id: string; role: string },
   if (user.role === "SELLER" && doc.shares.some((s) => s.mentorId === user.id)) {
     const access = await mentorAccess(user.id, doc.studentId);
     if (!access) return null;
-    return { doc, viewer: "mentor", canEdit: doc.type !== "ESSAY", canComment: doc.type !== "SHEET", canReply: true, mentorAccess: access };
+    return { doc, viewer: "mentor", canEdit: mentorCanEdit(doc, user.id), canComment: doc.type !== "SHEET", canReply: true, mentorAccess: access };
   }
   if (user.role === "ADMIN" && adminCanRead) {
     return { doc, viewer: "admin", canEdit: false, canComment: false, canReply: false, mentorAccess: null };
@@ -185,6 +186,7 @@ export async function docPayload(a: DocAccess, meId: string | null) {
       id: doc.id,
       title: doc.title,
       type: doc.type,
+      notesWith: notesWith(doc),
       kind: doc.kind,
       folder: doc.folder,
       folderId: viewer === "mentor" ? null : doc.notebookFolder?.id ?? null,
@@ -226,7 +228,7 @@ export async function docPayload(a: DocAccess, meId: string | null) {
 // One line per document for the lists.
 export function docSummary(
   d: {
-    id: string; title: string; type: string; folderId?: string | null; editedById?: string | null; kind: string; folder: string; school: string | null; status: string; updatedAt: Date;
+    id: string; title: string; type: string; planKey: string | null; planMentorId: string | null; folderId?: string | null; editedById?: string | null; kind: string; folder: string; school: string | null; status: string; updatedAt: Date;
     limitCount: number | null; limitUnit: string | null;
     shares: { mentorId: string; mentor: { name: string; photoUrl?: string | null } }[];
     threads?: { resolvedAt: Date | null; authorId: string; mentorId: string | null }[];
@@ -242,6 +244,7 @@ export function docSummary(
     id: d.id,
     title: d.title,
     type: d.type,
+    notesWith: notesWith(d),
     folderId: forMentorId ? null : d.folderId ?? null,
     editedById: d.editedById ?? null,
     minutesLogged: (d.hourEntries || []).filter((h) => !forMentorId || h.loggedById === forMentorId).reduce((n, h) => n + h.minutes, 0),

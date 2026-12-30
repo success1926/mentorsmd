@@ -1530,8 +1530,8 @@ model WritingDoc {
   limitUnit    String? // CHARS | WORDS
   status       String    @default("DRAFTING") // DRAFTING, ASKED, BACK, FINAL
   deletedAt    DateTime?
-  // ESSAY (mentors comment only), DOC or SHEET (mentors it's shared with
-  // edit it too). kind/folder/school above are from before the Notebook;
+  // ESSAY or DOC (mentors comment only, except their "Notes With" DOC) or
+  // SHEET (mentors it's shared with edit it too). kind/folder/school above are from before the Notebook;
   // folderId is where the file is now (none: the top of the Notebook).
   type         String    @default("ESSAY")
   editedById   String?

@@ -10,7 +10,7 @@ import { LIMITS } from "@/lib/writingRules";
 const NEWER = { error: "This changed in another window.", code: "NEWER" };
 
 // Save the words ({ html, version }) or a sheet ({ sheet, version }): the
-// student, or a mentor on a document or sheet that's shared with them.
+// student, or a mentor on a sheet that's shared with them or their shared notes.
 // `version` is the one they started from; if someone saved since, nothing is
 // overwritten (409 NEWER), unless { keep: "mine" }, which saves over it and
 // puts the other copy in Earlier Versions. The student also renames a draft
@@ -26,7 +26,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string;
   const b = await readBody(req);
 
   if (b.html !== undefined || b.sheet !== undefined) {
-    if (!a.canEdit) return NextResponse.json({ error: a.viewer === "mentor" ? "Only the student can change the words of an essay." : "This essay is final. Reopen it to keep editing." }, { status: 403 });
+    if (!a.canEdit) return NextResponse.json({ error: a.viewer === "mentor" ? "Only the student can change the words. You can comment on it." : "This essay is final. Reopen it to keep editing." }, { status: 403 });
     const isSheet = a.doc.type === "SHEET";
     if (isSheet ? !b.sheet : typeof b.html !== "string") return NextResponse.json({ error: "Nothing to save." }, { status: 400 });
     const content = isSheet ? { sheet: saveSheet(b.sheet, NB_SHEET_MAX, (draft.sheet as SheetData | null) ?? undefined) } : { html: cleanHtml(b.html) };

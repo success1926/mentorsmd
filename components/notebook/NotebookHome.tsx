@@ -248,7 +248,7 @@ function MentorHome({ data, meId }: { data: MentorData; meId: string }) {
   const files = (onlyAsked ? asked : data.docs).filter((d) => (!who || d.student?.id === who.id) && (!term || d.title.toLowerCase().includes(term) || !!d.student?.name.toLowerCase().includes(term)));
   return (
     <div className="nb">
-      <PageHeader title="Student Notebooks" lede="Files your students share with you. Comment on their essays, edit documents and sheets together, and log your time from any file." />
+      <PageHeader title="Student Notebooks" lede="Files your students share with you. Comment on their essays and documents, fill in sheets and your shared notes together, and log your time from any file." />
       <div className="nb-home">
         <aside className="nb-side">
           <nav aria-label="Students">
