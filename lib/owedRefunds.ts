@@ -43,3 +43,37 @@ export async function settleOwedRefund(id: string, adminId: string) {
 export async function settleFromStripe(stripeRefs: string[], refundedCents: number) {
   await prisma.owedRefund.updateMany({ where: { stripeRef: { in: stripeRefs }, settledAt: null, amountCents: { lte: refundedCents } }, data: { settledAt: new Date() } });
 }
+
+// ---- Gifts waiting for the team (NEEDS_REVIEW, lib/gifts.ts) ----
+// Their money is held the same way until someone settles them.
+const LIVE_ORDER = ["IN_ESCROW", "COMPLETED", "RELEASED"] as const;
+
+// "Mark as Settled" on a gift: kept if its package is still going, otherwise
+// the parent has the money back. False when it was already settled.
+export async function settleGift(id: string, adminId: string) {
+  const gift = await prisma.gift.findUnique({ where: { id }, select: { status: true, orderId: true, amountCents: true, parentName: true } });
+  if (gift?.status !== "NEEDS_REVIEW") return false;
+  const kept = !!gift.orderId && (await prisma.order.count({ where: { id: gift.orderId, status: { in: [...LIVE_ORDER] } } })) > 0;
+  const res = await prisma.gift.updateMany({ where: { id, status: "NEEDS_REVIEW" }, data: { status: kept ? "PAID" : "REFUNDED" } });
+  if (!res.count) return false;
+  await logAdminAction({ adminId, action: "GIFT_SETTLED", summary: `Marked ${gift.parentName}'s ${money(gift.amountCents)} gift as settled (${kept ? "package kept" : "refunded"})`, ...(gift.orderId ? { targetType: "ORDER", targetId: gift.orderId } : {}) });
+  return true;
+}
+
+// Refunded in full in Stripe, by hand.
+export async function settleGiftsFromStripe(stripeRefs: string[], refundedCents: number) {
+  await prisma.gift.updateMany({
+    where: { status: "NEEDS_REVIEW", amountCents: { lte: refundedCents }, OR: [{ stripePaymentIntentId: { in: stripeRefs } }, { stripeSessionId: { in: stripeRefs } }] },
+    data: { status: "REFUNDED" },
+  });
+}
+
+// What to hold for them. One whose package is still going isn't counted
+// here: the package's own money is already held for the mentor.
+export async function giftReviewCents() {
+  const gifts = await prisma.gift.findMany({ where: { status: "NEEDS_REVIEW" }, select: { amountCents: true, orderId: true } });
+  const orderIds = gifts.map((g) => g.orderId).filter((id): id is string => !!id);
+  const live = orderIds.length ? await prisma.order.findMany({ where: { id: { in: orderIds }, status: { in: [...LIVE_ORDER] } }, select: { id: true } }) : [];
+  const liveIds = new Set(live.map((o) => o.id));
+  return gifts.reduce((s, g) => s + (g.orderId && liveIds.has(g.orderId) ? 0 : g.amountCents), 0);
+}

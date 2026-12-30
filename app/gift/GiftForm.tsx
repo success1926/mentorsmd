@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useBackFromStripe } from "@/lib/hooks/useBackFromStripe";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { money } from "@/lib/format";
 import { Alert, Field } from "@/components/ui";
@@ -23,6 +24,7 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useBackFromStripe(() => setBusy(false));
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   const amountCents = offer ? offer.priceCents : preset === "custom" ? parseGiftDollars(custom) : preset;

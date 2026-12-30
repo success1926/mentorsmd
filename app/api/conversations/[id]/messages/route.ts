@@ -124,8 +124,9 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   if (blocks.iBlocked) return NextResponse.json({ error: "You blocked this person. Unblock them to send a message.", code: "BLOCKED_USER" }, { status: 403 });
   if (blocks.theyBlocked) return NextResponse.json({ error: "You can't message this person.", code: "BLOCKED_USER" }, { status: 403 });
   // The other person deleted their account (lib/accountDeletion.ts).
-  const other = await prisma.user.findUnique({ where: { id: otherId }, select: { deletedAt: true } });
+  const other = await prisma.user.findUnique({ where: { id: otherId }, select: { deletedAt: true, removedByAdmin: true } });
   if (!other || other.deletedAt) return NextResponse.json({ error: "This person deleted their account, so they can't get messages.", code: "ACCOUNT_DELETED" }, { status: 403 });
+  if (other.removedByAdmin) return NextResponse.json({ error: "This person is no longer on MentorsMD, so they can't get messages. Contact us if you need help with a package.", code: "ACCOUNT_REMOVED" }, { status: 403 });
 
   for (const limit of [RATE_LIMITS.messagesPerMinute, RATE_LIMITS.messagesPerDay]) {
     const r = await rateLimit(limit, senderId);

@@ -75,7 +75,7 @@ export async function runCheckout(what: CheckoutWhat): Promise<CheckoutResult> {
   }
 }
 async function checkout(what: CheckoutWhat): Promise<CheckoutResult> {
-  const r = await api<CheckoutStart>("/api/app/checkout", { body: { ...what, rules: true } });
+  const r = await api<CheckoutStart>("/api/app/checkout", { body: { ...what, rules: true }, late: "This is taking too long. It may have gone through: check your packages before you pay again." });
   if (r.paid) return { status: "paid", orderId: r.orderId };
   const target = r.topUpId ? { topUpId: r.topUpId } : { orderId: r.orderId };
   // "unknown" when the cancel call itself failed (e.g. no connection).
@@ -90,15 +90,19 @@ async function checkout(what: CheckoutWhat): Promise<CheckoutResult> {
     await cancel();
     throw new Error("Card payments aren't available right now. Please try again later.");
   }
-  await initStripe({ publishableKey: r.publishableKey, merchantIdentifier: "merchant.com.mentorsmd.app", urlScheme: "mentorsmd" });
-  const init = await initPaymentSheet({
-    paymentIntentClientSecret: r.clientSecret,
-    merchantDisplayName: "MentorsMD",
-    applePay: { merchantCountryCode: "US" },
-    googlePay: { merchantCountryCode: "US", currencyCode: "USD", testEnv: r.publishableKey.startsWith("pk_test") },
-    returnURL: "mentorsmd://stripe-redirect",
-    style: "automatic",
-  });
+  const { publishableKey, clientSecret } = r;
+  const start = async () => {
+    await initStripe({ publishableKey, merchantIdentifier: "merchant.com.mentorsmd.app", urlScheme: "mentorsmd" });
+    return initPaymentSheet({
+      paymentIntentClientSecret: clientSecret,
+      merchantDisplayName: "MentorsMD",
+      applePay: { merchantCountryCode: "US" },
+      googlePay: { merchantCountryCode: "US", currencyCode: "USD", testEnv: publishableKey.startsWith("pk_test") },
+      returnURL: "mentorsmd://stripe-redirect",
+      style: "automatic",
+    });
+  };
+  const init = await start().catch(() => ({ error: { message: "Couldn't open the payment. Please try again." } }));
   if (init.error) {
     // The sheet never opened, so nothing could be paid.
     await cancel();

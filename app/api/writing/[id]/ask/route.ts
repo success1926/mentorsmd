@@ -35,10 +35,11 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const blocked = await sendCheck(me.id);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
 
-  // The note goes into their message thread, so it's checked like a message.
+  // The file's name and the note go into their message thread, so they're checked like a message.
   const order = await activeOrderBetween(me.id, mentorId);
-  const check = note ? await checkNote(me.id, note, order?.conversationId ?? null) : null;
-  if (check && "error" in check) return NextResponse.json({ error: check.error }, { status: 400 });
+  const words = [a.doc.title, note].filter(Boolean).join("\n");
+  const check = await checkNote(me.id, words, order?.conversationId ?? null);
+  if ("error" in check) return NextResponse.json({ error: check.error }, { status: 400 });
 
   const request = await prisma.writingRequest.create({ data: { docId: a.doc.id, mentorId, estMinutes: est, note } });
   await prisma.writingDoc.update({ where: { id: a.doc.id }, data: { status: "ASKED" } });
@@ -55,8 +56,8 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     await prisma.conversation.update({ where: { id: order.conversationId }, data: { sellerUnread: { increment: 1 } } });
     await sendLive([me.id, mentorId], "message", { conversationId: order.conversationId, message });
   }
-  if (check && "flag" in check) await check.flag(request.id);
-  if (note) runAfterResponse(() => aiCheckAndFlag(note, "message", { subjectUserId: me.id, refId: request.id }));
+  await check.flag(request.id);
+  runAfterResponse(() => aiCheckAndFlag(words, "message", { subjectUserId: me.id, refId: request.id }));
   const mentor = await prisma.user.findUnique({ where: { id: mentorId }, select: { email: true } });
   if (mentor) {
     await sendWritingReviewRequestedEmail(mentor.email, {

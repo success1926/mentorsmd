@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { STUDENT_PAUSED, minorPausedFor } from "@/lib/gate";
 import { sendLive } from "@/lib/realtime";
-import { folderAndInside, folderDepth, mentorAccessForStudent, studentFolders } from "@/lib/writing";
+import { folderAndInside, folderDepth, mentorAccessForStudent, shareBlock, studentFolders } from "@/lib/writing";
 import { LIMITS } from "@/lib/writingRules";
 
 const ids = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((v): v is string => typeof v === "string"))].slice(0, 500) : []);
@@ -91,8 +90,9 @@ export async function POST(req: Request) {
   if (b.action === "share") {
     const add = ids(b.add), remove = ids(b.remove);
     const access = await mentorAccessForStudent(me.id);
-    // Paused (waiting for a parent's consent): they can stop sharing, not start.
-    if (add.length && (await minorPausedFor(me.id))) return NextResponse.json({ error: STUDENT_PAUSED }, { status: 403 });
+    // Paused (waiting for a parent's consent, or a safety hold): they can stop sharing, not start.
+    const paused = add.length ? await shareBlock(me.id) : null;
+    if (paused) return NextResponse.json({ error: paused }, { status: 403 });
     if (add.some((id) => !access.has(id))) return NextResponse.json({ error: "You can only share with mentors you have an active package with." }, { status: 400 });
     const docs = await prisma.writingDoc.findMany({ where: { id: { in: files }, ...mine, deletedAt: null }, select: { id: true, status: true, shares: { select: { mentorId: true } } } });
     const names = new Map((await prisma.user.findMany({ where: { id: { in: [...add, ...remove] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));

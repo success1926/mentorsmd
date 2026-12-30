@@ -14,6 +14,7 @@ import { EmptyState, Icon, ICONS, Rating, tintFor, initialsOf } from "@/componen
 import { fmtDateTime, fmtDay } from "@/lib/format";
 import { clearDraft, useFormDraft } from "@/lib/formDraft";
 import { postJson } from "@/lib/postJson";
+import { useBackFromStripe } from "@/lib/hooks/useBackFromStripe";
 import { profileBasics } from "./profileData";
 import { StarsFill } from "@/components/Moments";
 import { MOMENTS } from "@/lib/moments";
@@ -64,7 +65,7 @@ type Unlock = {
   reason: string | null;
   conversationId: string | null;
   messaged: boolean;
-  introCall: { id: string; startTime: string; endTime: string; status: string; outcome: string | null; canCancel: boolean } | null;
+  introCall: { id: string; startTime: string; endTime: string; status: string; outcome: string | null; canCancel: boolean; blocked: boolean } | null;
   canBookIntro: boolean;
   introBlockedReason: string | null;
   own?: boolean;
@@ -138,6 +139,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
   const [reportOpen, setReportOpen] = useState(false);
   const [blocked, setBlockedState] = useState<{ iBlocked: boolean; theyBlocked: boolean } | null>(null);
   // Either side blocked the other: no booking or buying (the server refuses too).
+  const canCancelIntro = !!unlock?.introCall?.canCancel;
   const blockedNote = unlock?.own ? "This is your own mentor profile, so you can't message, book or buy from it." : blocked?.iBlocked ? `You blocked ${first}. Unblock them to book or buy.` : blocked?.theyBlocked ? `You can't book with ${first}.` : "";
 
   const allOffers = [...(offers.hourly ? [offers.hourly] : []), ...offers.bundles, ...offers.packages];
@@ -184,6 +186,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
     try {
       await setBlocked(seller.id, block);
       setBlockedState({ iBlocked: block, theyBlocked: blocked?.theyBlocked || false });
+      loadUnlock(); // a booked intro call can now be cancelled until it starts
     } catch (e: any) {
       await ask.notify("Couldn't update", e.message);
     }
@@ -260,8 +263,8 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
       </div>
     ) : isBuyer ? (
       <div className="stack-sm">
-        <button className={`btn btn-primary btn-block${MOMENTS.profileStars ? " mm-glow-once" : ""}`} disabled={!canTakeStudents || !!blockedNote} onClick={() => setDialog({ t: "intro" })} aria-haspopup="dialog">
-          <Icon d={ICONS.video} size={18} /> Book Free {INTRO_CALL_MINUTES}-Min Intro Call
+        <button className={`btn btn-primary btn-block${MOMENTS.profileStars ? " mm-glow-once" : ""}`} disabled={!canCancelIntro && (!canTakeStudents || !!blockedNote)} onClick={() => setDialog({ t: "intro" })} aria-haspopup="dialog">
+          <Icon d={ICONS.video} size={18} /> {blockedNote && canCancelIntro ? "See Your Intro Call" : `Book Free ${INTRO_CALL_MINUTES}-Min Intro Call`}
         </button>
         <button className="btn btn-block" disabled={!seller.available || seller.adultsOnlyForViewer || unlock?.own} onClick={() => setDialog({ t: "message" })} aria-haspopup="dialog">
           Message {first}
@@ -452,7 +455,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
             open={reportOpen}
             onClose={() => setReportOpen(false)}
             subject={{ id: seller.id, name: seller.name }}
-            onDone={(b) => b && setBlockedState({ iBlocked: true, theyBlocked: blocked?.theyBlocked || false })}
+            onDone={(b) => { if (!b) return; setBlockedState({ iBlocked: true, theyBlocked: blocked?.theyBlocked || false }); loadUnlock(); }}
           />
         </aside>
 
@@ -685,6 +688,7 @@ function OfferDetails({
   onMessage: () => void;
 }) {
   const [buying, setBuying] = useState(false);
+  useBackFromStripe(() => setBuying(false));
   const [error, setError] = useState("");
   const [credit, setCredit] = useState(0);
   // What it's for: a specialized package already says. Starts files in their Notebook (lib/notebook/plan.ts).
@@ -825,7 +829,7 @@ function IntroCallPanel({ seller, first, unlock, unlockError, onChanged, onMessa
   }
 
   async function cancel() {
-    if (!intro || !(await confirmBox({ title: "Cancel Your Intro Call?", body: "You can book a new time afterwards.", confirmLabel: "Cancel the Call", cancelLabel: "Keep It", danger: true }))) return;
+    if (!intro || !(await confirmBox({ title: "Cancel Your Intro Call?", body: intro.blocked ? "You'll both get an email." : "You can book a new time afterwards.", confirmLabel: "Cancel the Call", cancelLabel: "Keep It", danger: true }))) return;
     setCancelling(true);
     setError("");
     const { ok, data: d } = await postJson(`/api/intro-calls/${intro.id}`, undefined, "DELETE");
@@ -881,14 +885,14 @@ function IntroCallPanel({ seller, first, unlock, unlockError, onChanged, onMessa
         ) : (
           <div className="alert stack-sm">
             <b>{held ? `You've had your intro call with ${first}.` : `Your intro call with ${first} has ended.`}</b>
-            <span>{held ? "You can now buy hours and packages." : `If something went wrong, message ${first} or contact us.`}</span>
+            <span>{held ? "You can now buy hours and packages." : `If something went wrong, ${intro.blocked ? "" : `message ${first} or `}contact us.`}</span>
           </div>
         )}
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
         <div className="row-wrap">
           {upcoming && <Link href={`/calls/${intro.id}`} className="btn btn-primary">Open the Call Page</Link>}
           {intro.canCancel && <button className="btn btn-danger" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : "Cancel the Call"}</button>}
-          <button className="btn" onClick={onMessage}>Message {first}</button>
+          {!intro.blocked && <button className="btn" onClick={onMessage}>Message {first}</button>}
         </div>
       </div>
     );

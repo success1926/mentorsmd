@@ -87,7 +87,7 @@ export const LIMITS = {
 export function htmlToText(html: string) {
   return html
     .replace(/<\/(p|li|h2|h3)>/gi, "\n\n")
-    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<br\s*\/?>|<[uo]l[^>]*>/gi, "\n") // a list inside a list item starts a new line
     .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")

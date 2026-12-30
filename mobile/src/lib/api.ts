@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 
 // Talking to mentorsmd.com as the signed-in person.
 //
@@ -71,12 +71,37 @@ export const currentRefreshToken = () => SecureStore.getItemAsync(K_REFRESH).cat
 export const trustToken =() => SecureStore.getItemAsync(K_TRUST).catch(() => null);
 export const saveTrustToken = (t: string) => SecureStore.setItemAsync(K_TRUST, t).catch(() => {});
 
+// Every request has to finish in this time, answer included, or it's given up
+// on: a connection that died half way would otherwise hold the app forever.
+const TIME_LIMIT = 25_000;
+class TooLate extends Error {}
+
+async function inTime<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const stop = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { reject(new TooLate()); stop.abort(); }, TIME_LIMIT);
+  });
+  try {
+    return await Promise.race([run(stop.signal), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// For requests that are safe to send twice.
+export const TRY_AGAIN = "MentorsMD is taking too long to answer. Check your connection and try again.";
+const MAY_BE_DONE = "This is taking too long. It may have gone through, so check before you try again.";
+
 async function doRefresh(): Promise<boolean> {
   const gen = generation;
   const refreshToken = await SecureStore.getItemAsync(K_REFRESH).catch(() => null);
   if (!refreshToken) return false;
   try {
-    const r = await fetch(SITE + "/api/app/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken }) });
+    const { r, tokens } = await inTime(async (signal) => {
+      const r = await fetch(SITE + "/api/app/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken }), signal });
+      return { r, tokens: r.ok ? await r.json() : null };
+    });
     if (gen !== generation) return false; // signed out (or in again) meanwhile
     if (r.status === 401) {
       await clearTokens();
@@ -84,12 +109,10 @@ async function doRefresh(): Promise<boolean> {
       return false;
     }
     if (!r.ok) return false; // a blip: keep the refresh token and try again later
-    const tokens = await r.json();
-    if (gen !== generation) return false;
     await saveTokens(tokens);
     return true;
   } catch {
-    return false;
+    return false; // no connection, or too slow: still signed in, try again later
   }
 }
 
@@ -134,28 +157,35 @@ async function currentToken(): Promise<string | null> {
   return (await refresh()) && access ? access.token : null;
 }
 
-type Opts = { method?: string; body?: unknown; auth?: boolean; token?: string };
+// `late`: what to say when it took too long. Without it, something that
+// changes data says to check whether it went through.
+type Opts = { method?: string; body?: unknown; auth?: boolean; token?: string; late?: string };
 
 // Calls a website API route and returns its JSON. Throws ApiError with the
 // website's own message ({ error }) when it says no.
 export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
-  const send = async (token: string | null) => {
+  const method = opts.method || (opts.body !== undefined ? "POST" : "GET");
+  const send = (token: string | null) => inTime(async (signal) => {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers.Authorization = `Bearer ${token}`;
-    return fetch(SITE + path, { method: opts.method || (opts.body !== undefined ? "POST" : "GET"), headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
-  };
+    const r = await fetch(SITE + path, { method, headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined, signal });
+    return { r, text: await r.text() };
+  });
   let token = opts.token || (opts.auth === false ? null : await currentToken());
   const offline = () => { throw new ApiError("Can't reach MentorsMD. Check your connection and try again.", 0); };
+  const failed = (e: unknown) => {
+    if (!(e instanceof TooLate)) return offline();
+    throw new ApiError(opts.late || (method === "GET" || opts.auth === false ? TRY_AGAIN : MAY_BE_DONE), 0, { code: "TIMEOUT" });
+  };
   // Signed in, but the sign-in couldn't be renewed (no connection): that isn't "signed out".
   if (!token && !opts.token && opts.auth !== false && (await currentRefreshToken())) offline();
-  let r: Response = await send(token).catch(offline);
+  let { r, text } = await send(token).catch(failed);
   // The access token ran out early (or the role changed): refresh once and retry.
   if (r.status === 401 && token && (await refresh()) && access) {
     token = access.token;
-    r = await send(token).catch(offline);
+    ({ r, text } = await send(token).catch(failed));
   }
-  const text = await r.text();
   let data: any = null;
   try {
     data = text ? JSON.parse(text) : null;
@@ -173,33 +203,54 @@ export const platform = Platform.OS === "android" ? "ANDROID" : "IOS";
 // Reads a route for a screen: { data, error, loading, reload }. Reloads
 // when the path changes; `reload()` after anything that changes it. The old
 // data stays while a new path loads: `fresh` says the data is for this path.
+// `poll` is for timers: it does nothing while a load is still on its way, so a
+// slow connection isn't asked again before it can answer. `reload` always
+// asks again, and the newest answer wins.
 export function useApi<T = any>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!path);
   const [dataPath, setDataPath] = useState<string | null>(null);
   const seq = useRef(0);
+  const busy = useRef(false);
+  const loaded = useRef<string | null>(null); // the path the data is for
   const load = useCallback(async () => {
     if (!path) return;
     const mine = ++seq.current;
+    busy.current = true;
     setLoading(true);
     try {
       const d = await api<T>(path);
       if (mine === seq.current) {
         setData(d);
+        loaded.current = path;
         setDataPath(path);
         setError(null);
       }
     } catch (e) {
       if (mine === seq.current) setError(errorText(e));
     } finally {
-      if (mine === seq.current) setLoading(false);
+      if (mine === seq.current) {
+        busy.current = false;
+        setLoading(false);
+      }
     }
   }, [path]);
   useEffect(() => {
     load();
   }, [load]);
-  return { data, error, loading, reload: load, setData, fresh: dataPath === path };
+  const poll = useCallback(() => { if (!busy.current) load(); }, [load]);
+  // Changed here (a message just sent): an answer asked for before the change
+  // must not undo it. The first load starts again, as nothing is here yet.
+  const change = useCallback((next: SetStateAction<T | null>) => {
+    setData(next);
+    if (!busy.current) return;
+    if (loaded.current !== path) return void load();
+    seq.current++;
+    busy.current = false;
+    setLoading(false);
+  }, [load, path]);
+  return { data, error, loading, reload: load, poll, setData: change, fresh: dataPath === path };
 }
 
 // Money from the website is in cents.

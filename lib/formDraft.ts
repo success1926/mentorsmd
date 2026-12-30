@@ -12,6 +12,13 @@ export function clearDraft(key: string) {
   try { sessionStorage.removeItem(PREFIX + key); } catch { /* storage off */ }
 }
 
+// Is anything still kept under a key that starts with this?
+export function hasDraft(start: string) {
+  try {
+    return Object.keys(sessionStorage).some((k) => k.startsWith(PREFIX + start) && Date.now() - JSON.parse(sessionStorage.getItem(k) || "null")?.at < KEEP_MS);
+  } catch { return false; }
+}
+
 export function clearAllDrafts() {
   try {
     for (const k of Object.keys(sessionStorage)) if (k.startsWith(PREFIX)) sessionStorage.removeItem(k);

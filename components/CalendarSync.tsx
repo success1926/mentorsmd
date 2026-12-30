@@ -15,7 +15,7 @@ function CopyField({ value, label }: { value: string; label: string }) {
     <div className="field" style={{ marginBottom: 0 }}>
       <span className="field-label">{label}</span>
       <div className="row">
-        <input className="input grow" style={{ marginBottom: 0, fontFamily: "ui-monospace, monospace", fontSize: 13 }} readOnly value={value} onFocus={(e) => e.target.select()} />
+        <input className="input grow" style={{ marginBottom: 0, fontFamily: "ui-monospace, monospace" }} readOnly value={value} onFocus={(e) => e.target.select()} />
         <button
           type="button"
           className="btn btn-sm"

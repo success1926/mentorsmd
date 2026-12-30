@@ -10,6 +10,7 @@ import { createFlag } from "@/lib/flags";
 import { CallEmail, CallOutcomeEmailKey, SITE_URL, sendCallOutcomeEmail } from "@/lib/email";
 import { tzOrDefault } from "@/lib/tz";
 import { syncCallHourEntry } from "@/lib/hourLog";
+import { reportError } from "@/lib/sentry";
 import { COUNTS_AS_HELD, CallOutcome, DECIDE_AFTER_END_MINUTES, DECIDE_WITHIN_HOURS, NEEDS_ADMIN, classifyCall } from "@/lib/callOutcomes";
 
 const BATCH = 100;
@@ -91,7 +92,27 @@ export async function runCallOutcomes(now: Date = new Date()) {
     }
   }
   await runIntroCallOutcomes(now, webhookOn, results);
+  await logMissedCallHours(now);
   return results;
+}
+
+// A held call whose time never reached the hours log (the run stopped, or the
+// database failed, right after its outcome was saved): added now, so the
+// mentor is paid for it. Safe to repeat (one entry per call).
+async function logMissedCallHours(now: Date) {
+  const missed = await prisma.callBooking.findMany({
+    where: {
+      status: "BOOKED",
+      outcome: { in: [...COUNTS_AS_HELD] },
+      outcomeAt: { gt: new Date(now.getTime() - 40 * 86400_000), lt: new Date(now.getTime() - 5 * 60_000) },
+      hourEntry: { is: null },
+      order: { kind: { not: null }, unusedMinutesPaid: null, status: { in: ["IN_ESCROW", "COMPLETED"] } },
+    },
+    select: { id: true },
+    orderBy: { outcomeAt: "asc" },
+    take: BATCH,
+  });
+  for (const b of missed) await syncCallHourEntry(b.id).catch((err) => reportError(`A held call's time couldn't be added to the hours log (call ${b.id}).`, err, { bookingId: b.id }));
 }
 
 // Free intro calls (no order, redesign Oct 2026) get an outcome on the
@@ -184,10 +205,10 @@ export async function afterOutcome(b: BookingForOutcome, outcome: CallOutcome) {
       kind: "CALL",
       source: "SYSTEM",
       // The second one is high severity (instant email to admins): the
-      // student can now open a dispute for a full refund.
+      // student can now open a dispute.
       severity: second ? 3 : 1,
       reason: second
-        ? "Mentor missed a second call on this order: the student can open a dispute (full refund expected)"
+        ? "Mentor missed a second call on this order: the student can open a dispute"
         : "Mentor didn't join a call (the student gets a free rebook)",
       details: `Call on ${when(b.startTime)} for "${b.order.packageTitle || b.order.gig.title}". Missed calls on this order: ${missed}.`,
       subjectUserId: b.order.sellerId,

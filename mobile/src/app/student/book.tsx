@@ -11,6 +11,8 @@ import { firstName, fmtDateTime, localZone } from "../../lib/format";
 
 type Slots = { slots: string[]; hasAvailability: boolean; bookingWindowDays?: number; timeZone: string; packages?: { id: string; title: string; left: number }[]; payPerCall?: { available: boolean; price30: number; price60: number } | null };
 
+const LATE = "This is taking too long. Your call may have been booked: check your Calendar before you book again.";
+
 // Book a call with a mentor:
 //   kind=intro  the free 15-minute intro call (/api/mentors/[id]/intro-slots, /api/intro-calls)
 //   o=<order>   30 or 60 minutes from that package's hours (/api/orders/[id]/slots and /calls)
@@ -70,9 +72,9 @@ export default function Book() {
     }
     setBusy(true);
     try {
-      if (intro) await api("/api/intro-calls", { body: { mentorId: p.m, startTime: slot } });
-      else if (orderId) await api(`/api/orders/${encodeURIComponent(orderId)}/calls`, { body: { startTime: slot, minutes } });
-      else await api(`/api/mentors/${encodeURIComponent(p.m)}/book-call`, { body: { startTime: slot, minutes, orderId: chosen } });
+      if (intro) await api("/api/intro-calls", { body: { mentorId: p.m, startTime: slot }, late: LATE });
+      else if (orderId) await api(`/api/orders/${encodeURIComponent(orderId)}/calls`, { body: { startTime: slot, minutes }, late: LATE });
+      else await api(`/api/mentors/${encodeURIComponent(p.m)}/book-call`, { body: { startTime: slot, minutes, orderId: chosen }, late: LATE });
       booked(slot);
     } catch (e) {
       setError(errorText(e));

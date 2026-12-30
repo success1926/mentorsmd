@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { blockBetween } from "@/lib/blocks";
 import { adminCan } from "@/lib/adminTeam";
 import { prisma } from "@/lib/prisma";
 import { INTRO_TITLE } from "@/lib/introCalls";
@@ -42,6 +43,8 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     const convo = await prisma.conversation.findUnique({ where: { buyerId_sellerId: { buyerId: studentId, sellerId: mentorId } }, select: { id: true } });
     if (convo) backHref = `/messages/${convo.id}`;
   }
+  // After a block, either side can cancel until it starts.
+  const blocks = studentId && mentorId ? await blockBetween(studentId, mentorId) : null;
   return NextResponse.json({
     call: {
       id: booking.id,
@@ -56,6 +59,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
       otherName: booking.order
         ? isMentor ? booking.order.buyer.name : booking.order.seller.name
         : (isMentor ? booking.student?.name : booking.mentor?.name) || "",
+      blocked: !!(blocks?.iBlocked || blocks?.theyBlocked),
       canJoin: studentId === user.id || isMentor,
       // The mentor sees the student's "About you" before the call.
       studentId: isMentor ? studentId ?? null : null,

@@ -10,11 +10,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Alert, LoadingBlock } from "@/components/ui";
 import { firstName, fmtDateTime } from "@/lib/format";
+import { clearDraft, hasDraft, useFormDraft } from "@/lib/formDraft";
 import { onLive } from "@/lib/realtimeClient";
 import { EVENT_LABEL, LIMITS, countOf, htmlToText, minutesLabel, unitLabel } from "@/lib/writingRules";
 import { countLine, fitsFor, wordDiff } from "@/lib/notebook/tools";
 import { type SheetData, shownAll, toTsv } from "@/lib/notebook/sheet";
 import { act, bulk, send } from "./api";
+import { useCanPrint } from "./canPrint";
 import Dialog from "./Dialog";
 import { AskDialog, LogDialog, MoveDialog, ShareDialog, useRun } from "./dialogs";
 import type { DraftEditorHandle, Picked } from "./editor/DraftEditor";
@@ -28,14 +30,13 @@ import { toast } from "./toast";
 import type { Draft, FilePayload, Folder, Thread } from "./types";
 
 const DraftEditor = dynamic(() => import("./editor/DraftEditor"), { ssr: false, loading: () => <div className="wr-page" aria-busy="true" /> }) as typeof import("./editor/DraftEditor").default;
-// Inside the phone app's own window there is nothing to print with.
-const inApp = () => typeof window !== "undefined" && "ReactNativeWebView" in window;
 const SheetEditor = dynamic(() => import("./SheetEditor"), { ssr: false, loading: () => <LoadingBlock lines={8} /> });
 const HOME = "/dashboard/notebook";
 
 export function FilePage({ docId, admin = false, meId = "" }: { docId: string; admin?: boolean; meId?: string }) {
   const api = admin ? `/api/admin/writing/${docId}` : `/api/writing/${docId}`;
   const router = useRouter();
+  const canPrint = useCanPrint();
   const [data, setData] = useState<FilePayload | null>(null);
   const [err, setErr] = useState("");
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -50,6 +51,7 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
   const grid = useRef<SheetData | null>(null);
   const tab = useRef(0); // the tab that's open, for its CSV
   const loaded = useRef(false);
+  const downloading = useRef(false);
   const { confirm, ask, dialog } = useConfirm();
 
   const load = useCallback(async () => {
@@ -70,6 +72,12 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
   useEffect(() => { void load(); }, [load]);
   // Someone else saved, commented or shared. What's being typed here stays (./editor/liveDoc).
   useEffect(() => onLive((event, payload: { docId?: string }) => { if (event === "writing" && (!payload?.docId || payload.docId === docId)) void load(); }), [docId, load]);
+  // A comment or reply that isn't sent is kept (CommentBox) while they look around the site; closing the tab would lose it.
+  useEffect(() => {
+    const unload = (e: BeforeUnloadEvent) => { if (!downloading.current && hasDraft(`nb-${docId}-`)) e.preventDefault(); };
+    window.addEventListener("beforeunload", unload);
+    return () => window.removeEventListener("beforeunload", unload);
+  }, [docId]);
   useEffect(() => {
     document.body.classList.toggle("nb-fullscreen", full);
     if (!full) return;
@@ -96,7 +104,7 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
   const words = () => (sheet ? toTsv(shownAll(grid.current ?? draft.sheet!)) : text);
   const back = admin ? { href: "/admin/writing", label: "All Files" } : mentor ? { href: `${HOME}?student=${doc.student.id}`, label: doc.student.name } : doc.folderId ? { href: `${HOME}?folder=${doc.folderId}`, label: doc.folderName! } : { href: HOME, label: "My Notebook" };
   const logged = data.hours.reduce((n, h) => n + h.minutes, 0);
-  const download = async (format: string) => { if (!editable || (await settle())) window.location.href = `/api/files/notebook/${docId}/${format}?${new URLSearchParams({ ...(main ? {} : { draft: draft.id }), ...(format === "csv" ? { tab: String(tab.current) } : {}) })}`; };
+  const download = async (format: string) => { if (editable && !(await settle())) return; downloading.current = true; window.setTimeout(() => { downloading.current = false; }, 3000); window.location.href = `/api/files/notebook/${docId}/${format}?${new URLSearchParams({ ...(main ? {} : { draft: draft.id }), ...(format === "csv" ? { tab: String(tab.current) } : {}) })}`; };
   const canAsk = student && !final && doc.shares.some((s) => data.shareable.some((m) => m.id === s.mentorId) && !data.requests.some((r) => r.mentorId === s.mentorId));
   const comment = () => {
     if (!main) return toast("Comments go on the main draft. Switch to it first.", { ms: 4200 });
@@ -134,7 +142,7 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
                     <button type="button" onClick={go(() => navigator.clipboard.writeText(words()).then(() => toast("Text copied"), () => toast("Couldn't copy the text.", { error: true })))}>Copy All Text</button>
                     <hr />
                     {sheet ? <><button type="button" onClick={go(() => download("xlsx"))}>Download for Excel</button><button type="button" onClick={go(() => download("csv"))}>Download This Tab as CSV</button></>
-                      : <><button type="button" onClick={go(() => download("docx"))}>Download for Word</button>{!inApp() && <button type="button" onClick={go(() => printDoc(newest(draft.id, draft.version, { html: draft.html }).html))}>Print or Save as PDF</button>}</>}
+                      : <><button type="button" onClick={go(() => download("docx"))}>Download for Word</button>{canPrint && <button type="button" onClick={go(() => printDoc(newest(draft.id, draft.version, { html: draft.html }).html))}>Print or Save as PDF</button>}</>}
                     {!admin && (student || editable) && <><hr /><button type="button" onClick={go(async () => { if (await settle()) setModal("versions"); })}>Earlier Versions</button></>}
                     {essay && data.drafts.length > 1 && <button type="button" onClick={go(async () => { if (!editable || (await settle())) { await load(); setModal("compare"); } })}>Compare Drafts</button>}
                     {student && essay && <button type="button" onClick={go(() => setModal("limit"))}>Set a Length Limit</button>}
@@ -203,12 +211,12 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
           {side && (
             <aside className="nb-comments" aria-label="Comments">
               <h2>Comments</h2>
-              {composer && <Composer quote={composer.quote} mentors={student ? doc.shares.map((s) => ({ id: s.mentorId, name: s.name })) : []} student={student} onCancel={() => setComposer(null)} onSend={async (body, mentorId) => { await flush(draft.id); const d = await post("/threads", { quote: composer.quote, anchor: composer.anchor, body, mentorId }); setComposer(null); await load(); setActive(d.id); }} />}
+              {composer && <Composer draftKey={`nb-${docId}-new`} quote={composer.quote} mentors={student ? doc.shares.map((s) => ({ id: s.mentorId, name: s.name })) : []} student={student} onCancel={() => setComposer(null)} onSend={async (body, mentorId) => { await flush(draft.id); const d = await post("/threads", { quote: composer.quote, anchor: composer.anchor, body, mentorId }); setComposer(null); await load(); setActive(d.id); }} />}
               {!main ? <p className="small text-muted">Comments are on the main draft.</p> : open.length === 0 && !composer ? <p className="small text-muted">{data.canComment ? "Select words and press Comment in the toolbar." : "No open comments."}</p> : null}
-              {main && open.map((t) => <ThreadCard key={t.id} t={t} meId={meId} viewer={viewer} several={doc.shares.length > 1} on={active === t.id} canAct={data.canReply} onClick={() => { const next = active === t.id ? null : t.id; setActive(next); if (next && !editor.current?.locate(next)) toast("Those words have changed since the comment.", { ms: 3200 }); }} onAct={async (b) => { await send(`/api/writing/threads/${t.id}`, b); await load(); }} />)}
+              {main && open.map((t) => <ThreadCard key={t.id} docId={docId} t={t} meId={meId} viewer={viewer} several={doc.shares.length > 1} on={active === t.id} canAct={data.canReply} onClick={() => { const next = active === t.id ? null : t.id; setActive(next); if (next && !editor.current?.locate(next)) toast("Those words have changed since the comment.", { ms: 3200 }); }} onAct={async (b) => { await send(`/api/writing/threads/${t.id}`, b); await load(); }} />)}
               {main && resolved.length > 0 && (
                 <details><summary>Resolved {resolved.length}</summary>
-                  <div className="stack-sm">{resolved.map((t) => <ThreadCard key={t.id} t={t} meId={meId} viewer={viewer} several={doc.shares.length > 1} on={active === t.id} canAct={data.canReply} onClick={() => setActive(active === t.id ? null : t.id)} onAct={async (b) => { await send(`/api/writing/threads/${t.id}`, b); await load(); }} />)}</div>
+                  <div className="stack-sm">{resolved.map((t) => <ThreadCard key={t.id} docId={docId} t={t} meId={meId} viewer={viewer} several={doc.shares.length > 1} on={active === t.id} canAct={data.canReply} onClick={() => setActive(active === t.id ? null : t.id)} onAct={async (b) => { await send(`/api/writing/threads/${t.id}`, b); await load(); }} />)}</div>
                 </details>
               )}
             </aside>
@@ -263,33 +271,35 @@ function Counts({ text, limit, unit }: { text: string; limit: number | null; uni
   );
 }
 
-function CommentBox({ onSend, onCancel, placeholder, button, autoFocus }: { onSend: (body: string) => Promise<unknown>; onCancel?: () => void; placeholder: string; button: string; autoFocus?: boolean }) {
+// What's typed is kept under draftKey, so opening another comment, hiding the comments or leaving the page doesn't lose it.
+function CommentBox({ draftKey, onSend, onCancel, placeholder, button, autoFocus }: { draftKey: string; onSend: (body: string) => Promise<unknown>; onCancel?: () => void; placeholder: string; button: string; autoFocus?: boolean }) {
   const [v, setV] = useState("");
+  useFormDraft<string>(draftKey, v, setV, (t) => !t.trim());
   const { busy, error, run } = useRun();
   return (
     <div className="stack-sm">
       <textarea className="input" rows={3} maxLength={LIMITS.comment} autoFocus={autoFocus} placeholder={placeholder} aria-label={placeholder} value={v} onChange={(e) => setV(e.target.value)} />
       {error && <span className="small nb-err">{error}</span>}
       <div className="nb-btns nb-foot">
-        {onCancel && <button type="button" className="btn btn-sm" onClick={onCancel}>Cancel</button>}
-        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !v.trim()} onClick={() => run(async () => { await onSend(v.trim()); setV(""); })}>{button}</button>
+        {onCancel && <button type="button" className="btn btn-sm" onClick={() => { clearDraft(draftKey); onCancel(); }}>Cancel</button>}
+        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !v.trim()} onClick={() => run(async () => { await onSend(v.trim()); clearDraft(draftKey); setV(""); })}>{button}</button>
       </div>
     </div>
   );
 }
 
-function Composer({ quote, mentors, student, onCancel, onSend }: { quote: string; mentors: { id: string; name: string }[]; student: boolean; onCancel: () => void; onSend: (body: string, mentorId: string | null) => Promise<unknown> }) {
+function Composer({ draftKey, quote, mentors, student, onCancel, onSend }: { draftKey: string; quote: string; mentors: { id: string; name: string }[]; student: boolean; onCancel: () => void; onSend: (body: string, mentorId: string | null) => Promise<unknown> }) {
   const [mentorId, setMentorId] = useState(mentors[0]?.id ?? "");
   return (
     <div className="nb-thread on">
       <blockquote>{quote}</blockquote>
       {student && mentors.length > 1 && <select className="input" aria-label="Who this is for" value={mentorId} onChange={(e) => setMentorId(e.target.value)}>{mentors.map((m) => <option key={m.id} value={m.id}>For {m.name}</option>)}</select>}
-      <CommentBox autoFocus placeholder={student && !mentors.length ? "Write a note to yourself" : "Write a comment"} button="Comment" onCancel={onCancel} onSend={(b) => onSend(b, mentorId || null)} />
+      <CommentBox draftKey={draftKey} autoFocus placeholder={student && !mentors.length ? "Write a note to yourself" : "Write a comment"} button="Comment" onCancel={onCancel} onSend={(b) => onSend(b, mentorId || null)} />
     </div>
   );
 }
 
-function ThreadCard({ t, on, onClick, canAct, onAct, viewer, several, meId }: { t: Thread; on: boolean; onClick: () => void; canAct: boolean; onAct: (b: { action: string; body?: string }) => Promise<unknown>; viewer: string; several: boolean; meId: string }) {
+function ThreadCard({ docId, t, on, onClick, canAct, onAct, viewer, several, meId }: { docId: string; t: Thread; on: boolean; onClick: () => void; canAct: boolean; onAct: (b: { action: string; body?: string }) => Promise<unknown>; viewer: string; several: boolean; meId: string }) {
   return (
     <div id={`nb-th-${t.id}`} className={`nb-thread t${t.tone}${on ? " on" : ""}${t.resolvedAt ? " done" : ""}`}>
       <button type="button" className="nb-quote" aria-expanded={on} onClick={onClick}><blockquote>{t.quote}</blockquote></button>
@@ -298,7 +308,7 @@ function ThreadCard({ t, on, onClick, canAct, onAct, viewer, several, meId }: { 
       {t.resolvedAt && <small>Resolved{t.resolvedBy ? ` by ${t.resolvedBy.id === meId ? "you" : firstName(t.resolvedBy.name)}` : ""}, {fmtDateTime(t.resolvedAt)}</small>}
       {canAct && (on ? (
         <div className="stack-sm">
-          {!t.resolvedAt && <CommentBox placeholder="Reply" button="Reply" onSend={(body) => onAct({ action: "reply", body })} />}
+          {!t.resolvedAt && <CommentBox draftKey={`nb-${docId}-${t.id}`} placeholder="Reply" button="Reply" onSend={(body) => onAct({ action: "reply", body })} />}
           <button type="button" className="btn btn-sm" onClick={() => act(() => onAct({ action: t.resolvedAt ? "reopen" : "resolve" }))}>{t.resolvedAt ? "Reopen" : "Mark Resolved"}</button>
         </div>
       ) : <button type="button" className="btn-link link small" onClick={onClick}>{t.resolvedAt ? "Reopen" : "Reply or Resolve"}</button>)}

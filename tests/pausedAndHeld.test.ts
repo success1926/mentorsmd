@@ -134,6 +134,15 @@ test("chargebacks hold a package with an old settled dispute, and winning gives 
   await chargebackOpened(dispute);
   assert.deepEqual(did("order.updateMany")[0].where.OR, [{ disputed: false }, { disputeResolvedAt: { not: null } }]);
   assert.equal(did("order.updateMany")[0].data.disputeResolvedAt, null);
+  // Lost before we ever heard of it: still held, but only the first time.
+  calls = [];
+  now = "lost";
+  await chargebackOpened(dispute);
+  assert.equal(did("order.updateMany")[0].data.disputed, true);
+  calls = [];
+  answers["flag.count"] = () => 1;
+  await chargebackOpened(dispute);
+  assert.equal(did("order.updateMany").length, 0);
 
   calls = [];
   const t = Date.now();
@@ -194,8 +203,11 @@ test("paused calls: no moving them and no reminders", async () => {
   assert.equal(did("callBooking.updateMany").length, 0);
   await runCallReminders();
   const [packages, intros] = did("callBooking.findMany")[0].where.AND[0].OR;
-  assert.deepEqual(packages.order.buyer, NOT_PAUSED);
-  assert.deepEqual(intros.student, NOT_PAUSED);
+  // Nor for someone removed, deleted or on a safety hold.
+  const canJoin = { removedByAdmin: false, deletedAt: null, safetyHoldAt: null };
+  assert.deepEqual(packages.order.buyer, { ...NOT_PAUSED, ...canJoin });
+  assert.deepEqual(packages.order.seller, canJoin);
+  assert.deepEqual(intros.student, { ...NOT_PAUSED, ...canJoin });
 });
 
 test("a call moved after someone joined: the old visit doesn't count", () => {
@@ -270,4 +282,45 @@ test("our team can change a parent or guardian, and the earlier person's links s
     assert.equal(did("user.update")[0].data.minorStatus, "PENDING");
     assert.equal(did("parentConsent.create")[0].data.parentEmail, "ana@example.com");
   }
+});
+
+test("a parent's no is saved with the pause, and never over a consent signed first", async () => {
+  const { declineConsent, withdrawConsent } = await import("@/lib/minors");
+  const consent = { id: "c1", userId: "s1", status: "PENDING", expiresAt: new Date(Date.now() + HOURS), parentName: "Pat", parentEmail: "p@example.com", parentPhone: "", user: { id: "s1", name: "Sam", email: "s@example.com", minorStatus: "PENDING" } };
+  answers["parentConsent.findUnique"] = () => consent;
+  assert.deepEqual(await declineConsent("a".repeat(64)), { ok: true });
+  assert.deepEqual(did("parentConsent.updateMany")[0].where, { id: "c1", status: "PENDING" });
+  assert.equal(did("user.updateMany")[0].data.minorStatus, "WITHDRAWN");
+  // Signed (or withdrawn) in the meantime: the account isn't touched.
+  answers["parentConsent.updateMany"] = () => ({ count: 0 });
+  calls = [];
+  assert.ok("error" in (await declineConsent("a".repeat(64))));
+  answers["parentConsent.findUnique"] = () => ({ ...consent, status: "CONSENTED" });
+  assert.ok("error" in (await withdrawConsent("a".repeat(64))));
+  assert.equal(did("user.updateMany").length, 0);
+});
+
+test("under 13: every gift package is stopped and the team told, however they got there", async () => {
+  const { applyDobAndAgreement } = await import("@/lib/signupFlow");
+  answers["gift.findMany"] = () => [{ id: "g1", orderId: "o1", kind: "PACKAGE", packageTitle: "Essays", parentName: "Pat", parentEmail: "p@example.com", amountCents: 5000 }];
+  const dob = new Date(Date.now() - 11 * 365 * 24 * HOURS);
+  const r = await applyDobAndAgreement({ id: "s1", name: "Sam", email: "s@example.com", role: "BUYER" }, dob, null, "GATE", { ip: null, userAgent: null });
+  assert.deepEqual(r, { ok: false, under13: true });
+  assert.equal(did("order.updateMany")[0].data.status, "REFUNDED");
+  assert.equal(did("gift.updateMany")[0].data.status, "NEEDS_REVIEW");
+  assert.equal(did("flag.create").length, 1);
+});
+
+test("a failed payout isn't sent again while one of its packages is disputed", async () => {
+  const { retryPayout } = await import("@/lib/payouts");
+  process.env.STRIPE_SECRET_KEY = "sk_test_none";
+  const { stripe } = await import("@/lib/stripe");
+  let sent = 0;
+  (stripe.transfers as any).list = async () => ({ data: [] });
+  (stripe.transfers as any).create = async () => { sent++; return { id: "tr_1" }; };
+  answers["mentorPayout.findUnique"] = () => ({ id: "p1", mentorId: "m1", status: "FAILED", period: "2026-12", amountCents: 100, minutes: 60, claimedAt: null, createdAt: new Date(), error: "x", mentor: { id: "m1", name: "Mia", email: "m@example.com", stripeAccountId: "acct_1" } });
+  answers["order.count"] = () => 1;
+  await assert.rejects(retryPayout("p1", "a1"), /open dispute/);
+  assert.equal(sent, 0);
+  assert.equal(did("mentorPayout.update").at(-1).data.status, "FAILED"); // left as it was
 });

@@ -73,8 +73,9 @@ function JoinTeam() {
       setLoading(false);
       return setError(d.error || "Something went wrong");
     }
-    const login = await signIn("credentials", { email: d.email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false });
-    if (login?.error) {
+    const login = await signIn("credentials", { email: d.email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false }).catch(() => null);
+    // The account is made: if logging in didn't work, they can do it themselves.
+    if (!login || login.error) {
       router.push("/login");
       return;
     }

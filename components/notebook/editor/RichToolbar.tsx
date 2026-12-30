@@ -3,6 +3,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useCanPrint } from "../canPrint";
 import Dialog from "../Dialog";
 import { toast } from "../toast";
 import { INKS, LINE_SPACING, MARKERS, type LineSpacing, type Align, type Ink, type Marker, type TextSize } from "@/lib/notebook/rich";
@@ -179,8 +180,9 @@ export default function RichToolbar({ editor, editable, levels, onComment, end }
   const [help, setHelp] = useState(false);
   const [linking, setLinking] = useState(false);
   const [finding, setFinding] = useState(0); // counts up, so the shortcut puts the cursor back in the box
-  const live = useRef({ onComment, editable });
-  live.current = { onComment, editable };
+  const canPrint = useCanPrint();
+  const live = useRef({ onComment, editable, canPrint });
+  live.current = { onComment, editable, canPrint };
 
   // The shortcuts TipTap doesn't have. By key position (code), because ⌥ types another letter on a Mac.
   useEffect(() => {
@@ -199,7 +201,7 @@ export default function RichToolbar({ editor, editable, levels, onComment, end }
         return;
       }
       if ((!e.shiftKey && e.code === "KeyF") || (e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyH")) { stop(); return setFinding((n) => n + 1); }
-      if (!e.shiftKey && e.code === "KeyP") { stop(); return printDoc(editor.getHTML()); }
+      if (!e.shiftKey && e.code === "KeyP" && live.current.canPrint) { stop(); return printDoc(editor.getHTML()); }
       if (e.code === "Slash") { stop(); setHelp(true); }
       else if (!e.shiftKey && e.code === "KeyK") { stop(); setLinking(true); }
       else if (!e.shiftKey && e.code === "Backslash") { stop(); clearLook(editor); }
@@ -234,7 +236,7 @@ export default function RichToolbar({ editor, editable, levels, onComment, end }
     <button key={v} type="button" className={`rx-b wide${(space ?? "") === v ? " on" : ""}`} aria-pressed={(space ?? "") === v} title={v ? `Line spacing ${LINE_SPACING[v as LineSpacing]}` : "Line spacing the document came with"} onMouseDown={(e) => e.preventDefault()} onClick={() => { setSpacing(editor, (v || null) as LineSpacing | null); done?.(); }}>{label}</button>);
   const table = <Drop title="Table" active={editor.isActive("table")} label={<Ic d={P.table!} />}>{(close) => <TableMenu editor={editor} close={close} />}</Drop>;
   const find = (done?: () => void) => b("Find and Replace", "mod+f", undefined, () => { done?.(); setFinding((n) => n + 1); }, <Ic d={P.find!} />);
-  const print = b("Print", "mod+p", undefined, () => printDoc(editor.getHTML()), <Ic d={P.print!} />);
+  const print = canPrint && b("Print", "mod+p", undefined, () => printDoc(editor.getHTML()), <Ic d={P.print!} />);
   const dents = () => [b("Indent Less", "mod+[", undefined, () => indent(editor, -1), <Ic d={P.out!} />), b("Indent More", "mod+]", undefined, () => indent(editor, 1), <Ic d={P.in!} />)];
   const clear = b("Clear Formatting", "mod+\\", undefined, () => clearLook(editor), <span className="rx-tx">T<i>x</i></span>);
   const help1 = (label?: boolean, done?: () => void) => <button type="button" className={`rx-b${label ? " wide" : ""}`} aria-label="Keyboard Shortcuts" title={`Keyboard Shortcuts (${keys("mod+/")})`} onMouseDown={(e) => e.preventDefault()} onClick={() => { done?.(); setHelp(true); }}><Ic d={P.keys!} />{label && " Keyboard Shortcuts"}</button>;
@@ -294,16 +296,16 @@ export default function RichToolbar({ editor, editable, levels, onComment, end }
       {linking && (
         <Dialog title="Link" onClose={() => setLinking(false)}><LinkBox editor={editor} close={() => setLinking(false)} /></Dialog>
       )}
-      {help && <Shortcuts title={levels.includes(1)} comment={!!onComment} onClose={() => { setHelp(false); editor.commands.focus(); }} />}
+      {help && <Shortcuts title={levels.includes(1)} comment={!!onComment} print={canPrint} onClose={() => { setHelp(false); editor.commands.focus(); }} />}
     </div>
   );
 }
 
-function Shortcuts({ title, comment, onClose }: { title?: boolean; comment: boolean; onClose: () => void }) {
+function Shortcuts({ title, comment, print, onClose }: { title?: boolean; comment: boolean; print: boolean; onClose: () => void }) {
   const groups: [string, [string, string][]][] = [
     ["Text", [["Bold", "mod+b"], ["Italic", "mod+i"], ["Underline", "mod+u"], ["Strikethrough", "mod+shift+s"], ["Highlight", "mod+shift+h"], ["Link", "mod+k"], ["Clear Formatting", "mod+\\"]]],
     ["Paragraph", [["Normal", "mod+alt+0"], ...(title ? [["Title", "mod+alt+1"] as [string, string]] : []), ["Heading", "mod+alt+2"], ["Small Heading", "mod+alt+3"], ["Numbered List", "mod+shift+7"], ["Bulleted List", "mod+shift+8"], ["Checklist", "mod+shift+9"], ["Indent More", "mod+]"], ["Indent Less", "mod+["], ["Align Left", "mod+shift+l"], ["Center", "mod+shift+e"], ["Align Right", "mod+shift+r"]]],
-    ["Editing", [["Undo", "mod+z"], ["Redo", "mod+shift+z"], ["Find and Replace", "mod+f"], ["Print", "mod+p"], ...(comment ? [["Comment", "mod+alt+m"] as [string, string]] : []), ["Keyboard Shortcuts", "mod+/"]]],
+    ["Editing", [["Undo", "mod+z"], ["Redo", "mod+shift+z"], ["Find and Replace", "mod+f"], ...(print ? [["Print", "mod+p"] as [string, string]] : []), ...(comment ? [["Comment", "mod+alt+m"] as [string, string]] : []), ["Keyboard Shortcuts", "mod+/"]]],
   ];
   return (
     <Dialog title="Keyboard Shortcuts" size="m" onClose={onClose}>

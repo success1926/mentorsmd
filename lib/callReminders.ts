@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { CallEmail, SITE_URL, sendCallReminderEmail, sendIntroCallReminderEmail } from "@/lib/email";
 import { NOT_PAUSED_STUDENT } from "@/lib/gate";
+import { blockBetween } from "@/lib/blocks";
 import { dayInZone, tzOrDefault, zonedToUtc } from "@/lib/tz";
 
 // Call reminders, for both the student and the mentor:
@@ -11,9 +12,12 @@ import { dayInZone, tzOrDefault, zonedToUtc } from "@/lib/tz";
 // skipped. Meant to run every 15 minutes (see /api/cron/call-reminders).
 // Not sent to either person while a student under 18 is paused waiting for a
 // parent's consent (the call can't be joined then).
+// Nor when it can't be joined because either person was removed, deleted or
+// is on a safety hold, or one blocked the other.
 // Free intro calls (no order) get the same reminders, with their own email.
 const MORNING_REMINDER_TIME = "08:00";
 const HOUR_REMINDER_MINUTES = 60;
+const CAN_JOIN = { removedByAdmin: false, deletedAt: null, safetyHoldAt: null };
 
 export async function runCallReminders(now: Date = new Date()) {
   const results = { morning: 0, hour: 0, skipped: 0, errors: 0 };
@@ -22,7 +26,7 @@ export async function runCallReminders(now: Date = new Date()) {
       status: "BOOKED",
       startTime: { gt: now, lt: new Date(now.getTime() + 26 * 3600_000) },
       AND: [
-        { OR: [{ order: { status: { in: ["IN_ESCROW", "COMPLETED"] }, buyer: NOT_PAUSED_STUDENT } }, { kind: "INTRO", student: NOT_PAUSED_STUDENT }] },
+        { OR: [{ order: { status: { in: ["IN_ESCROW", "COMPLETED"] }, buyer: { ...NOT_PAUSED_STUDENT, ...CAN_JOIN }, seller: CAN_JOIN } }, { kind: "INTRO", student: { ...NOT_PAUSED_STUDENT, ...CAN_JOIN }, mentor: CAN_JOIN }] },
         { OR: [{ hourReminderAt: null }, { morningReminderStudentAt: null }, { morningReminderMentorAt: null }] },
       ],
     },
@@ -46,6 +50,9 @@ export async function runCallReminders(now: Date = new Date()) {
     const student = o ? o.buyer : b.student;
     const mentor = o ? o.seller : b.mentor;
     if (!student || !mentor) continue;
+    const ids = o ? [o.buyerId, o.sellerId] : [b.studentId!, b.mentorId!];
+    const blocks = await blockBetween(ids[0]!, ids[1]!);
+    if (blocks.iBlocked || blocks.theyBlocked) continue;
     const minsToStart = (b.startTime.getTime() - now.getTime()) / 60_000;
     const base = {
       gigTitle: o ? o.packageTitle || o.gig.title : "Free 15-minute intro call",
@@ -104,6 +111,8 @@ export async function runCallReminders(now: Date = new Date()) {
         results.morning++;
       } catch (err) {
         console.error("Morning reminder failed", b.id, err);
+        // Tried again on the next run (until the 1-hour one takes over).
+        await prisma.callBooking.updateMany({ where: { id: b.id, [p.key]: now }, data: { [p.key]: null } }).catch(() => {});
         results.errors++;
       }
     }

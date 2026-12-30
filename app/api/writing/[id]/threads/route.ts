@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { anchorOf, docForUser, logEvent, sendCheck } from "@/lib/writing";
+import { anchorOf, docForUser, logEvent, noFile, sendCheck } from "@/lib/writing";
 import { aiCheckAndFlag, checkNote } from "@/lib/messageSafety";
 import { runAfterResponse } from "@/lib/request";
 import { sendLive } from "@/lib/realtime";
@@ -16,7 +16,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
-  if (!a) return NextResponse.json({ error: "File not found" }, { status: 404 });
+  if (!a) return noFile(params.id, me);
   if (!a.canComment) {
     return NextResponse.json({ error: "You can't comment on this file." }, { status: 403 });
   }

@@ -8,14 +8,13 @@ import { AuthShell, GoogleButton } from "@/components/AuthShell";
 import { Alert, Field } from "@/components/ui";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { CANT_CONNECT } from "@/lib/postJson";
-import { homeForRole, isPending2faRole, verifyPathFor } from "@/lib/sessionRules";
+import { homeForRole, isPending2faRole, sitePath, verifyPathFor } from "@/lib/sessionRules";
 import { markWelcome, startWelcome } from "@/components/SignInWelcome";
 import { tagManagerLoaded } from "@/components/GoogleTagManager";
 
 // Only allow redirects back into this site.
 function safeCallback() {
-  const cb = new URLSearchParams(window.location.search).get("callbackUrl") || "";
-  return cb.startsWith("/") && !cb.startsWith("//") ? cb : "";
+  return sitePath(new URLSearchParams(window.location.search).get("callbackUrl"));
 }
 
 export default function LoginPage() {
@@ -53,8 +52,8 @@ function LoginForm() {
   const authError = authErrorText(params?.get("error") || "");
   // "Create a free account" keeps where they were going (e.g. a mentor's
   // profile), so they land back there after signing up.
-  const cbParam = params?.get("callbackUrl") || "";
-  const signupHref = cbParam.startsWith("/") && !cbParam.startsWith("//") ? `/signup?callbackUrl=${encodeURIComponent(cbParam)}` : "/signup";
+  const cbParam = sitePath(params?.get("callbackUrl"));
+  const signupHref = cbParam ? `/signup?callbackUrl=${encodeURIComponent(cbParam)}` : "/signup";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

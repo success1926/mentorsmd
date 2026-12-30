@@ -3,7 +3,7 @@ import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { parseOffer } from "@/lib/offerInput";
 import { offerPrice } from "@/lib/pricing";
-import { bookableGigWhere } from "@/lib/mentor";
+import { bookableGigWhere, visibleMentorWhere } from "@/lib/mentor";
 import { acceptedAgreement } from "@/lib/agreement";
 import { mentorAgreementLabel } from "@/lib/legal";
 import { checkText } from "@/lib/moderation";
@@ -16,7 +16,7 @@ import { offersRuleBlocks, syncProfileComplete } from "@/lib/profileSync";
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const gig = await prisma.gig.findFirst({
-    where: { id: params.id, ...bookableGigWhere },
+    where: { id: params.id, ...bookableGigWhere, seller: visibleMentorWhere() },
     include: { seller: { select: { id: true, name: true, credential: true, photoUrl: true } } },
   });
   if (!gig) return NextResponse.json({ error: "Package not found" }, { status: 404 });

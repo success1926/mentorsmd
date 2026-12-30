@@ -192,11 +192,11 @@ export function CallsAdmin() {
               <div className="stack-sm" style={{ paddingTop: 8 }}>
                 <Attendance booking={c} order={c.order} />
                 <Recordings booking={c} />
-                <div className="row-wrap" style={{ gap: 6 }} hidden={c.intro}>
+                {!c.intro && <div className="row-wrap" style={{ gap: 6 }}>
                   {OVERRIDES.filter((o) => o.outcome !== c.outcome).map((o) => (
                     <button key={o.outcome} className="btn btn-sm" disabled={busy === c.id} onClick={() => setOutcome(c, o)}>{o.label}</button>
                   ))}
-                </div>
+                </div>}
               </div>
             </div>
           ))}

@@ -1,6 +1,7 @@
 // The packages (hours orders) a student or mentor sees in My packages, on
 // their dashboard and in Messages (redesign Oct 2026, section 8). Server only.
 import { prisma } from "@/lib/prisma";
+import { latestMessages } from "@/lib/latestMessages";
 
 export async function packagesFor(userId: string, role: string) {
   const isMentor = role === "SELLER";
@@ -22,20 +23,10 @@ export async function packagesFor(userId: string, role: string) {
   const ids = orders.map((o) => o.id);
 
   const [latest, latestTheirs, files] = await Promise.all([
-    prisma.message.findMany({
-      where: { orderId: { in: ids } },
-      orderBy: { createdAt: "desc" },
-      distinct: ["orderId"],
-      select: { id: true, orderId: true, body: true, attachmentName: true, createdAt: true, senderId: true },
-    }),
+    latestMessages("orderId", ids),
     // The other person's latest message on each package (My packages'
     // messages preview, and "suggested more hours" on the student home).
-    prisma.message.findMany({
-      where: { orderId: { in: ids }, senderId: { not: userId } },
-      orderBy: { createdAt: "desc" },
-      distinct: ["orderId"],
-      select: { id: true, orderId: true, body: true, attachmentName: true, createdAt: true, senderId: true },
-    }),
+    latestMessages("orderId", ids, userId),
     prisma.message.groupBy({ by: ["orderId"], where: { orderId: { in: ids }, attachmentUrl: { not: null } }, _count: { _all: true } }),
   ]);
 

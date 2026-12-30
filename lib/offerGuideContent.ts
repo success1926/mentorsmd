@@ -157,7 +157,7 @@ export const GUIDE_DEFAULTS = {
       points: [
         "Calls are added to the log automatically. If a student doesn't join, the call counts as used. If you don't join, the student can book another one for free.",
         "Log written work in 30- or 60-minute blocks, with a note on what you worked on and a file if it helps. The student gets an email each time.",
-        "Log soon after the work and be specific, e.g. \"Edited the second draft of the personal statement.\"",
+        "Log soon after the work and be specific, e.g. \"Commented on the second draft of the personal statement.\"",
         "Because the blocks are 30 or 60 minutes, tell students upfront how you round.",
         "You can't log more than the hours left, and booked calls count as used.",
       ],

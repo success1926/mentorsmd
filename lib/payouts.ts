@@ -316,11 +316,17 @@ export async function retryPayout(payoutId: string, adminId: string | null, opts
     await prisma.mentorPayout.update({ where: { id: p.id }, data: { status: p.status, error: p.error } });
     throw new PayoutError(`Couldn't check Stripe for an earlier transfer: ${err?.message || err}`, 502);
   }
+  const wait = async (why: string) => {
+    await prisma.mentorPayout.update({ where: { id: p.id }, data: { status: p.status, error: p.error } });
+    throw new PayoutError(why, 409);
+  };
+  // A dispute or card chargeback opened on one of its packages since: like
+  // the monthly run, nothing is sent for it until that's decided.
+  if (!existing) {
+    const disputed = await prisma.order.count({ where: { disputed: true, disputeResolvedAt: null, OR: [{ payoutId: p.id }, { hourEntries: { some: { payoutId: p.id } } }] } });
+    if (disputed) await wait("A package in this payout has an open dispute. Settle it in Disputes & Flags first, then press Retry.");
+  }
   if (!existing && opts.automatic) {
-    const wait = async (why: string) => {
-      await prisma.mentorPayout.update({ where: { id: p.id }, data: { status: p.status, error: p.error } });
-      throw new PayoutError(why, 409);
-    };
     const balance = await stripe.balance.retrieve().catch(() => null);
     if (!balance) await wait("Couldn't check the Stripe balance");
     else if (usdTotal(balance.available) < p.amountCents) await wait(NOT_CLEARED);

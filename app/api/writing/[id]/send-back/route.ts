@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { activeOrderBetween, docForUser, logEvent } from "@/lib/writing";
+import { activeOrderBetween, docForUser, logEvent, noFile } from "@/lib/writing";
 import { hoursLeftByMentor } from "@/lib/writingHours";
 import { HoursError, logWrittenWork } from "@/lib/hourLog";
 import { LIMITS, LOG_OPTIONS, minutesLabel } from "@/lib/writingRules";
@@ -20,7 +20,8 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
-  if (!a || a.viewer !== "mentor") return NextResponse.json({ error: "File not found" }, { status: 404 });
+  if (!a) return noFile(params.id, me);
+  if (a.viewer !== "mentor") return NextResponse.json({ error: "File not found" }, { status: 404 });
   if (!a.mentorAccess) return NextResponse.json({ error: "Your package with this student has ended." }, { status: 403 });
   const b = await readBody(req);
   const minutes = Number(b.minutes);

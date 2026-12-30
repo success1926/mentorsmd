@@ -4,17 +4,18 @@ import { AppState } from "react-native";
 import { useApi } from "../lib/api";
 
 // Reloads a screen's data each time it comes back into view (or the app
-// comes back to the front on it), and every `everyMs` while it's on screen (e.g. the unread count, an open chat).
-export function useRefresh(reload: () => void, everyMs?: number) {
+// comes back to the front on it), and every `everyMs` while it's on screen (e.g. an open chat). The timer uses
+// `poll` (lib/api.ts useApi), which waits for a slow answer instead of asking over it.
+export function useRefresh(reload: () => void, everyMs?: number, poll: () => void = reload) {
   const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
       if (focused.current) reload();
       focused.current = true;
       const sub = AppState.addEventListener("change", (s) => { if (s === "active") reload(); });
-      const t = everyMs ? setInterval(reload, everyMs) : null;
+      const t = everyMs ? setInterval(() => { if (AppState.currentState !== "background") poll(); }, everyMs) : null;
       return () => { sub.remove(); if (t) clearInterval(t); };
-    }, [reload, everyMs])
+    }, [reload, everyMs, poll])
   );
 }
 

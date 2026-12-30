@@ -6,7 +6,7 @@ import { runAutoApprovals } from "@/lib/orderFinish";
 import { cancelNeverStarted, expireStaleAppPayments } from "@/lib/hourCheckout";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 // Call reminders (morning-of at 8am local, and 1 hour before), then call
 // outcomes (held / no-show / nobody joined, about 30 minutes after each

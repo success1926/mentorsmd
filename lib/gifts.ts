@@ -462,46 +462,10 @@ export async function claimGift(body: any, meta: { ip: string | null; userAgent:
   if (parent && "error" in parent) return { ok: false, error: parent.error };
 
   if (age < MIN_AGE) {
-    // First stop any package a gift bought for them, so it can't be
-    // worked on, approved or paid out to the mentor: marked refunded,
-    // like an admin refund, and its future calls cancelled. The parent
-    // paid by card, so the team refunds the card in Stripe.
-    const paidGifts = await prisma.gift.findMany({ where: { studentId: user.id, status: "PAID" }, select: { id: true, orderId: true } });
-    const orderIds = paidGifts.map((g) => g.orderId).filter((id): id is string => !!id);
-    const now = new Date();
-    if (orderIds.length) {
-      await prisma.order.updateMany({
-        where: { id: { in: orderIds }, status: { in: ["IN_ESCROW", "COMPLETED"] } },
-        data: { status: "REFUNDED", refundedAt: now, markedCompleteAt: null, responseDeadline: null },
-      });
-      await prisma.callBooking
-        .updateMany({ where: { orderId: { in: orderIds }, status: "BOOKED", startTime: { gt: now } }, data: { status: "CANCELLED", cancelledAt: now } })
-        .catch((e) => console.error("Couldn't cancel calls on an under-13 gift package:", e));
-    }
-    await prisma.gift.updateMany({
-      where: { studentId: user.id, status: "PAID" },
-      data: {
-        status: "NEEDS_REVIEW",
-        reviewNote: `The student is under 13, so their account was closed${orderIds.length ? " and the package was stopped (marked refunded, nothing goes to the mentor)" : ""}. Refund the parent's card in Stripe.`,
-        claimTokenHash: null,
-      },
-    });
-    // Closes the account (lib/signupFlow.ts).
+    // Closes the account, stops any gift package and tells the team to
+    // refund the parent (lib/signupFlow.ts, lib/underAge.ts).
     const r = await applyDobAndAgreement({ ...user, name }, dob, null, "GIFT_CLAIM", meta);
-    for (const orderId of orderIds) {
-      await logAdminAction({ adminId: null, action: "GIFT_UNDER_13", summary: `Stopped a gift package (order ${orderId}): the student is under 13. Refund the parent in Stripe.`, targetType: "ORDER", targetId: orderId });
-    }
-    // Tells the team (Admin -> Flags, and an email to admins).
-    await createFlag({
-      kind: "MINOR",
-      source: "SYSTEM",
-      severity: 3,
-      reason: "Gift for a student under 13: refund the parent",
-      details: `${gift.parentName} (${gift.parentEmail}) paid ${money(gift.amountCents)} for ${giftLine(gift)}. The student entered a date of birth under 13, so the account was closed${orderIds.length ? " and the package was marked refunded" : ""}. Refund the parent's card in Stripe (Admin -> Orders & payouts -> Gifts).`,
-      orderId: orderIds[0] ?? null,
-      dedupeKey: `gift-under13:${gift.id}`,
-    });
-    await reportError(`[NEEDS MANUAL CHECK] A gift's student is under 13 (gift ${gift.id}); refund the parent.`, undefined, { giftId: gift.id }, "fatal");
+    if ("error" in r) return { ok: false, error: r.error };
     return r.ok ? { ok: false, error: "Something went wrong." } : { ok: false, under13: true };
   }
 

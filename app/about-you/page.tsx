@@ -9,6 +9,9 @@ import { notifyPackagesChanged } from "@/components/NavStatus";
 import { ABOUT_MAX, APPLY_YEARS, HELP_OPTIONS, SCHOOL_MAX, STUDENT_DEGREES, STUDENT_STAGES, type StudentProfile } from "@/lib/studentProfile";
 import type { Option } from "@/lib/options";
 import { postJson } from "@/lib/postJson";
+import { sitePath } from "@/lib/sessionRules";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { useUnsavedForm } from "@/lib/hooks/useUnsavedForm";
 import { Alert, Field, PageHeader } from "@/components/ui";
 
 // "About you" (Oct 2026): the student's optional profile for mentors
@@ -24,6 +27,9 @@ export default function AboutYouPage() {
 }
 
 const EMPTY: StudentProfile = { applyYear: null, stage: null, degree: null, school: null, helpWith: [], about: null };
+
+// What a save would send, to tell whether anything changed.
+const asText = (p: StudentProfile) => JSON.stringify({ ...p, school: p.school || null, about: p.about || null, helpWith: [...p.helpWith].sort() });
 
 function Choice({ options, value, onChange, label }: { options: Option[]; value: string | null; onChange: (v: string | null) => void; label: string }) {
   return (
@@ -42,8 +48,7 @@ function AboutYou() {
   const search = useSearchParams();
   const welcome = search?.get("welcome") === "1";
   // After signing up from a mentor's profile, go back there (same-site paths only).
-  const nextParam = search?.get("next") || "";
-  const after = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/mentors";
+  const after = sitePath(search?.get("next"), "/mentors");
   const { data: session, status } = useSession();
   const isStudent = (session?.user as any)?.role === "BUYER";
   const [p, setP] = useState<StudentProfile | null>(null);
@@ -51,6 +56,10 @@ function AboutYou() {
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saved, setSaved] = useState("");
+  const { confirm, dialog } = useConfirm();
+  // The key changes once the saved answers are here, so kept changes go on top of them.
+  const forget = useUnsavedForm(p ? "about-you" : "about-you-loading", p, setP, !!p && asText(p) !== saved, confirm);
   const set = (patch: Partial<StudentProfile>) => {
     setP((prev) => ({ ...(prev || EMPTY), ...patch }));
     setMsg(null);
@@ -66,6 +75,7 @@ function AboutYou() {
       .then((d) => {
         // Already saved or skipped once: the after-signup step isn't shown again.
         if (welcome && d.savedAt) return router.replace(after);
+        setSaved(asText(d.profile || EMPTY));
         setP(d.profile || EMPTY);
         setMe({ name: d.name || "", photoUrl: d.photoUrl || null, minor: !!d.minor });
       })
@@ -95,17 +105,20 @@ function AboutYou() {
   if (!p || !me) return <div className="page-mid text-muted">Loading…</div>;
 
   async function save() {
+    if (!p) return;
     setSaving(true);
     setMsg(null);
     const { ok, data: d } = await postJson("/api/me/student-profile", p, "PATCH");
     setSaving(false);
     if (!ok) return setMsg({ ok: false, text: d.error || "Couldn't save. Please try again." });
+    setSaved(asText(p));
     notifyPackagesChanged(); // the sidebar's "Add" reminder
     if (welcome) return router.push(after);
     setMsg({ ok: true, text: "Saved. Your mentors see this next to your messages and before calls." });
   }
 
   async function skip() {
+    forget();
     await fetch("/api/me/student-profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ skip: true }) }).catch(() => {});
     router.push(after);
   }
@@ -114,6 +127,7 @@ function AboutYou() {
 
   return (
     <div className="page-mid stack-lg about-you-page">
+      {dialog}
       <PageHeader
         title={welcome ? "Tell Mentors a Bit About You" : "About You"}
         lede={
@@ -183,7 +197,7 @@ function AboutYou() {
 
         {msg && <Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>}
         <div className="row-wrap">
-          <button type="button" className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : welcome ? (nextParam ? "Save and Continue" : "Save and Find a Mentor") : "Save"}</button>
+          <button type="button" className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : welcome ? (search?.get("next") ? "Save and Continue" : "Save and Find a Mentor") : "Save"}</button>
           {welcome && <button type="button" className="btn btn-ghost" onClick={skip}>Skip for Now</button>}
         </div>
       </section>

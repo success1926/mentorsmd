@@ -25,7 +25,7 @@ export default function MentorMessages() {
   const { user } = useAuth();
   const q = useApi<{ conversations: any[] }>("/api/conversations");
   // Checked again every 15 seconds while this tab is open.
-  useRefresh(q.reload, 15_000);
+  useRefresh(q.reload, 15_000, q.poll);
   const list = q.data?.conversations || [];
   return (
     <Screen>

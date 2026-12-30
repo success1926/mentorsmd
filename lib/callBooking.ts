@@ -248,10 +248,12 @@ async function assertNotBlocked(order: { buyerId: string; sellerId: string }) {
   if (blocks.iBlocked || blocks.theyBlocked) throw new CallError("Calls can't be booked between you two right now. Contact us if you need help.", 403);
 }
 
-// Locks the mentor's calendar for the rest of the transaction, so two
-// students can't grab the same slot at the same moment.
-export async function lockMentor(tx: Prisma.TransactionClient, mentorId: string) {
+// Locks both calendars for the rest of the transaction (always the mentor's
+// first), so two students can't grab the same slot, or one student two
+// mentors, at the same moment.
+export async function lockCalendars(tx: Prisma.TransactionClient, mentorId: string, studentId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${mentorId}))`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${studentId}))`;
 }
 
 // Any booked call (an order call or an intro call) of this mentor or this
@@ -311,7 +313,7 @@ export async function bookCall(order: OrderForCalls, start: Date, by: { id: stri
   }
 
   const booking = await prisma.$transaction(async (tx) => {
-    await lockMentor(tx, order.sellerId);
+    await lockCalendars(tx, order.sellerId, order.buyerId);
     // Same lock as logging written work (lib/hourLog.ts), so the two can't
     // both use the last minutes.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"hours:" + order.id}))`;
@@ -367,7 +369,7 @@ export async function rescheduleCall(order: OrderForCalls, bookingId: string, st
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    await lockMentor(tx, order.sellerId);
+    await lockCalendars(tx, order.sellerId, order.buyerId);
     await assertNoClash(tx, order, start, end, by.isMentor ? 0 : order.seller.bufferMinutes, bookingId);
     const res = await tx.callBooking.updateMany({
       where: { id: bookingId, status: "BOOKED" },

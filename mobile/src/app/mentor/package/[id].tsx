@@ -178,7 +178,7 @@ function LogWorkSheet({ o, onLogged }: { o: any; onLogged: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await api(`/api/orders/${encodeURIComponent(o.id)}/hours`, { body: { minutes, workDate: day, note: note.trim(), ...(file ? { fileUrl: file.path, fileName: file.name } : {}) } });
+      await api(`/api/orders/${encodeURIComponent(o.id)}/hours`, { body: { minutes, workDate: day, note: note.trim(), ...(file ? { fileUrl: file.path, fileName: file.name } : {}) }, late: "This is taking too long. Your work may have been logged: check the hours log on this package before you save it again." });
       closeSheet();
       toast(`Logged ${minutes} minutes. ${firstName(o.buyer?.name) || "The student"} gets an email.`);
       onLogged();
@@ -195,7 +195,7 @@ function LogWorkSheet({ o, onLogged }: { o: any; onLogged: () => void }) {
         <FieldLabel>The Day You Did the Work</FieldLabel>
         <DayChips value={day} onChange={setDay} from={-13} to={0} />
       </View>
-      <Field label="What You Worked On" value={note} onChange={setNote} multiline placeholder="E.g. Edited the second draft of the personal statement." />
+      <Field label="What You Worked On" value={note} onChange={setNote} multiline placeholder="E.g. Commented on the second draft of the personal statement." />
       {file ? <FileChip name={file.name} onRemove={busy ? undefined : () => setFile(null)} /> : <AttachPicker target={{ orderId: o.id }} onBusy={setUploading} onDone={setFile} />}
       <Small>{shortHours(left)} left to log (booked calls count as used). The student sees every entry on their package page.</Small>
       <ErrText>{error}</ErrText>

@@ -43,7 +43,7 @@ export async function GET() {
     mentor: { select: { name: true, photoUrl: true } },
   } satisfies Prisma.CallBookingInclude;
 
-  const [upcomingCalls, pastCalls, dueOrders, busyDates, me] = await Promise.all([
+  const [upcomingCalls, pastCalls, dueOrders, busyDates, me, blocks] = await Promise.all([
     prisma.callBooking.findMany({
       where: { ...callWhere, endTime: { gt: roomClosed } },
       include: callInclude,
@@ -69,10 +69,13 @@ export async function GET() {
       ? prisma.busyDate.findMany({ where: { userId, endDay: { gte: now.toISOString().slice(0, 10) } }, orderBy: { startDay: "asc" }, take: 100 })
       : Promise.resolve([]),
     prisma.user.findUnique({ where: { id: userId }, select: { timeZone: true, calendarToken: true } }),
+    prisma.block.findMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] }, select: { blockerId: true, blockedId: true } }),
   ]);
+  const blockedIds = new Set(blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId)));
 
   const view = (b: (typeof upcomingCalls)[number]) => {
     const iAmMentor = b.order ? b.order.sellerId === userId : b.mentorId === userId;
+    const withId = b.order ? (iAmMentor ? b.order.buyerId : b.order.sellerId) : (iAmMentor ? b.studentId : b.mentorId);
     return {
       id: b.id,
       startTime: b.startTime,
@@ -83,7 +86,9 @@ export async function GET() {
       withRole: iAmMentor ? "student" : "mentor",
       // For the student calendar's Reschedule / Cancel (student area v2).
       kind: b.kind,
-      withId: b.order ? (iAmMentor ? b.order.buyerId : b.order.sellerId) : (iAmMentor ? b.studentId : b.mentorId),
+      withId,
+      // Either blocked the other: it can be cancelled until it starts.
+      blocked: !!withId && blockedIds.has(withId),
       withPhotoUrl: (b.order ? (iAmMentor ? b.order.buyer.photoUrl : b.order.seller.photoUrl) : (iAmMentor ? b.student?.photoUrl : b.mentor?.photoUrl)) || null,
       disputed: !!b.order?.disputed,
     };

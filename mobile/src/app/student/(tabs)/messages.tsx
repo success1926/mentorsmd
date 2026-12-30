@@ -23,7 +23,7 @@ export default function Messages() {
   const router = useRouter();
   const { user } = useAuth();
   const list = useApi<{ conversations: Convo[] }>("/api/conversations");
-  useRefresh(list.reload, 15_000);
+  useRefresh(list.reload, 15_000, list.poll);
   const rows = list.data?.conversations || [];
   return (
     <Screen>

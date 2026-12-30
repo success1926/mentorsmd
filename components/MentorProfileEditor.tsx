@@ -13,6 +13,8 @@ import {
 import { languagesOf, rolesOf, type AdmissionsRole, type Language } from "@/lib/profileCompleteness";
 import { MedicalSchoolPicker } from "@/components/MedicalSchoolPicker";
 import { SaveStatus } from "@/components/ui";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { useUnsavedForm } from "@/lib/hooks/useUnsavedForm";
 
 // Steps 2 to 10 of "My profile" (/dashboard/profile, mentor area v2, Oct
 // 2026; docs/redesign-2026-10.md section 2): bio, admissions experience,
@@ -68,6 +70,12 @@ function initialState(p: any): EditorState {
 }
 
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+// What a save would send, to tell whether anything changed: empty rows and the order things were ticked in don't count.
+function asText(s: EditorState) {
+  const filled = (l: string[]) => l.map((x) => x.trim()).filter(Boolean);
+  return JSON.stringify({ ...s, highlights: filled(s.highlights), clientSchools: filled(s.clientSchools), bestFor: [...s.bestFor].sort(), strongestStages: [...s.strongestStages].sort() });
+}
 
 function Counter({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return <span className="field-help" style={{ color: ok ? "var(--success-fg)" : undefined }}>{children}</span>;
@@ -163,6 +171,10 @@ export function MentorProfileEditor({
   const [s, setS] = useState<EditorState>(() => initialState(profile));
   const [saving, setSaving] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ section: string; ok: boolean; text: string } | null>(null);
+  // What was last saved; words typed since are kept, and leaving asks first.
+  const [saved, setSaved] = useState<EditorState>(s);
+  const { confirm, dialog } = useConfirm();
+  useUnsavedForm(`profile-${profile.id}`, s, setS, asText(s) !== asText(saved), confirm);
   const set = (patch: Partial<EditorState>) => setS((prev) => ({ ...prev, ...patch }));
   useEffect(() => {
     onDraftChange?.(s);
@@ -176,7 +188,11 @@ export function MentorProfileEditor({
     seen.current = profile;
     if (before.mentorStage === profile.mentorStage) return;
     const added = ((profile.bestFor || []) as string[]).filter((v) => !(before.bestFor || []).includes(v));
-    if (added.length) setS((prev) => ({ ...prev, bestFor: Array.from(new Set([...prev.bestFor, ...added])) }));
+    const add = (prev: EditorState) => ({ ...prev, bestFor: Array.from(new Set([...prev.bestFor, ...added])) });
+    if (added.length) {
+      setS(add);
+      setSaved(add);
+    }
   }, [profile]);
 
   const bioWords = countWords(s.bio);
@@ -218,6 +234,8 @@ export function MentorProfileEditor({
     setSaving(null);
     setMsg({ section, ok: res.ok, text: res.ok ? "Saved." : d.error || "Couldn't save" });
     if (!res.ok) return;
+    // Roles still missing their years weren't sent.
+    setSaved((was) => (rolesOk ? s : { ...s, hasAdmissionsRoles: was.hasAdmissionsRoles, admissionsRoles: was.admissionsRoles }));
     onSaved();
     // Save and continue: fold this step and open the next one.
     const i = EDITOR_STEPS.findIndex(([id]) => id === section);
@@ -250,6 +268,7 @@ export function MentorProfileEditor({
 
   return (
     <>
+      {dialog}
       <ProfileStep {...sectionProps("bio")} help="The paragraph students read first, next to your photo. 3 or 4 sentences: your path to medicine, what you help with most, and who you love working with.">
         <label className="field" style={{ marginBottom: 0 }}>
           <span className="field-label">Bio</span>

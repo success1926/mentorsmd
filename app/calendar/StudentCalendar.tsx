@@ -12,7 +12,7 @@ import { Booker } from "@/components/Booker";
 import { CalendarSync } from "@/components/CalendarSync";
 import { LateReasonField, useMoveCall } from "@/components/Calls";
 import { notifyPackagesChanged } from "@/components/StudentShell";
-import { CANCEL_CUTOFF_HOURS, JOIN_OPENS_MINUTES_BEFORE, RECORDING_NOTICE, canChangeOnline, isLateChange, joinState } from "@/lib/calls";
+import { CANCEL_CUTOFF_HOURS, JOIN_OPENS_MINUTES_BEFORE, RECORDING_NOTICE, canCancelOnline, canChangeOnline, isLateChange, joinState } from "@/lib/calls";
 import { browserTimeZone } from "@/lib/tz";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { DateBadge } from "@/components/DateBadge";
@@ -67,9 +67,11 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
   const start = new Date(c.startTime);
   const intro = c.kind === "INTRO";
   const state = joinState(c, now);
-  const changeable = canChangeOnline(c, now);
+  // After a block it can only be cancelled, until it starts.
+  const changeable = !c.blocked && canChangeOnline(c, now);
+  const cancellable = canCancelOnline(c, now);
   // Package calls can still be moved in the last 24 hours, with a reason.
-  const late = !intro && isLateChange(c, now);
+  const late = !c.blocked && !intro && isLateChange(c, now);
   const changeUntil = new Date(start.getTime() - CANCEL_CUTOFF_HOURS * 3600_000);
   const mins = minutesOf(c);
   const first = firstName(c.withName) || "your mentor";
@@ -78,7 +80,7 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
   async function cancel() {
     const ok = await confirm({
       title: intro ? `Cancel your intro call with ${first}?` : `Cancel This Call with ${first}?`,
-      body: intro ? "You can book a new time from their profile." : "You'll both get an email, and the hours go back to your package.",
+      body: c.blocked ? "You'll both get an email." : intro ? "You can book a new time from their profile." : "You'll both get an email, and the hours go back to your package.",
       confirmLabel: "Cancel the Call",
       cancelLabel: "Keep It",
       danger: true,
@@ -115,9 +117,9 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
         <span className={`small ${state === "open" ? "" : "text-muted"}`} style={state === "open" ? { color: "var(--success-fg)", fontWeight: 600 } : undefined}>
           {state === "open"
             ? "Room is open. Join now."
-            : `Join opens ${JOIN_OPENS_MINUTES_BEFORE} minutes before${changeable ? ` · Change until ${fmtDateTime(changeUntil)}` : ""}`}
+            : `Join opens ${JOIN_OPENS_MINUTES_BEFORE} minutes before${c.blocked && cancellable ? " · You can cancel until it starts" : changeable ? ` · Change until ${fmtDateTime(changeUntil)}` : ""}`}
         </span>
-        {!changeable && state !== "open" && (
+        {!changeable && !c.blocked && state !== "open" && (
           <span className="text-muted small">
             {late && c.orderId && !c.disputed
               ? `Less than ${CANCEL_CUTOFF_HOURS} hours to go: it can't be cancelled on the site, and moving it needs a short reason that's sent to ${first}.`
@@ -131,11 +133,11 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
         {(changeable || late) && !intro && !c.disputed && c.orderId && (
           <button className="btn btn-sm toggle-btn" aria-expanded={moving} aria-controls={`move-${c.id}`} onClick={() => setMoving((m) => !m)}>Reschedule</button>
         )}
-        {changeable && (
+        {cancellable && (
           <button className="btn btn-sm btn-ghost" style={{ color: "var(--danger)" }} disabled={busy} onClick={cancel}>Cancel</button>
         )}
       </div>
-      {moving && (
+      {moving && !c.blocked && (
         <div id={`move-${c.id}`} className="stack" style={{ flexBasis: "100%" }}>
           {late && <LateReasonField otherFirst={first} reason={mover.reason} setReason={mover.setReason} />}
           <Booker

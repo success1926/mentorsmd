@@ -10,19 +10,20 @@
 // Stripe is asked for it first, so the second run on the 25th can't send a
 // second one.
 import Stripe from "stripe";
-import { prisma } from "@/lib/prisma";
+import { realOnly } from "@/lib/realOnly";
 import { stripe } from "@/lib/stripe";
 import { reportError } from "@/lib/sentry";
 import { payoutPeriod, periodLabel, unpaidValueCents } from "@/lib/payoutRules";
-import { openOwedRefunds, owedCents } from "@/lib/owedRefunds";
+import { giftReviewCents, openOwedRefunds, owedCents } from "@/lib/owedRefunds";
 import { SHARE_MIN_CENTS, heldForMentors, sendableShare } from "@/lib/shareRules";
 
 const KIND = "mentorsmd_share";
 const usd = (rows: { amount: number; currency: string }[]) => rows.filter((r) => r.currency === "usd").reduce((s, r) => s + r.amount, 0);
 
+// Demo accounts' packages and credit aren't real money (lib/realOnly.ts).
 async function moneyHeld() {
   const [orders, unsent, credit, openOrders, openTopUps, gifts, owedBack] = await Promise.all([
-    prisma.order.findMany({
+    realOnly.order.findMany({
       where: { kind: { not: null }, status: { in: ["IN_ESCROW", "COMPLETED"] } },
       select: {
         kind: true, status: true, rateCents: true, minutesPurchased: true, unusedMinutesPaid: true,
@@ -30,19 +31,19 @@ async function moneyHeld() {
         creditEntries: { where: { reason: "DISPUTE_REFUND" }, select: { amountCents: true } },
       },
     }),
-    prisma.mentorPayout.aggregate({ where: { status: { not: "PAID" } }, _sum: { amountCents: true } }),
-    prisma.creditEntry.aggregate({ _sum: { amountCents: true } }),
+    realOnly.mentorPayout.aggregate({ where: { status: { not: "PAID" } }, _sum: { amountCents: true } }),
+    realOnly.creditEntry.aggregate({ _sum: { amountCents: true } }),
     // Credit already taken by a checkout that isn't paid yet.
-    prisma.order.aggregate({ where: { status: "PENDING_PAYMENT" }, _sum: { creditAppliedCents: true } }),
-    prisma.hourTopUp.aggregate({ where: { status: "PENDING" }, _sum: { creditAppliedCents: true } }),
-    prisma.gift.aggregate({ where: { status: "NEEDS_REVIEW" }, _sum: { amountCents: true } }),
+    realOnly.order.aggregate({ where: { status: "PENDING_PAYMENT" }, _sum: { creditAppliedCents: true } }),
+    realOnly.hourTopUp.aggregate({ where: { status: "PENDING" }, _sum: { creditAppliedCents: true } }),
+    giftReviewCents(),
     owedCents(),
   ]);
   return heldForMentors({
     unpaidGrossCents: orders.map(({ creditEntries, ...o }) => unpaidValueCents({ ...o, refundedCreditCents: creditEntries.reduce((s, c) => s + c.amountCents, 0) })),
     unsentPayoutCents: unsent._sum.amountCents || 0,
     creditCents: Math.max(0, credit._sum.amountCents || 0) + (openOrders._sum.creditAppliedCents || 0) + (openTopUps._sum.creditAppliedCents || 0),
-    giftReviewCents: gifts._sum.amountCents || 0,
+    giftReviewCents: gifts,
     owedBackCents: owedBack,
   });
 }

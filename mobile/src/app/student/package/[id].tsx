@@ -30,7 +30,7 @@ export default function Package() {
   const o = q.data?.order;
   useTick();
   // Still confirming the payment: check every 3 seconds.
-  useRefresh(q.reload, o?.status === "PENDING_PAYMENT" ? 3000 : undefined);
+  useRefresh(q.reload, o?.status === "PENDING_PAYMENT" ? 3000 : undefined, q.poll);
 
   if (!o)
     return (

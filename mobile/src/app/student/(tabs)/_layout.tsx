@@ -8,12 +8,12 @@ import { useApi } from "../../../lib/api";
 // conversation, and when the app comes back to the front.
 export default function StudentTabs() {
   const nav = useApi<{ unread: number }>("/api/me/nav");
-  const { reload } = nav;
+  const { reload, poll } = nav;
   useReloadOnFocus(reload);
   useEffect(() => {
-    const t = setInterval(reload, 30_000);
+    const t = setInterval(poll, 30_000);
     return () => clearInterval(t);
-  }, [reload]);
+  }, [poll]);
   return (
     <AreaTabs tabs={[
       { name: "index", title: "Home", icon: "home" },

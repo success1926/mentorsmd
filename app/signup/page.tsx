@@ -8,6 +8,7 @@ import { AuthShell, GoogleButton } from "@/components/AuthShell";
 import { tagManagerLoaded } from "@/components/GoogleTagManager";
 import { Alert, Field } from "@/components/ui";
 import { postJson } from "@/lib/postJson";
+import { sitePath } from "@/lib/sessionRules";
 import { browserTimeZone } from "@/lib/tz";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
@@ -19,8 +20,7 @@ import { RULES_COPY } from "@/lib/onsiteRules";
 // the login page's "Create a free account"). Same-site paths only.
 function safeCallback() {
   if (typeof window === "undefined") return "";
-  const cb = new URLSearchParams(window.location.search).get("callbackUrl") || "";
-  return cb.startsWith("/") && !cb.startsWith("//") ? cb : "";
+  return sitePath(new URLSearchParams(window.location.search).get("callbackUrl"));
 }
 const withNext = (base: string) => {
   const cb = safeCallback();

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
+import { cancelIntroCallsOf } from "@/lib/introCalls";
 import { prisma } from "@/lib/prisma";
 import { LIMITS } from "@/lib/validate";
 import { hasAvailability } from "@/lib/schedule";
@@ -189,11 +190,14 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     targetUserId: user.id,
   });
 
+  if (action === "remove") await cancelIntroCallsOf(user.id, adminId);
+
   // Blocking the whole person: the other side too, with its own record.
   const other = action === "remove" && both === true && user.linkedUserId
     ? await prisma.user.findFirst({ where: { id: user.linkedUserId, linkedUserId: user.id, removedByAdmin: false }, select: { id: true, name: true, role: true } })
     : null;
   if (other) {
+    await cancelIntroCallsOf(other.id, adminId);
     await logAdminAction({
       adminId,
       action: "USER_REMOVE",

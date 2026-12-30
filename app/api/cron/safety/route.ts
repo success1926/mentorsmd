@@ -5,7 +5,7 @@ import { runDailyMinorChecks } from "@/lib/minors";
 import { cleanupOldActivity } from "@/lib/activity";
 import { cleanupOldEmailLogs } from "@/lib/emailLog";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 // Daily (see vercel.json): performance flags, off-site patterns, the
@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 // than about 13 months, and email log rows older than 90 days.
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const result = await runDailySafety(new Date());
   // Phase 5: parent consent reminders and expired links, 18th birthdays.
+  // First, so a long run below can never leave them out.
   let minors: unknown = null;
   try {
     minors = await runDailyMinorChecks(new Date());
@@ -25,6 +25,7 @@ export async function GET(req: Request) {
     console.error("Daily minor checks failed:", err);
     minors = { error: String(err) };
   }
+  const result = await runDailySafety(new Date());
   // Phase 6: the private activity log keeps about 13 months.
   const activityDeleted = await cleanupOldActivity(new Date()).catch((err) => {
     console.error("Activity log cleanup failed:", err);

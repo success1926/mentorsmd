@@ -66,7 +66,7 @@ function Thread({ order }: { order: Pkg }) {
   const c = useColors();
   const { user } = useAuth();
   const q = useApi<{ messages: DMsg[] }>(`/api/orders/${order.id}/dispute-messages`);
-  useRefresh(q.reload, 10_000);
+  useRefresh(q.reload, 10_000, q.poll);
   const [error, setError] = useState<string | null>(null);
   // The website takes replies while the dispute is open, whatever the order status.
   const open = order.disputed && !order.disputeResolvedAt;

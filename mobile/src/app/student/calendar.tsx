@@ -14,7 +14,7 @@ type Cal = { upcoming: CalCall[]; past: CalCall[]; feedConnected: boolean };
 export default function Calendar() {
   const { openSheet } = useOverlay();
   const q = useApi<Cal>("/api/me/calendar");
-  useRefresh(q.reload, 60_000);
+  useRefresh(q.reload, 60_000, q.poll);
   const d = q.data;
   return (
     <Screen>
