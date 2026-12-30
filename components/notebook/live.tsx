@@ -9,6 +9,8 @@ import { toast } from "./toast";
 const url = (docId: string, draftId: string) => `/api/writing/${docId}/drafts/${draftId}`;
 async function patch(docId: string, draftId: string, body: unknown): Promise<{ error?: string; version?: number }> {
   const json = JSON.stringify(body);
+  // More than the website can receive in one go.
+  if (new Blob([json]).size > 4_200_000) return { error: "Not saved: this file is too big. Move some of it to a new file." };
   // keepalive: a small save still arrives when the page is being closed.
   const r = await fetch(url(docId, draftId), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: json, keepalive: json.length < 60_000 }).catch(() => null);
   if (!r) return { error: "Not saved yet. Check your connection; we keep trying." };

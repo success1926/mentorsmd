@@ -4,6 +4,7 @@ import { adminCan } from "@/lib/adminTeam";
 import { CANCEL_CUTOFF_HOURS, canChangeOnline } from "@/lib/calls";
 import { CallError } from "@/lib/callBooking";
 import { cancelIntroCall } from "@/lib/introCalls";
+import { blockBetween } from "@/lib/blocks";
 import { requireUser } from "@/lib/session";
 
 // Cancels a free intro call: the student or mentor until 24 hours before
@@ -20,7 +21,9 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
     return NextResponse.json({ error: "Call not found" }, { status: 404 });
   }
   if (booking.status !== "BOOKED") return NextResponse.json({ error: "This call isn't active anymore" }, { status: 400 });
-  if (!isAdmin && !canChangeOnline(booking)) {
+  // After a block (e.g. a report), either side can cancel until it starts.
+  const blocks = await blockBetween(booking.studentId!, booking.mentorId!);
+  if (!isAdmin && !blocks.iBlocked && !blocks.theyBlocked && !canChangeOnline(booking)) {
     return NextResponse.json(
       { error: `Calls can't be cancelled on the site within ${CANCEL_CUTOFF_HOURS} hours of the start. Message the other person, or contact us.` },
       { status: 400 }

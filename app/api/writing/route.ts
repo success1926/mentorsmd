@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { STUDENT_PAUSED, minorPausedFor } from "@/lib/gate";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { SITE_URL } from "@/lib/email";
 import { cleanHtml, docSummary, logEvent, mentorAccessForStudent, studentFolders, summaryInclude, textToHtml } from "@/lib/writing";
-import { NB_SHEET_MAX, saveSheet } from "@/lib/notebook/sheet";
+import { NB_SHEET_MAX, saveSheet, sheetProblem } from "@/lib/notebook/sheet";
 import type { Prisma } from "@prisma/client";
 import { hoursLeftByMentor } from "@/lib/writingHours";
 import { LIMITS, WRITING_KINDS, isFileType, isKind } from "@/lib/writingRules";
@@ -104,11 +105,14 @@ export async function POST(req: Request) {
   if (folderId && !(await prisma.notebookFolder.count({ where: { id: folderId, studentId: me.id, deletedAt: null } }))) return NextResponse.json({ error: "That folder isn't there any more." }, { status: 400 });
   const access = await mentorAccessForStudent(me.id);
   const shares = [...new Set<string>((Array.isArray(b.shares) ? b.shares : []).filter((x: unknown) => typeof x === "string" && access.has(x)))];
+  if (shares.length && (await minorPausedFor(me.id))) return NextResponse.json({ error: STUDENT_PAUSED }, { status: 403 });
   const limitCount = Number.isInteger(b.limitCount) && b.limitCount > 0 && b.limitCount <= 100000 ? b.limitCount : kind.limit;
   const limitUnit = b.limitUnit === "WORDS" || b.limitUnit === "CHARS" ? b.limitUnit : kind.unit;
   const count = await prisma.writingDoc.count({ where: { studentId: me.id, deletedAt: null } });
   if (count >= LIMITS.docsPerStudent) return NextResponse.json({ error: "You have too many files. Delete some you don't need." }, { status: 400 });
-  const sheet = type === "SHEET" ? saveSheet(b.sheet ?? { cols: ["", "", "", "", "", ""], rows: Array.from({ length: 20 }, () => ["", "", "", "", "", ""]) }, NB_SHEET_MAX) : null;
+  const problem = type === "SHEET" && b.sheet ? sheetProblem(b.sheet) : null;
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+  const sheet = type === "SHEET" ? saveSheet(b.sheet ?? { cols: ["", "", "", "", "", ""], rows: Array.from({ length: 20 }, () => ["", "", "", "", "", ""]), fmt: { z: [0, 0] } }, NB_SHEET_MAX) : null;
   const html = sheet ? "" : typeof b.html === "string" ? cleanHtml(b.html) : textToHtml(String(b.text || ""));
   if (html.length > LIMITS.html) return NextResponse.json({ error: "That's too long to save." }, { status: 400 });
 

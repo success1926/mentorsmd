@@ -187,7 +187,7 @@ export async function bookIntroCall(studentId: string, mentorId: string, start: 
 // new one can be booked.
 export async function cancelIntroCall(bookingId: string, by: { id: string; name: string }) {
   const res = await prisma.callBooking.updateMany({
-    where: { id: bookingId, kind: "INTRO", status: "BOOKED" },
+    where: { id: bookingId, kind: "INTRO", status: "BOOKED", startTime: { gt: new Date() } },
     data: { status: "CANCELLED", cancelledAt: new Date(), cancelledById: by.id, icsSequence: { increment: 1 }, introKey: null },
   });
   if (res.count === 0) throw new CallError("This call isn't active anymore. Refresh the page.", 409);

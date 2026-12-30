@@ -64,7 +64,7 @@ export async function ParentFile({ studentId, docId, base }: { studentId: string
         <h1>{doc.title}</h1>
         <p>Read only · Shared with {doc.shares.map((s) => s.mentor.name).join(", ")} · Updated {fmtDateTime(doc.updatedAt, { timeZone: tz })}</p>
       </section>
-      {doc.type === "SHEET" ? (sheet ? <PlainSheet sheet={sheet} /> : null) : (
+      {doc.type === "SHEET" ? (sheet ? <PlainSheet sheet={sheet} label={doc.title} /> : null) : (
         <div className="nb-desk">
           <div className="wr-view" dangerouslySetInnerHTML={{ __html: cleanHtml(doc.drafts[0]?.html || "") }} />
           <aside className="nb-comments" aria-label="Comments">

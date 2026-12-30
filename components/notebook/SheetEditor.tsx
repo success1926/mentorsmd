@@ -8,7 +8,7 @@ import SheetGrid from "./sheet/SheetGrid";
 import "./sheet/sheet.css";
 
 // A Notebook sheet: the grid, saved the way documents are (./live).
-export default function SheetEditor({ docId, draftId, name, sheet, version, editable, onChange }: { docId: string; draftId: string; name: string; sheet: SheetData; version: number; editable: boolean; onChange?: (g: SheetData) => void }) {
+export default function SheetEditor({ docId, draftId, name, sheet, version, editable, onChange, onTab }: { docId: string; draftId: string; name: string; sheet: SheetData; version: number; editable: boolean; onChange?: (g: SheetData) => void; onTab?: (i: number) => void }) {
   const { swap } = useLiveDraft(docId, draftId, version);
   const [g, setG] = useState<SheetData>(() => newest(draftId, version, { sheet }).sheet);
   // A newer copy from the server replaces this one unless something here isn't saved. So does "Use the Other Version" (swap).
@@ -19,7 +19,7 @@ export default function SheetEditor({ docId, draftId, name, sheet, version, edit
   return (
     <div className="nb-sheet">
       {editable && <ClashBar id={draftId} />}
-      <SheetGrid key={swap} grid={editable ? g : sheet} edit={editable} label={name || "Sheet"} onChange={(next) => { setG(next); edit(draftId, { sheet: next }); }} />
+      <SheetGrid key={swap} grid={editable ? g : sheet} edit={editable} label={name || "Sheet"} onTabShown={onTab} onChange={(next) => { setG(next); edit(draftId, { sheet: next }); }} />
     </div>
   );
 }

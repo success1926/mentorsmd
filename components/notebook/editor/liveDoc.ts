@@ -95,15 +95,20 @@ export const clearTouched = () => all.forEach((e) => { if (!has(e.pend)) e.touch
 export async function settleClash(id: string, keep: "mine" | "theirs"): Promise<string | null> {
   const e = all.get(id);
   if (!e?.settle) return null;
-  const r = await e.settle({ ...e.values }, keep).catch(() => ({ error: "Couldn’t save. Check your connection.", version: undefined, values: undefined }));
-  if (r.error) return r.error;
+  const sent = { ...e.values };
+  e.pend = {};
+  const r = await e.settle({ ...sent }, keep).catch(() => ({ error: "Couldn’t save. Check your connection.", version: undefined, values: undefined }));
+  if (r.error) { e.pend = { ...sent, ...e.pend }; return r.error; }
   if (typeof r.version === "number") e.version = r.version;
+  // Typed while that was on its way: it still has to be saved.
+  const later = keep === "mine" && has(e.pend);
   if (keep === "theirs") {
     e.values = { ...(r.values ?? {}) };
     e.swap++;
   }
-  Object.assign(e, { pend: {}, state: "saved" as LiveState, msg: "", at: new Date().toISOString(), touched: true });
+  Object.assign(e, { ...(later ? {} : { pend: {} }), state: (later ? "saving" : "saved") as LiveState, msg: "", at: new Date().toISOString(), touched: true });
   tell();
+  if (later) void flush(id);
   return null;
 }
 

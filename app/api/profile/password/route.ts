@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
 import { updateLogin } from "@/lib/sides";
 import { isValidNewPassword, PASSWORD_RULE } from "@/lib/validate";
+import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { requireUser } from "@/lib/session";
 
 // Change password while logged in. Requires the current password, so
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
   if (!user?.passwordHash) {
     return NextResponse.json({ error: "This account signs in with Google, so it doesn't have a password here." }, { status: 400 });
   }
+  const tries = await rateLimit(RATE_LIMITS.passwordChange, userId);
+  if (!tries.ok) return tooMany(tries.retryAfterSec, "Too many tries. Please wait a few minutes, or use Forgot Password.");
   if (typeof currentPassword !== "string" || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
     return NextResponse.json({ error: "Your current password isn't right" }, { status: 400 });
   }

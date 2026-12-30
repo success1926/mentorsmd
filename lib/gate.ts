@@ -58,8 +58,8 @@ export async function gateBlockReason(userId: string): Promise<string | null> {
   try {
     const g = await accountGate(userId);
     if (!g || !g.blocked) return null;
-    if (g.needsDob) return "Please add your date of birth first (reload the page to see the form).";
-    if (g.legal.length) return `Please review and accept the updated ${g.legal.map((d) => d.label).join(", ")} first (reload the page).`;
+    if (g.needsDob) return "Please add your date of birth first (close MentorsMD and open it again to see the form).";
+    if (g.legal.length) return `Please review and accept the updated ${g.legal.map((d) => d.label).join(", ")} first (close MentorsMD and open it again to see them).`;
     if (g.minor?.status === "WITHDRAWN") return "Your account is paused because your parent or guardian didn't give, or withdrew, consent.";
     return "Your account is waiting for your parent or guardian's consent. We emailed them a link.";
   } catch (err) {

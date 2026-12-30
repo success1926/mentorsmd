@@ -1,5 +1,6 @@
 "use client";
 
+import { tagManagerLoaded } from "@/components/GoogleTagManager";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -53,7 +54,10 @@ export function ClaimForm({ token, email, name: startName, parentName, parentEma
       router.push("/login");
       return;
     }
-    router.push(d.orderId ? `/orders/${d.orderId}` : "/credit");
+    // A full page load leaves Tag Manager behind (components/GoogleTagManager.tsx).
+    const to = d.orderId ? `/orders/${d.orderId}` : "/credit";
+    if (tagManagerLoaded()) return window.location.assign(to);
+    router.push(to);
     router.refresh();
   }
 

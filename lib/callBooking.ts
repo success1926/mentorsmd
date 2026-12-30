@@ -302,6 +302,8 @@ export async function bookCall(order: OrderForCalls, start: Date, by: { id: stri
   if (!opts.pickedBeforePayment) {
     const gate = await callGateReason(order.buyerId, by.id);
     if (gate) throw new CallError(gate, 403, "ACCOUNT_GATE");
+    // On hold for a safety review (either person): joining is stopped too.
+    if (await prisma.user.count({ where: { id: { in: [order.buyerId, order.sellerId] }, safetyHoldAt: { not: null } } })) throw new CallError("New calls are paused while our team reviews an account on this package.", 403);
   }
   if (!by.isMentor) {
     const slots = await openSlotsForOrder(order, { onlyDay: dayInZone(start, tzOrDefault(order.seller.timeZone)), lengthMinutes: minutes, ignoreNotice: opts.pickedBeforePayment });
@@ -397,10 +399,11 @@ export async function rescheduleCall(order: OrderForCalls, bookingId: string, st
 
 export async function cancelCall(order: OrderForCalls, bookingId: string, by: { id: string | null; name: string }) {
   const res = await prisma.callBooking.updateMany({
-    where: { id: bookingId, orderId: order.id, status: "BOOKED" },
+    // Never one that has started: whether it was held is decided after it ends (lib/callOutcomes.ts).
+    where: { id: bookingId, orderId: order.id, status: "BOOKED", outcome: null, startTime: { gt: new Date() } },
     data: { status: "CANCELLED", cancelledAt: new Date(), cancelledById: by.id, icsSequence: { increment: 1 } },
   });
-  if (res.count === 0) throw new CallError("This call isn't active anymore. Refresh the page.", 409);
+  if (res.count === 0) throw new CallError("This call has already started, or isn't active anymore. Refresh the page.", 409);
   const booking = await prisma.callBooking.findUniqueOrThrow({ where: { id: bookingId } });
   await deleteRoom(booking.roomName).catch(() => {});
   await emailBoth(order, booking, "cancelled", by.name);

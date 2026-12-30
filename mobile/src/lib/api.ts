@@ -147,6 +147,8 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
   };
   let token = opts.token || (opts.auth === false ? null : await currentToken());
   const offline = () => { throw new ApiError("Can't reach MentorsMD. Check your connection and try again.", 0); };
+  // Signed in, but the sign-in couldn't be renewed (no connection): that isn't "signed out".
+  if (!token && !opts.token && opts.auth !== false && (await currentRefreshToken())) offline();
   let r: Response = await send(token).catch(offline);
   // The access token ran out early (or the role changed): refresh once and retry.
   if (r.status === 401 && token && (await refresh()) && access) {

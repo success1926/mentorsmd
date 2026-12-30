@@ -61,7 +61,9 @@ mark[class*="rt-hl-"] { color: inherit; border-radius: 2px; padding: 0 1px; -web
 @container (max-width: 900px) { .rx-x { display: none; } .rx-more { display: inline-flex; } }
 @container (max-width: 800px) { .rx-lab { display: none; } }
 @container (max-width: 480px) { .rx-b { min-width: 28px; padding: 0 4px; } .rx-sep { margin: 0 2px; } .rx-sel { max-width: 92px; } }
-@media (pointer: coarse) { .rx-b { min-width: 36px; height: 38px; } .rx-sel { height: 38px; } .rx-dot { width: 34px; height: 34px; } }
+/* Phones: one row that slides sideways, so the keyboard and the bar don't cover the line being typed. */
+@container (max-width: 480px) { .rx { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .rx::-webkit-scrollbar { display: none; } .rx > * { flex: none; } }
+@media (pointer: coarse) { .rx-b { min-width: 36px; height: 38px; } .rx-sel { height: 38px; font-size: 16px; } .rx-dot { width: 34px; height: 34px; } }
 .wr-full .rx-wrap { top: -18px; }
 
 /* Dec 22: line spacing, checklists, tables, Find and Replace. */

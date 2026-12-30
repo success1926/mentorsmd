@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { sendLive } from "@/lib/realtime";
 import { cleanHtml, docForUser, logEvent, othersOn, saveContent } from "@/lib/writing";
-import { NB_SHEET_MAX, type SheetData, saveSheet } from "@/lib/notebook/sheet";
+import { NB_SHEET_MAX, type SheetData, saveSheet, sheetProblem } from "@/lib/notebook/sheet";
 import { LIMITS } from "@/lib/writingRules";
 
 const NEWER = { error: "This changed in another window.", code: "NEWER" };
@@ -29,6 +29,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string;
     if (!a.canEdit) return NextResponse.json({ error: a.viewer === "mentor" ? "Only the student can change the words of an essay." : "This essay is final. Reopen it to keep editing." }, { status: 403 });
     const isSheet = a.doc.type === "SHEET";
     if (isSheet ? !b.sheet : typeof b.html !== "string") return NextResponse.json({ error: "Nothing to save." }, { status: 400 });
+    const problem = isSheet ? sheetProblem(b.sheet) : null;
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
     const content = isSheet ? { sheet: saveSheet(b.sheet, NB_SHEET_MAX, (draft.sheet as SheetData | null) ?? undefined) } : { html: cleanHtml(b.html) };
     if (content.html && content.html.length > LIMITS.html) return NextResponse.json({ error: "That's too long to save." }, { status: 400 });
     let version: number | null = Number.isInteger(b.version) ? b.version : null;

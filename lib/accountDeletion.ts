@@ -1,3 +1,4 @@
+import { closeOpenCheckouts } from "@/lib/hourCheckout";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { creditBalance } from "@/lib/credit";
@@ -105,6 +106,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   const check = await deletionCheck(userId);
   if (!check) throw new Error("Account not found or already deleted");
   if (!check.allowed) throw new Error(check.blockers[0]);
+  if (!(await closeOpenCheckouts(userId))) throw new Error("You have a payment that's still going through. Please try again in a few minutes.");
 
   const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, name: true, photoUrl: true, linkedUserId: true } });
   const now = new Date();
@@ -134,7 +136,7 @@ export async function deleteAccount(userId: string): Promise<void> {
         bestFor: [], bestForOther: null, highlights: [], knownFor: [], languages: Prisma.DbNull, funFact: null,
         hourlyRateCents: null, profileCompleteAt: null, publishedByAdminAt: null,
         studentApplyYear: null, studentStage: null, studentDegree: null, studentSchool: null, studentHelpWith: [], studentAbout: null, studentProfileAt: null,
-        dateOfBirth: null, writingParentView: false, writingParentToken: null,
+        dateOfBirth: null, minorStatus: null, writingParentView: false, writingParentToken: null,
         // Calendars, Stripe, 2-step
         calLink: null, calWebhookSecret: null, calendarToken: null, weeklyHours: Prisma.DbNull, daysOff: [],
         externalCalUrl: null, externalBusy: Prisma.DbNull, externalBusyFetchedAt: null, externalCalError: null,
@@ -157,6 +159,9 @@ export async function deleteAccount(userId: string): Promise<void> {
     prisma.busyDate.deleteMany({ where: { userId } }),
     // Notebook: a student's own files are deleted with them; a mentor
     // stops seeing what was shared (their past comments stay, as "Deleted user").
+    // No more emails to a parent, and their page about this student closes.
+    prisma.parentConsent.updateMany({ where: { userId, status: { in: ["PENDING", "EXPIRED"] } }, data: { status: "REPLACED" } }),
+    prisma.parentConsent.updateMany({ where: { userId, viewToken: { not: null } }, data: { viewToken: null } }),
     prisma.writingDoc.deleteMany({ where: { studentId: userId } }),
     prisma.notebookFolder.deleteMany({ where: { studentId: userId } }),
     prisma.writingShare.deleteMany({ where: { mentorId: userId } }),

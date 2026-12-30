@@ -145,15 +145,28 @@ export function appSessionActive(row: SessionRow, now = Date.now()): boolean {
   return now - row.lastUsedAt.getTime() <= idleLimitMs(u.role);
 }
 
+// The token that follows this one. Worked out from it (with the site's
+// secret), so a lost answer can be sent again without storing any token.
+const RESEND_TOKEN_MS = 60 * 60_000;
+const refreshTokenAfter = (token: string) => crypto.createHmac("sha256", `${process.env.NEXTAUTH_SECRET}:app-refresh`).update(token).digest("base64url");
+
 // A new token pair for a refresh token, or null if it's no longer good
 // (the app then shows the sign-in screen).
 export async function refreshAppSession(refreshToken: string): Promise<AppTokens | null> {
   if (typeof refreshToken !== "string" || refreshToken.length < 20 || refreshToken.length > 200) return null;
   const oldHash = hash(refreshToken);
+  const next = refreshTokenAfter(refreshToken);
   const row = await prisma.appSession.findUnique({ where: { refreshHash: oldHash }, include: { user: { select: SESSION_USER } } });
+  if (!row) {
+    // Already swapped, but the phone may never have got the answer (it lost
+    // its connection). If the new token hasn't been used yet, send it again,
+    // so nobody is signed out by a bad signal.
+    const swapped = await prisma.appSession.findUnique({ where: { refreshHash: hash(next) }, include: { user: { select: SESSION_USER } } });
+    if (!swapped || !appSessionActive(swapped) || swapped.user.role === "ADMIN" || Date.now() - swapped.lastUsedAt.getTime() > RESEND_TOKEN_MS) return null;
+    return tokensFor(swapped.user, swapped.id, next);
+  }
   // Team (admin) accounts use the website; the app has no area for them.
-  if (!row || !appSessionActive(row) || row.user.role === "ADMIN") return null;
-  const next = newRefreshToken();
+  if (!appSessionActive(row) || row.user.role === "ADMIN") return null;
   // Claimed in one step, so the same refresh token can't be used twice.
   const claim = await prisma.appSession.updateMany({
     where: { id: row.id, refreshHash: oldHash, revokedAt: null },

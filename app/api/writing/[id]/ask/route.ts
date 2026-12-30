@@ -8,7 +8,7 @@ import { ESTIMATE_OPTIONS, LIMITS, minutesLabel } from "@/lib/writingRules";
 import { SITE_URL, sendWritingReviewRequestedEmail } from "@/lib/email";
 import { hoursLabel } from "@/lib/pricing";
 import { sendLive } from "@/lib/realtime";
-import { aiCheckAndFlag } from "@/lib/messageSafety";
+import { aiCheckAndFlag, checkNote } from "@/lib/messageSafety";
 import { runAfterResponse } from "@/lib/request";
 
 // "Ask <mentor> to review": { mentorId, estMinutes, note? }. Emails the
@@ -35,13 +35,17 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const blocked = await sendCheck(me.id);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
 
+  // The note goes into their message thread, so it's checked like a message.
+  const order = await activeOrderBetween(me.id, mentorId);
+  const check = note ? await checkNote(me.id, note, order?.conversationId ?? null) : null;
+  if (check && "error" in check) return NextResponse.json({ error: check.error }, { status: 400 });
+
   const request = await prisma.writingRequest.create({ data: { docId: a.doc.id, mentorId, estMinutes: est, note } });
   await prisma.writingDoc.update({ where: { id: a.doc.id }, data: { status: "ASKED" } });
   await logEvent(a.doc.id, me.id, "ASKED", `${share.mentor.name} (about ${minutesLabel(est)})`);
 
   const docUrl = `${SITE_URL}/dashboard/notebook/${a.doc.id}`;
   // A short note in their message thread, tagged with the package.
-  const order = await activeOrderBetween(me.id, mentorId);
   if (order?.conversationId) {
     const body = `I asked you to review "${a.doc.title}" in my Notebook (about ${minutesLabel(est)}).${note ? `\n\n${note}` : ""}\n\n${docUrl}`;
     const message = await prisma.message.create({
@@ -51,6 +55,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     await prisma.conversation.update({ where: { id: order.conversationId }, data: { sellerUnread: { increment: 1 } } });
     await sendLive([me.id, mentorId], "message", { conversationId: order.conversationId, message });
   }
+  if (check && "flag" in check) await check.flag(request.id);
   if (note) runAfterResponse(() => aiCheckAndFlag(note, "message", { subjectUserId: me.id, refId: request.id }));
   const mentor = await prisma.user.findUnique({ where: { id: mentorId }, select: { email: true } });
   if (mentor) {

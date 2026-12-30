@@ -20,7 +20,7 @@ export default async function ClaimGiftPage(props: { searchParams: Promise<{ tok
           <h1 className="auth-title">{found?.alreadySetUp ? "Your Account Is Set Up" : "This Link Isn't Active"}</h1>
           <p className="text-secondary">
             {found?.alreadySetUp
-              ? "Log in with your email and password to use your gift."
+              ? "Log in the way you did before to use your gift."
               : "Set-up links work for a limited time. Your gift is still in your account: use Forgot password on the login page with the email the gift was sent to."}
           </p>
           <div className="row-wrap">

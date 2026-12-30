@@ -93,7 +93,10 @@ async function unfreezeGiftCredit(disputeId: string, studentId: string) {
 }
 
 // charge.dispute.created
-export async function chargebackOpened(dispute: Stripe.Dispute) {
+export async function chargebackOpened(sent: Stripe.Dispute) {
+  // Stripe can send this twice, or after the "closed" one: use the dispute as it is now, and don't hold a settled one again.
+  const dispute = await stripe.disputes.retrieve(sent.id).catch((err) => { console.error("Couldn't look up a dispute", sent.id, err); return sent; });
+  if (["won", "lost", "warning_closed"].includes(dispute.status)) return;
   const pi = idOf(dispute.payment_intent as any);
   const purchase = pi ? await purchaseFor(pi) : null;
   let held = false;

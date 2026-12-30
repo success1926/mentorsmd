@@ -123,6 +123,14 @@ test("chargebacks hold a package with an old settled dispute, and winning gives 
   const { chargebackClosed, chargebackOpened } = await import("@/lib/chargebacks");
   answers["order.findFirst"] = () => ({ id: "o1", buyerId: "s1", sellerId: "m1" });
   const dispute: any = { id: "dp_1", payment_intent: "pi_1", amount: 10000, status: "won" };
+  // Stripe is asked how it stands now; one that's settled holds nothing.
+  process.env.STRIPE_SECRET_KEY = "sk_test_none";
+  const { stripe } = await import("@/lib/stripe");
+  let now = "won";
+  (stripe.disputes as any).retrieve = async () => ({ ...dispute, status: now });
+  await chargebackOpened(dispute);
+  assert.equal(did("order.updateMany").length, 0);
+  now = "needs_response";
   await chargebackOpened(dispute);
   assert.deepEqual(did("order.updateMany")[0].where.OR, [{ disputed: false }, { disputeResolvedAt: { not: null } }]);
   assert.equal(did("order.updateMany")[0].data.disputeResolvedAt, null);

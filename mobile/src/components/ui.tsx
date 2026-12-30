@@ -590,7 +590,7 @@ export function SchoolList({ schools, size = 24, logos }: { schools: string[]; s
 export function Overlays() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { sheet: SheetBody, closeSheet, toastMsg } = useOverlay();
+  const { sheet: SheetBody, closeSheet, toastMsg, cover } = useOverlay();
   const Body = SheetBody;
   return (
     <>
@@ -605,6 +605,11 @@ export function Overlays() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      {cover ? (
+        <View accessibilityViewIsModal accessibilityLiveRegion="polite" style={{ position: "absolute", inset: 0, backgroundColor: c.scrim, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ backgroundColor: c.bg, borderRadius: 14, paddingHorizontal: 28, paddingVertical: 8 }}><Loading label={cover} /></View>
+        </View>
+      ) : null}
       {toastMsg ? (
         <View pointerEvents="none" style={{ position: "absolute", left: 20, right: 20, bottom: 96 + insets.bottom, backgroundColor: c.ink, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 }}>
           <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: c.bg }}>{toastMsg}</Text>

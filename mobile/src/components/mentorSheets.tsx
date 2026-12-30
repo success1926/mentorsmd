@@ -7,6 +7,7 @@ import { CANCEL_CUTOFF_HOURS, canChangeOnline, isLateChange, LATE_REASON_MIN } f
 import { useOverlay } from "../lib/overlay";
 import { fonts, useColors } from "../lib/theme";
 import { AttachButton, type Attached } from "./attach";
+import { useBlocked } from "./refresh";
 import { Btn, Card, FChip, Field, LoadError, Loading, FChipRow, H, Icon, Link, Note, RowV, Small, TT } from "./ui";
 
 // The mentor side of the app, against the real website (mentorsmd.com):
@@ -194,7 +195,7 @@ function ConfirmSheet({ title, body, confirmLabel, cancelLabel, danger, onConfir
 
 // ---------- moving and cancelling a call ----------
 // A call from /api/me/calendar or an order's callBookings.
-export type CallRowData = { id: string; startTime: string; endTime: string; kind?: string | null; orderId?: string | null; disputed?: boolean; withName?: string };
+export type CallRowData = { id: string; startTime: string; endTime: string; kind?: string | null; orderId?: string | null; disputed?: boolean; withName?: string; withId?: string | null };
 
 // Move: open times from /api/orders/[id]/slots?exclude=<call>, then PATCH
 // /api/orders/[id]/calls. Inside 24 hours a reason is needed (sent to the
@@ -214,7 +215,8 @@ export function CallSheet({ call, onChanged }: { call: CallRowData; onChanged: (
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
   const intro = call.kind === "INTRO" || !call.orderId;
   const late = isLateChange(call);
-  const changeable = canChangeOnline(call);
+  const blocked = useBlocked(call.withId || undefined);
+  const changeable = canChangeOnline(call) || blocked;
   const who = firstName(call.withName) || "the student";
   const started = new Date(call.startTime).getTime() <= Date.now();
 
@@ -305,7 +307,7 @@ export function CallSheet({ call, onChanged }: { call: CallRowData; onChanged: (
         <Note>This call has already started.</Note>
       ) : (
         <>
-          {!intro && (changeable || late) ? <Btn kind="dark" label="Reschedule" onPress={() => setMode("move")} /> : null}
+          {!intro && !blocked && (changeable || late) ? <Btn kind="dark" label="Reschedule" onPress={() => setMode("move")} /> : null}
           {changeable ? (
             <Btn kind="line" label={busy ? "Cancelling…" : "Cancel the Call"} disabled={busy} onPress={cancel} />
           ) : (

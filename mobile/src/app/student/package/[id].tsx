@@ -45,10 +45,9 @@ export default function Package() {
   const mentor = o.seller;
   const mf = firstName(mentor?.name) || "Your mentor";
   const title = pkgTitle(o);
-  const now = Date.now();
   const calls = (o.callBookings || []).filter((b) => b.status !== "CANCELLED");
-  const upcoming = calls.filter((b) => b.status === "BOOKED" && new Date(b.endTime).getTime() > now);
-  const past = calls.filter((b) => joinState(b) === "ended");
+  const upcoming = calls.filter((b) => b.status === "BOOKED" && !b.outcome && joinState(b) !== "ended");
+  const past = calls.filter((b) => !!b.outcome || joinState(b) === "ended");
   const asCal = (b: (typeof calls)[number]): CalCall => ({ id: b.id, startTime: b.startTime, endTime: b.endTime, orderId: o.id, kind: b.kind, title, withName: mentor?.name || "", withId: o.sellerId, withRole: "mentor" });
   const takenSlot = o.kind === "PAY_PER_CALL" && !!o.requestedCallStart && !calls.some((b) => b.status === "BOOKED");
   const bookHref = `/student/book?m=${encodeURIComponent(o.sellerId)}&o=${encodeURIComponent(o.id)}&kind=hours&name=${encodeURIComponent(mentor?.name || "")}&left=${h.left}`;
@@ -157,7 +156,7 @@ export default function Package() {
           <Link red label="Report a Problem (Open a Dispute)" onPress={() => router.push(`/student/dispute/${o.id}`)} />
         </Sec>
       ) : null}
-      <Link label={`Report or Block ${mf}`} onPress={() => safety({ userId: o.sellerId, name: mentor?.name || "Mentor", orderId: o.id, conversationId: o.conversationId || undefined }, () => toast("Upcoming calls with them can be cancelled any time"))} />
+      <Link label={`Report or Block ${mf}`} onPress={() => safety({ userId: o.sellerId, name: mentor?.name || "Mentor", orderId: o.id, conversationId: o.conversationId || undefined }, (on) => { if (on) toast("You can cancel your upcoming calls with them, any time before they start"); q.reload(); })} />
     </Screen>
   );
 }
