@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackFromStripe } from "@/lib/hooks/useBackFromStripe";
 import { photoSrc } from "@/lib/photo";
 import { CANT_CONNECT } from "@/lib/postJson";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -193,6 +194,7 @@ export function Booker({
   const fmtTime = (iso: string) =>
     new Date(iso).toLocaleTimeString(undefined, { timeZone: tz || undefined, hour: "numeric", minute: "2-digit", hour12 });
 
+  useBackFromStripe(() => setSaving(false));
   async function confirm() {
     if (!picked || saving) return;
     if (confirmLocked) return setError(confirmLocked);

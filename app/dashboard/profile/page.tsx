@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Avatar } from "@/components/Avatar";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { LoadFailed } from "@/components/LoadFailed";
 import { MedicalSchoolPicker } from "@/components/MedicalSchoolPicker";
 import { EDITOR_STEPS, MentorProfileEditor, ProfileStep, type EditorState } from "@/components/MentorProfileEditor";
@@ -13,6 +14,7 @@ import { OfferGuideButton } from "@/components/OfferGuide";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
 import { ADMISSIONS_ROLE_TYPES, SCHOOL_TYPES, STAGES, UNDERGRAD_SCHOOL_MAX, isUndergrad, labelFor, mentorSchoolName, mentorStageTag, money, ownSchoolLabel, schoolTypeOptional, usesOwnSchool } from "@/lib/options";
 import { previewHref } from "@/lib/mentorNav";
+import { useUnsavedForm } from "@/lib/hooks/useUnsavedForm";
 import type { ProfileSection } from "@/lib/profileCompleteness";
 
 // My profile (mentor area v2, Oct 2026): what's behind "Finish your
@@ -252,6 +254,9 @@ function BasicsStep({ profile, basics, setBasics, photoUrl, setPhotoUrl, status,
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (patch: Partial<Basics>) => setBasics({ ...basics, ...patch });
+  const [saved, setSaved] = useState(() => JSON.stringify(basics));
+  const { confirm, dialog } = useConfirm();
+  useUnsavedForm(`profile-basics-${profile.id}`, basics, setBasics, JSON.stringify(basics) !== saved, confirm);
   const stage = basics.mentorStage;
   const undergrad = isUndergrad(stage);
   const gapYear = stage === "GAP_YEAR";
@@ -278,6 +283,7 @@ function BasicsStep({ profile, basics, setBasics, photoUrl, setPhotoUrl, status,
     setSaving(false);
     setMsg(res.ok ? { ok: true, text: "Saved." } : { ok: false, text: d.error || "Couldn't save" });
     if (!res.ok) return;
+    setSaved(JSON.stringify(basics));
     onSaved();
     onDone();
     setTimeout(() => document.getElementById("bio")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
@@ -297,6 +303,7 @@ function BasicsStep({ profile, basics, setBasics, photoUrl, setPhotoUrl, status,
       msg={msg}
       nextLabel="2 Bio"
     >
+      {dialog}
       <ProfilePhoto name={profile.name} photoUrl={photoUrl} onChanged={setPhotoUrl} />
       <label className="field" style={{ marginBottom: 0 }}>
         <span className="field-label">One-Line Credential</span>

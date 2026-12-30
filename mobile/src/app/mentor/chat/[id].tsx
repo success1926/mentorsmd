@@ -1,9 +1,10 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
-import { AppState, ScrollView, View, type ScrollViewInstance } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRef, useState } from "react";
+import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { AttachPicker, FileChip, type Attached } from "../../../components/attach";
 import { MessageList, toNewest, type Msg } from "../../../components/messages";
 import { RulesBanner } from "../../../components/rules";
+import { useRefresh } from "../../../components/refresh";
 import { useSafetySheet } from "../../../components/safety";
 import { afterSend, Bubble, Card, Hdr, Link, LoadError, Loading, Note, Row, RowV, Screen, Small } from "../../../components/ui";
 import { ErrText, MessageBox, WarningsCard, warningsOf, type Warning } from "../../../components/mentorSheets";
@@ -30,8 +31,10 @@ export default function MentorChat() {
   const { user } = useAuth();
   const safety = useSafetySheet();
   const head = useApi<Convo>(`/api/conversations/${encodeURIComponent(id)}`);
-  const [msgs, setMsgs] = useState<Msg[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Checked only while this screen is in view.
+  const thread = useApi<{ messages: Msg[] }>(`/api/conversations/${encodeURIComponent(id)}/messages`);
+  useRefresh(thread.reload, POLL_MS, thread.poll);
+  const msgs = thread.data ? thread.data.messages || [] : null;
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<Attached | null>(null);
   const [attaching, setAttaching] = useState(false);
@@ -40,35 +43,6 @@ export default function MentorChat() {
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
   const scroller = useRef<ScrollViewInstance>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const d = await api<{ messages: Msg[] }>(`/api/conversations/${encodeURIComponent(id)}/messages`);
-      setMsgs(d.messages || []);
-      setLoadError(null);
-    } catch (e) {
-      setLoadError(errorText(e));
-    }
-  }, [id]);
-
-  // Checks only while this screen is in view (as the student chat does),
-  // and stops while the app is in the background.
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      let t: ReturnType<typeof setInterval> | null = setInterval(load, POLL_MS);
-      const sub = AppState.addEventListener("change", (s) => {
-        if (s === "active") {
-          load();
-          if (!t) t = setInterval(load, POLL_MS);
-        } else if (t) {
-          clearInterval(t);
-          t = null;
-        }
-      });
-      return () => { if (t) clearInterval(t); sub.remove(); };
-    }, [load])
-  );
 
   const cv = head.data?.conversation;
   const student = cv?.buyer;
@@ -83,7 +57,7 @@ export default function MentorChat() {
     setError(null);
     try {
       const d = await api<{ message: Msg }>(`/api/conversations/${encodeURIComponent(id)}/messages`, { body: { body: text, acknowledgeWarnings: ack, ...(file ? { attachmentUrl: file.path, attachmentName: file.name } : {}) } });
-      setMsgs((m) => [...(m || []).filter((x) => x.id !== d.message.id), d.message]);
+      thread.setData((t) => ({ messages: [...(t?.messages || []).filter((x) => x.id !== d.message.id), d.message] }));
       setDraft((now) => afterSend(now, draft));
       setFile((f) => (f === file ? null : f));
       setAttaching(false);
@@ -134,9 +108,9 @@ export default function MentorChat() {
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12, gap: 8, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onLayout={() => toNewest(scroller.current)}
         onContentSizeChange={() => toNewest(scroller.current)}>
-        {msgs === null ? (loadError ? <LoadError error={loadError} onRetry={load} title="Couldn’t Load the Messages" /> : <Loading />) : (
+        {msgs === null ? (thread.error ? <LoadError error={thread.error} onRetry={thread.reload} title="Couldn’t Load the Messages" /> : <Loading />) : (
           <>
-            {loadError ? <Small>{loadError}</Small> : null}
+            {thread.error ? <Small>{thread.error}</Small> : null}
             {msgs.length ? <MessageList list={msgs} myId={user?.id} /> : <Bubble who="sys">No messages yet.</Bubble>}
           </>
         )}

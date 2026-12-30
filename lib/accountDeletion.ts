@@ -106,7 +106,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   const check = await deletionCheck(userId);
   if (!check) throw new Error("Account not found or already deleted");
   if (!check.allowed) throw new Error(check.blockers[0]);
-  if (!(await closeOpenCheckouts(userId))) throw new Error("You have a payment that's still going through. Please try again in a few minutes.");
+  if (!(await closeOpenCheckouts(userId))) throw new Error("A payment on your account is still going through. Please try again in a few minutes.");
 
   const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, name: true, photoUrl: true, linkedUserId: true } });
   const now = new Date();

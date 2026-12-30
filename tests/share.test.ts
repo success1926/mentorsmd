@@ -9,7 +9,8 @@ test("the share is sent once a month, only on a manual schedule, and never the m
   const { prisma } = await import("@/lib/prisma");
   const { stripe } = await import("@/lib/stripe");
   const { sendMonthlyShare } = await import("@/lib/sharePayouts");
-  const db = prisma as any, s = stripe as any;
+  const { realOnly } = await import("@/lib/realOnly");
+  const db = prisma as any, real = realOnly as any, s = stripe as any;
   const order = { kind: "HOURLY", status: "IN_ESCROW", rateCents: 7500, minutesPurchased: 60, unusedMinutesPaid: null, hourEntries: [], creditEntries: [] };
   let unsent = 0, owed = 0, interval = "manual", bankError = "";
   const sent: any[] = [];
@@ -17,14 +18,14 @@ test("the share is sent once a month, only on a manual schedule, and never the m
   console.error = () => {};
   const swap = (o: any, k: string, v: any) => { const old = o[k]; o[k] = v; return () => { o[k] = old; }; };
   const undo = [
-    swap(db.order, "findMany", async () => [order]),
-    swap(db.order, "aggregate", async () => ({ _sum: { creditAppliedCents: null } })),
-    swap(db.hourTopUp, "aggregate", async () => ({ _sum: { creditAppliedCents: null } })),
-    swap(db.creditEntry, "aggregate", async () => ({ _sum: { amountCents: null } })),
+    swap(real.order, "findMany", async () => [order]),
+    swap(real.order, "aggregate", async () => ({ _sum: { creditAppliedCents: null } })),
+    swap(real.hourTopUp, "aggregate", async () => ({ _sum: { creditAppliedCents: null } })),
+    swap(real.creditEntry, "aggregate", async () => ({ _sum: { amountCents: null } })),
     swap(db.owedRefund, "aggregate", async () => ({ _sum: { amountCents: owed || null } })),
     swap(db.owedRefund, "findMany", async () => []),
-    swap(db.gift, "aggregate", async () => ({ _sum: { amountCents: null } })),
-    swap(db.mentorPayout, "aggregate", async () => ({ _sum: { amountCents: unsent } })),
+    swap(db.gift, "findMany", async () => []),
+    swap(real.mentorPayout, "aggregate", async () => ({ _sum: { amountCents: unsent } })),
     swap(s.balance, "retrieve", async () => ({ available: [{ amount: 14064, currency: "usd" }], pending: [{ amount: 0, currency: "usd" }] })),
     swap(s.accounts, "retrieve", async () => ({ settings: { payouts: { schedule: { interval } } } })),
     swap(s.payouts, "list", async () => ({ data: sent })),

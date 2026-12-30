@@ -8,6 +8,7 @@ import { Alert, Collapsible, Icon, ICONS, SaveStatus } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { fmtDateTime } from "@/lib/format";
+import { useUnsavedForm } from "@/lib/hooks/useUnsavedForm";
 import { BOOKING_WINDOW_OPTIONS, BUFFER_OPTIONS, NOTICE_OPTIONS, WEEKDAY_NAMES, WeeklyHours, bookingWindowFor, bookingWindowLabel } from "@/lib/schedule";
 import { CANCEL_CUTOFF_HOURS } from "@/lib/calls";
 import { browserTimeZone, dayInZone, fmtDayLabel, timeZoneList } from "@/lib/tz";
@@ -80,6 +81,11 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
   const [newOff, setNewOff] = useState("");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  // Changes that aren't saved are kept, and leaving asks first.
+  const now = { hours, tz, buffer, notice, windowDays, daysOff, newOff };
+  const [saved, setSaved] = useState(() => JSON.stringify(now));
+  const { confirm, dialog } = useConfirm();
+  useUnsavedForm(`call-hours-${profile.id}`, now, (v) => { setHours(v.hours); setTz(v.tz); setBuffer(v.buffer); setNotice(v.notice); setWindowDays(v.windowDays); setDaysOff(v.daysOff); setNewOff(v.newOff); }, JSON.stringify(now) !== saved, confirm);
   // Today in the schedule's zone (days off are days there), not in UTC.
   const today = dayInZone(new Date(), tz);
 
@@ -102,6 +108,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
     const d = await res.json().catch(() => ({}));
     setSaving(false);
     if (!res.ok) return setMsg({ ok: false, text: d.error || "Couldn't save" });
+    setSaved(JSON.stringify({ ...now, newOff: "" }));
     setMsg({ ok: true, text: d.hasAvailability ? "Saved. Students can now book calls in these hours." : "Saved. Add at least one block of hours so students can book calls." });
     onSaved?.();
   }
@@ -112,6 +119,7 @@ export function CallHoursCard({ profile, onSaved }: { profile: any; onSaved?: ()
       title="Call Hours"
       description="When students can book calls with you: free 15-minute intro calls, and calls that use the hours in their packages. Every call happens in a private MentorsMD video room."
     >
+      {dialog}
       <div className="stack-sm">
         <div className="alert alert-blue small stack-sm" style={{ gap: 4 }}>
           <b>How Booking Works</b>

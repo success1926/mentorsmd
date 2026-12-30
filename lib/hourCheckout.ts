@@ -197,6 +197,11 @@ async function reserveOrder(o: NewOrder) {
     await lockCredit(tx, o.student.id);
     const split = splitCredit(total, await creditBalance(o.student.id, tx));
     const paidNow = split.chargeCents === 0;
+    // Paid with credit there's no Stripe page to stop a second press (two
+    // tabs, or the app trying again), so the same purchase isn't repeated.
+    if (paidNow && (await tx.order.count({ where: { buyerId: o.student.id, gigId: o.gigId, minutesPurchased: o.minutes, status: "IN_ESCROW", paidAt: { gt: new Date(Date.now() - 60_000) } } }))) {
+      throw new CheckoutError("You just bought this. Look in My Packages, or wait a minute to buy it again.", 409);
+    }
     const order = await tx.order.create({
       data: {
         gigId: o.gigId,
@@ -414,15 +419,15 @@ export async function fulfilOrderPayment(orderId: string, payment: Stripe.Checko
   const ref = typeof payment === "string" ? payment : payment.id;
   const fundsAvailableAt = await fundsAvailableFor(payment);
   const claim = await prisma.order.updateMany({
-    where: { id: orderId, status: "PENDING_PAYMENT", buyer: { deletedAt: null } },
+    where: { id: orderId, status: "PENDING_PAYMENT", buyer: { deletedAt: null }, seller: { deletedAt: null } },
     data: { status: "IN_ESCROW", fundsAvailableAt, stripePaymentIntentId: ref, paidAt: new Date() },
   });
   if (claim.count === 1) {
     await afterOrderPaid(orderId);
     return;
   }
-  // The account was deleted before the payment arrived: nobody could use the package.
-  if (await prisma.order.count({ where: { id: orderId, status: "PENDING_PAYMENT", buyer: { deletedAt: { not: null } } } })) await cancelUnpaid({ orderId }, "The account was deleted");
+  // Either account was deleted before the payment arrived: nobody could use the package.
+  if (await prisma.order.count({ where: { id: orderId, status: "PENDING_PAYMENT", OR: [{ buyer: { deletedAt: { not: null } } }, { seller: { deletedAt: { not: null } } }] } })) await cancelUnpaid({ orderId }, "The account was deleted");
   const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, amount: true, creditAppliedCents: true, buyerId: true } });
   if (order?.status === "CANCELLED") {
     // Paid after we cancelled it (shouldn't happen: a cancelled page is
@@ -559,7 +564,7 @@ export async function applyTopUp(topUpId: string, payment: Stripe.Checkout.Sessi
     // settled or refunded since. Then the hours aren't added (they'd be
     // unusable, or paid to the mentor as "unused") and an admin refunds it.
     const added = await tx.order.updateMany({
-      where: { id: topUp.orderId, status: "IN_ESCROW", approvedAt: null, buyer: { deletedAt: null } },
+      where: { id: topUp.orderId, status: "IN_ESCROW", approvedAt: null, buyer: { deletedAt: null }, seller: { deletedAt: null } },
       data: { minutesPurchased: { increment: topUp.minutes } },
     });
     // Marked complete and waiting on the student: buying more hours means
@@ -724,13 +729,15 @@ export async function cancelFromStripePage(studentId: string, target: { orderId?
 
 type AppTarget = { orderId?: string; topUpId?: string };
 
-// Before an account is deleted: every checkout it left open is closed on
-// Stripe first, so it can't be paid afterwards. False when one was just
+// Before an account is deleted: every checkout left open by this student (or
+// by students buying from this mentor) is closed on Stripe first, so it
+// can't be paid afterwards. Also when gift credit is frozen
+// (lib/chargebacks.ts). False when one was just
 // paid, is being processed, or couldn't be confirmed closed.
-export async function closeOpenCheckouts(studentId: string): Promise<boolean> {
+export async function closeOpenCheckouts(userId: string, why = "The account was deleted"): Promise<boolean> {
   const [orders, topUps] = await Promise.all([
-    prisma.order.findMany({ where: { buyerId: studentId, status: "PENDING_PAYMENT", kind: { not: null } }, select: { id: true, stripePaymentIntentId: true } }),
-    prisma.hourTopUp.findMany({ where: { buyerId: studentId, status: "PENDING" }, select: { id: true, stripeSessionId: true, stripePaymentIntentId: true } }),
+    prisma.order.findMany({ where: { OR: [{ buyerId: userId }, { sellerId: userId }], status: "PENDING_PAYMENT", kind: { not: null } }, select: { id: true, stripePaymentIntentId: true } }),
+    prisma.hourTopUp.findMany({ where: { OR: [{ buyerId: userId }, { order: { sellerId: userId } }], status: "PENDING" }, select: { id: true, stripeSessionId: true, stripePaymentIntentId: true } }),
   ]);
   const open = [...orders.map((o) => ({ target: { orderId: o.id }, ref: o.stripePaymentIntentId })), ...topUps.map((t) => ({ target: { topUpId: t.id }, ref: t.stripeSessionId ?? t.stripePaymentIntentId }))];
   for (const { target, ref } of open) {
@@ -744,11 +751,11 @@ export async function closeOpenCheckouts(studentId: string): Promise<boolean> {
         if (s.status === "complete") return false;
         if (s.status === "open") await stripe.checkout.sessions.expire(ref);
       } catch (err) {
-        console.error("Couldn't close a checkout before deleting an account", err);
+        console.error("Couldn't close an open checkout", why, err);
         return false;
       }
     }
-    await cancelUnpaid(target, "The account was deleted");
+    await cancelUnpaid(target, why);
   }
   return true;
 }

@@ -7,6 +7,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { toast } from "../toast";
+import { findRanges, oneLine, pickWords, textIndex, type Highlight, type Picked } from "./commentText";
 import { adopt, edit, flush, newest, useLive } from "./liveDoc";
 import { richExtensions } from "./richMarks";
 import RichToolbar from "./RichToolbar";
@@ -16,56 +17,11 @@ import RichToolbar from "./RichToolbar";
 // What's typed goes to ./liveDoc under draftId (a draft's or a file's id), which saves it; whoever shows this editor
 // says how (useLiveDoc).
 
-export type Highlight = { id: string; quote: string; anchor: number };
-export type Picked = { quote: string; anchor: number };
+export type { Picked };
 // find(words): selects the first place those words appear (Checks) and scrolls to it.
 // insert(text) (Dec 17): adds text as new paragraphs at the end (or fills an empty draft), saved like typing. false
 // when this person can't write here.
 export type DraftEditorHandle = { pick: () => Picked | null; flush: () => Promise<boolean>; focusComment: (id: string | null) => void; locate: (id: string) => boolean; find: (words: string) => boolean; insert: (text: string) => boolean };
-// The document's text with a position for every character; blocks are joined with "\n" (position -1).
-function textIndex(doc: PMNode) {
-  let text = "";
-  const map: number[] = [];
-  let started = false;
-  doc.descendants((node, pos) => {
-    if (node.isTextblock) {
-      if (started) {
-        text += "\n";
-        map.push(-1);
-      }
-      started = true;
-    }
-    if (node.isText && node.text) {
-      for (let i = 0; i < node.text.length; i++) map.push(pos + i);
-      text += node.text;
-    }
-    return true;
-  });
-  // A line break counts as a space, so comments made before the Notebook (their words were saved on one line) are found.
-  return { text: oneLine(text), map };
-}
-const oneLine = (t: string) => t.replace(/\s/g, " ");
-// Where a comment's words are now: the match closest to where they were when the comment was made.
-function findRanges(doc: PMNode, h: Highlight, idx = textIndex(doc)): [number, number][] | null {
-  if (!h.quote) return null;
-  let best = -1;
-  const quote = oneLine(h.quote);
-  for (let i = idx.text.indexOf(quote); i >= 0; i = idx.text.indexOf(quote, i + 1)) if (best < 0 || Math.abs(i - h.anchor) < Math.abs(best - h.anchor)) best = i;
-  if (best < 0) return null;
-  const out: [number, number][] = [];
-  let start = -1, prev = -1;
-  for (let i = best; i < best + quote.length; i++) {
-    const p = idx.map[i]!;
-    if (p < 0 || (prev >= 0 && p !== prev + 1)) {
-      if (start >= 0) out.push([start, prev + 1]);
-      start = p < 0 ? -1 : p;
-    } else if (start < 0) start = p;
-    prev = p < 0 ? -1 : p;
-  }
-  if (start >= 0 && prev >= 0) out.push([start, prev + 1]);
-  return out.length ? out : null;
-}
-
 let lastPasteNote = 0;
 
 type HlState = { list: Highlight[]; hot: string | null; set: DecorationSet };
@@ -186,12 +142,7 @@ const DraftEditor = forwardRef<DraftEditorHandle, Props>(function DraftEditor({ 
     pick: () => {
       if (!editor) return null;
       const { from, to } = editor.state.selection;
-      if (from === to) return null;
-      const quote = editor.state.doc.textBetween(from, to, "\n");
-      if (!quote.trim()) return null;
-      const idx = textIndex(editor.state.doc);
-      const anchor = Math.max(0, idx.map.findIndex((p) => p >= from));
-      return { quote, anchor };
+      return from === to ? null : pickWords(editor.state.doc, from, to);
     },
     flush: () => flush(draftId),
     insert: (text) => {
@@ -206,12 +157,13 @@ const DraftEditor = forwardRef<DraftEditorHandle, Props>(function DraftEditor({ 
       if (editor) editor.view.dispatch(editor.state.tr.setMeta(KEY, { hot: id }));
     },
     find: (words) => {
-      if (!editor || !words.trim()) return false;
+      const want = oneLine(words).trim();
+      if (!editor || !want) return false;
       const idx = textIndex(editor.state.doc);
-      const at = idx.text.toLowerCase().indexOf(words.trim().toLowerCase());
+      const at = idx.text.toLowerCase().indexOf(want.toLowerCase());
       if (at < 0) return false;
       const from = idx.map.slice(at).find((p) => p >= 0);
-      const end = at + words.trim().length - 1;
+      const end = at + want.length - 1;
       let to = -1;
       for (let i = end; i >= at; i--) if (idx.map[i]! >= 0) { to = idx.map[i]! + 1; break; }
       if (from === undefined || to < 0) return false;

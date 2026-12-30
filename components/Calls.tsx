@@ -12,6 +12,7 @@ import {
   CANCEL_CUTOFF_HOURS,
   JOIN_OPENS_MINUTES_BEFORE,
   callHeld,
+  canCancelOnline,
   LATE_REASON_MAX,
   LATE_REASON_MIN,
   canChangeOnline,
@@ -36,30 +37,33 @@ async function callApi(orderId: string, method: "POST" | "PATCH" | "DELETE", bod
   return ok ? null : data.error || "Something went wrong";
 }
 
-// Moving a package call. With less than 24 hours to go it needs a reason,
+// Moving a package call. With less than 24 hours to go (or when a mentor picks
+// a new time that soon, which the server says) it needs a reason,
 // which is sent to the other person as a message (and quoted in the
 // "Call moved" email). A message warning (e.g. off-site contact) is shown
 // once; picking the time again sends it anyway, like the message box.
 export function useMoveCall(orderId: string, bookingId: string, late: boolean, onMoved: () => void) {
   const [reason, setReason] = useState("");
   const [ack, setAck] = useState(false);
+  const [asked, setAsked] = useState(false);
   const reasonOk = !late || reason.trim().length >= LATE_REASON_MIN;
   async function move(startIso: string): Promise<string | null> {
     if (!reasonOk) return `Please explain why you need to move the call (at least ${LATE_REASON_MIN} characters).`;
-    const { ok, data: d } = await postJson(`/api/orders/${orderId}/calls`, { bookingId, startTime: startIso, ...(late ? { reason: reason.trim(), acknowledgeWarnings: ack } : {}) }, "PATCH");
+    const { ok, data: d } = await postJson(`/api/orders/${orderId}/calls`, { bookingId, startTime: startIso, ...(late || asked ? { reason: reason.trim(), acknowledgeWarnings: ack } : {}) }, "PATCH");
     if (ok) {
       setReason("");
       setAck(false);
       onMoved();
       return null;
     }
+    if (d.code === "REASON_REQUIRED") setAsked(true);
     if (d.code === "WARNING" && Array.isArray(d.warnings)) {
       setAck(true);
       return `${d.warnings.map((w: any) => w.text).join(" ")} Pick the time again to send it anyway.`;
     }
     return d.error || "Couldn't move the call.";
   }
-  return { reason, setReason, reasonOk, move };
+  return { reason, setReason, reasonOk, needsReason: late || asked, move };
 }
 
 // The reason box shown above the time picker for a late move.
@@ -69,7 +73,7 @@ export function LateReasonField({ otherFirst, reason, setReason }: { otherFirst:
     <label className="field" style={{ marginBottom: 0 }}>
       <span className="field-label">Why do you need to move it?</span>
       <span className="text-secondary small">
-        The call is less than {CANCEL_CUTOFF_HOURS} hours away, so moving it needs a short explanation. It&apos;s sent to {otherFirst} as a message with the new time.
+        With less than {CANCEL_CUTOFF_HOURS} hours to go, moving it needs a short explanation. It&apos;s sent to {otherFirst} as a message with the new time.
       </span>
       <textarea
         className="input"
@@ -163,8 +167,9 @@ export function CallRow({
 }) {
   const now = useNow();
   const state = joinState(booking, now);
-  const changeable = canChangeOnline(booking, now);
-  const late = isLateChange(booking, now);
+  // After a block it can only be cancelled, until it starts.
+  const changeable = !blocked && canChangeOnline(booking, now);
+  const late = !blocked && isLateChange(booking, now);
   const [moving, setMoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState("");
@@ -189,6 +194,13 @@ export function CallRow({
   }
 
   const move = mover.move;
+  async function moveToCustom() {
+    setBusy(true);
+    setErr("");
+    const e = await move(new Date(custom).toISOString());
+    setBusy(false);
+    if (e) setErr(e);
+  }
 
   return (
     <div className="stack-sm">
@@ -213,7 +225,7 @@ export function CallRow({
             {canManage && (changeable || late) && !order.disputed && (
               <button className="btn btn-sm" onClick={() => setMoving((m) => !m)} aria-expanded={moving}>Reschedule</button>
             )}
-            {((changeable || blocked) && canManage) || isAdmin ? (
+            {(canCancelOnline({ ...booking, blocked }, now) && canManage) || isAdmin ? (
               <button className="btn btn-sm btn-danger" disabled={busy} onClick={cancel}>Cancel</button>
             ) : null}
           </div>
@@ -225,9 +237,9 @@ export function CallRow({
         )}
       </div>
       {err && <div role="alert" className="alert alert-danger">{err}</div>}
-      {moving && (
+      {moving && !blocked && (
         <div className="stack">
-          {late && <LateReasonField otherFirst={otherFirst} reason={mover.reason} setReason={mover.setReason} />}
+          {mover.needsReason && <LateReasonField otherFirst={otherFirst} reason={mover.reason} setReason={mover.setReason} />}
           <Booker
             framed
             slotsUrl={`/api/orders/${order.id}/slots?exclude=${encodeURIComponent(booking.id)}`}
@@ -251,8 +263,8 @@ export function CallRow({
               <span className="text-secondary small">Or enter another time you agreed with {studentFirst}:</span>
               <div className="row-wrap">
                 <input type="datetime-local" className="input time-input" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="New call date and time" />
-                <button className="btn btn-soft btn-sm" disabled={!custom || !mover.reasonOk} onClick={async () => { const e = await move(new Date(custom).toISOString()); if (e) setErr(e); }}>
-                  Move to This Time
+                <button className="btn btn-soft btn-sm" disabled={busy || !custom || !mover.reasonOk} onClick={moveToCustom}>
+                  {busy ? "Moving…" : "Move to This Time"}
                 </button>
               </div>
             </div>

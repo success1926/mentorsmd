@@ -18,6 +18,7 @@ export const GIFT_STATUS_LABEL: Record<string, string> = {
   PAID: "Paid",
   CANCELLED: "Not paid (checkout closed)",
   NEEDS_REVIEW: "Paid, needs the team",
+  REFUNDED: "Refunded",
 };
 
 // "$75" or "75" -> 7500, or null when it isn't whole dollars in range.

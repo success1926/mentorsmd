@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { useBackFromStripe } from "@/lib/hooks/useBackFromStripe";
 import { LoadFailed } from "@/components/LoadFailed";
 import { Alert, Collapsible, Icon, ICONS, PageHeader } from "@/components/ui";
 import { fmtDay, money } from "@/lib/format";
@@ -29,6 +30,7 @@ export default function PayoutsPage() {
   const [status, setStatus] = useState<Status | null>(null);
   const [checking, setChecking] = useState(true);
   const [connecting, setConnecting] = useState(false);
+  useBackFromStripe(() => setConnecting(false));
   const [error, setError] = useState("");
   const [earnings, setEarnings] = useState<any>(null);
   const [failed, setFailed] = useState(false);

@@ -73,10 +73,13 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
   const body = await readBody(req);
   const booking = order.callBookings.find((b) => b.id === body.bookingId);
   if (!booking || booking.status !== "BOOKED") return NextResponse.json({ error: "Call not found" }, { status: 404 });
-  const late = isLateChange(booking);
-  if (!late && !canChangeOnline(booking)) return NextResponse.json({ error: "This call has already started." }, { status: 400 });
+  const lateCall = isLateChange(booking);
+  if (!lateCall && !canChangeOnline(booking)) return NextResponse.json({ error: "This call has already started." }, { status: 400 });
   const start = parseDate(body.startTime, { maxDaysAhead: 120 });
   if (!start) return NextResponse.json({ error: "Pick a new time" }, { status: 400 });
+  // A mentor can type any time, so one that's this soon needs a reason too
+  // (students only pick from the mentor's open times).
+  const late = lateCall || (isMentor && start.getTime() - Date.now() < CANCEL_CUTOFF_HOURS * 3600_000);
 
   // Within 24 hours: a written reason, checked like any message.
   let reason = "";
@@ -96,7 +99,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     }
     const sender = await prisma.user.findUnique({ where: { id: user.id }, select: { id: true, role: true, createdAt: true } });
     if (!sender) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    const text = `I moved our call to a new time, less than ${CANCEL_CUTOFF_HOURS} hours before it was due to start.\n\nReason: ${reason}`;
+    const text = `I moved our call to a new time, ${lateCall ? `less than ${CANCEL_CUTOFF_HOURS} hours before it was due to start` : `which is less than ${CANCEL_CUTOFF_HOURS} hours away`}.\n\nReason: ${reason}`;
     const verdict = await checkOutgoingMessage({ text, attachmentName: null, sender, conversationId: order.conversationId, acknowledgedWarnings: body.acknowledgeWarnings === true });
     if ("error" in verdict) return NextResponse.json({ error: verdict.error, code: verdict.code, warnings: verdict.warnings }, { status: verdict.status });
     lateMessage = { text, conversationId: order.conversationId, findings: verdict.findings };

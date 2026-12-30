@@ -18,7 +18,7 @@ export default function MentorSettings() {
   const router = useRouter();
   const { toast, openSheet } = useOverlay();
   const q = useApi<{ profile: Profile }>("/api/profile");
-  const st = useApi<{ connected: boolean; started: boolean }>("/api/stripe/status");
+  const st = useApi<{ connected: boolean; started: boolean; error?: string }>("/api/stripe/status");
   useReloadOnFocus(() => { q.reload(); st.reload(); });
   const [busy, setBusy] = useState(false);
   const p = q.data?.profile;
@@ -86,7 +86,7 @@ export default function MentorSettings() {
 
           <Card row onPress={() => router.push("/mentor/payouts")}>
             <Grow><TT>Stripe Account</TT><SS>Bank details are managed on Stripe.</SS></Grow>
-            {st.data ? <Chip label={st.data.connected ? "Connected" : st.data.started ? "Not Finished" : "Not Connected"} tone={st.data.connected ? "ok" : "warn"} /> : <SS>Checking…</SS>}
+            {(st.error && !st.data) || (st.data?.error && !st.data.connected) ? <SS>Couldn’t Check</SS> : st.data ? <Chip label={st.data.connected ? "Connected" : st.data.started ? "Not Finished" : "Not Connected"} tone={st.data.connected ? "ok" : "warn"} /> : <SS>Checking…</SS>}
           </Card>
 
           {status !== "REMOVED" ? (

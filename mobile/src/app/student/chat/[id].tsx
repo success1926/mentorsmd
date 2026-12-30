@@ -49,8 +49,7 @@ export default function Chat() {
   const safety = useSafetySheet();
   const ctx = useApi<Ctx>(`/api/conversations/${encodeURIComponent(id)}`);
   const msgs = useApi<{ messages: Msg[] }>(`/api/conversations/${encodeURIComponent(id)}/messages`);
-  const { reload: reloadMsgs } = msgs;
-  useRefresh(reloadMsgs, 5_000);
+  useRefresh(msgs.reload, 5_000, msgs.poll);
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<Attached | null>(null);
   const [attaching, setAttaching] = useState(false);

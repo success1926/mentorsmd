@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Btn, Card, Chip, Collapsible, Grow, Hdr, KV, Link, LoadError, Loading, Note, Screen, Small, SS, Stat, Stats, TT } from "../../components/ui";
 import { ErrText, PAYOUT_STATUS_LABEL, payoutDayLabel, periodLabel, useReloadOnFocus } from "../../components/mentorSheets";
-import { api, dollars, errorText, useApi } from "../../lib/api";
+import { api, dollars, errorText, useApi, TRY_AGAIN } from "../../lib/api";
 import { openSite } from "../../lib/site";
 import { useColors } from "../../lib/theme";
 import { PLATFORM_FEE_PERCENT } from "../../lib/fee";
@@ -34,7 +34,7 @@ export default function Payouts() {
     setOpening(true);
     setError(null);
     try {
-      const r = await api<{ url?: string; error?: string }>("/api/stripe/connect", { method: "POST" });
+      const r = await api<{ url?: string; error?: string }>("/api/stripe/connect", { method: "POST", late: TRY_AGAIN });
       if (!r.url) throw new Error(r.error || "Stripe didn't return a link. Try again in a minute.");
       await WebBrowser.openBrowserAsync(r.url);
     } catch (e) {
@@ -56,20 +56,20 @@ export default function Payouts() {
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Grow><TT>Bank Account</TT></Grow>
-          {s ? <Chip label={s.connected ? "Connected" : s.started ? "Setup Not Finished" : "Not Connected"} tone={s.connected ? "ok" : "warn"} /> : null}
+          {s && (s.connected || !s.error) ? <Chip label={s.connected ? "Connected" : s.started ? "Setup Not Finished" : "Not Connected"} tone={s.connected ? "ok" : "warn"} /> : null}
         </View>
         {st.loading && !s ? <SS>Checking status…</SS> : st.error && !s ? <LoadError error={st.error} onRetry={st.reload} /> : s?.connected ? (
           <Note>You’re set. Your monthly payout goes to your bank automatically on the 24th.</Note>
         ) : s ? (
           <>
-            <Note>{s.started ? "You started setup, but Stripe still needs a bit more before you can be paid." : "Connect a bank account to get paid. Stripe collects your bank details, tax info and ID directly. None of it is stored on MentorsMD."}</Note>
+            <Note>{s.error ? "Couldn’t check your bank account with Stripe just now. Try Refresh Status in a minute." : s.started ? "You started setup, but Stripe still needs a bit more before you can be paid." : "Connect a bank account to get paid. Stripe collects your bank details, tax info and ID directly. None of it is stored on MentorsMD."}</Note>
             {s.outstandingItems?.length ? (
               <Card tone="warn">
                 <TT style={{ color: c.warnFg }}>Stripe still needs:</TT>
                 {s.outstandingItems.map((it, i) => <Note key={i} style={{ color: c.warnFg }}>• {readable(it)}</Note>)}
               </Card>
             ) : null}
-            <Btn kind="dark" label={opening ? "Opening Stripe…" : s.started ? "Finish Setup" : "Connect Bank Account"} disabled={opening} onPress={connect} />
+            {s.error ? null : <Btn kind="dark" label={opening ? "Opening Stripe…" : s.started ? "Finish Setup" : "Connect Bank Account"} disabled={opening} onPress={connect} />}
           </>
         ) : null}
         <ErrText>{error}</ErrText>

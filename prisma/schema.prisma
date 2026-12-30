@@ -1451,7 +1451,8 @@ model Gift {
   createdAt             DateTime  @default(now())
   kind                  String // CREDIT | PACKAGE
   // PENDING (on the Stripe page), PAID, CANCELLED (page expired),
-  // NEEDS_REVIEW (paid, but couldn't be given: see reviewNote)
+  // NEEDS_REVIEW (paid, but couldn't be given: see reviewNote),
+  // REFUNDED (settled by the team, or refunded in Stripe, after a review)
   status                String    @default("PENDING")
   amountCents           Int
   parentName            String

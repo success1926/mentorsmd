@@ -2,7 +2,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { WebView } from "react-native-webview";
-import { api, errorText, SITE } from "../lib/api";
+import { api, errorText, SITE, TRY_AGAIN } from "../lib/api";
 import { useColors } from "../lib/theme";
 import { Icon, Small, TT } from "./ui";
 
@@ -92,7 +92,7 @@ export function AttachPicker({ target, onDone, onBusy }: { target: { conversatio
       if (no) { setError(no); run("reset()"); return; }
       tell.current?.(true);
       try {
-        const r = await api<{ path: string; signedUrl: string }>("/api/upload", { body: { name, size: m.size, type: m.type, ...target } });
+        const r = await api<{ path: string; signedUrl: string }>("/api/upload", { body: { name, size: m.size, type: m.type, ...target }, late: TRY_AGAIN });
         picked.current = { path: r.path, name };
         run(`send(${JSON.stringify(r.signedUrl).replace(/</g, "\\u003c")})`);
       } catch (e) {
@@ -139,6 +139,6 @@ f.onchange=function(){file=f.files[0];if(!file)return;f.disabled=true;s.textCont
 function send(u){var d=new FormData();d.append("cacheControl","3600");d.append("",file);var x=new XMLHttpRequest();x.open("PUT",u);x.setRequestHeader("x-upsert","false");
 x.upload.onprogress=function(e){if(e.lengthComputable)b.style.width=Math.round(e.loaded/e.total*100)+"%"};
 x.onload=function(){if(x.status<300){say({t:"sent"})}else{say({t:"failed",status:x.status})}reset()};
-x.onerror=function(){say({t:"failed",status:0});reset()};x.send(d)}
+x.timeout=300000;x.onerror=x.ontimeout=function(){say({t:"failed",status:0});reset()};x.send(d)}
 </script>`;
 }

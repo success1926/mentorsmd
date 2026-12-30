@@ -4,6 +4,7 @@ import { MIN_AGE, ADULT_AGE, ageOn, requiredKindsFor } from "@/lib/legalKinds";
 import { recordAcceptances } from "@/lib/legal";
 import { startParentConsent, type ParentInfo } from "@/lib/minors";
 import { logAdminAction } from "@/lib/adminLog";
+import { stopGiftsForUnder13 } from "@/lib/underAge";
 
 // Date of birth + agreement for a student account, shared by the email
 // signup, the Google signup and the one-time form on the blocking screen.
@@ -76,6 +77,7 @@ export async function applyDobAndAgreement(
 // outright; one that already has orders or messages is removed instead
 // (it can't log in again) so its records aren't lost.
 async function closeUnder13(userId: string) {
+  await stopGiftsForUnder13(userId);
   try {
     await prisma.user.delete({ where: { id: userId } });
   } catch {

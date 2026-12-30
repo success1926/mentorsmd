@@ -196,7 +196,8 @@ async function searchMentorsFresh(f: BrowseFilters, demo: boolean): Promise<Ment
       languages: true,
       gigs: { where: bookableGigWhere, select: gigSelect, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
     },
-    take: 200,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 1000,
   });
 
   const ratings = await ratingsFor(mentors.map((m) => m.id));

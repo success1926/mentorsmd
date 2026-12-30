@@ -232,11 +232,23 @@ export async function giveConsent(token: string, signatureName: string, meta: { 
   return { ok: true };
 }
 
+// A parent's "no": their answer and the student's pause are saved together or
+// not at all, and only over the answer they were looking at (so it can't
+// replace a consent signed a moment earlier).
+async function endConsent(consent: { id: string; userId: string }, from: "PENDING" | "CONSENTED", data: { status: "DECLINED" | "WITHDRAWN"; withdrawnAt: Date; viewToken?: null }) {
+  return prisma.$transaction(async (tx) => {
+    await lockStudent(tx, consent.userId);
+    const claim = await tx.parentConsent.updateMany({ where: { id: consent.id, status: from }, data });
+    if (!claim.count) return false;
+    await tx.user.updateMany({ where: { id: consent.userId, minorStatus: { not: null } }, data: { minorStatus: "WITHDRAWN" } });
+    return true;
+  });
+}
+
 export async function declineConsent(token: string) {
   const consent = await consentByToken(token);
   if (!consent || consent.status !== "PENDING") return { error: "This link isn't valid any more." };
-  await prisma.parentConsent.update({ where: { id: consent.id }, data: { status: "DECLINED", withdrawnAt: new Date() } });
-  if (consent.user.minorStatus) await prisma.user.update({ where: { id: consent.userId }, data: { minorStatus: "WITHDRAWN" } });
+  if (!(await endConsent(consent, "PENDING", { status: "DECLINED", withdrawnAt: new Date() }))) return { error: "This link was already used, or a newer one was sent." };
   await logAdminAction({
     adminId: null,
     action: "MINOR_CONSENT_DECLINED",
@@ -265,8 +277,7 @@ export async function consentByViewToken(viewToken: string) {
 export async function withdrawConsent(viewToken: string) {
   const consent = await consentByViewToken(viewToken);
   if (!consent) return { error: "This link isn't valid any more." };
-  await prisma.parentConsent.update({ where: { id: consent.id }, data: { status: "WITHDRAWN", withdrawnAt: new Date(), viewToken: null } });
-  await prisma.user.update({ where: { id: consent.userId }, data: { minorStatus: "WITHDRAWN" } });
+  if (!(await endConsent(consent, "CONSENTED", { status: "WITHDRAWN", withdrawnAt: new Date(), viewToken: null }))) return { error: "This link isn't valid any more." };
   const openOrders = await prisma.order.count({ where: { buyerId: consent.userId, status: { in: ["IN_ESCROW", "COMPLETED"] } } });
   await logAdminAction({
     adminId: null,

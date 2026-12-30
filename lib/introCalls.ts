@@ -12,7 +12,7 @@ import { DEMO_ONLY, canMeet, listedForDemo } from "@/lib/demo";
 import { OWN_PROFILE } from "@/lib/sides";
 import { INTRO_CALL_MINUTES } from "@/lib/options";
 import { dayInZone, tzOrDefault } from "@/lib/tz";
-import { CallError, assertNoClashFor, lockMentor, mentorScheduleSelect, openSlotsFor } from "@/lib/callBooking";
+import { CallError, assertNoClashFor, lockCalendars, mentorScheduleSelect, openSlotsFor } from "@/lib/callBooking";
 import { deleteRoom, ensureRoom } from "@/lib/daily";
 import { buildCallIcs } from "@/lib/ics";
 import { CallEmail, SITE_URL, fromAddress, sendIntroCallBookedEmail, sendIntroCallCancelledEmail } from "@/lib/email";
@@ -152,7 +152,7 @@ export async function bookIntroCall(studentId: string, mentorId: string, start: 
   let booking;
   try {
     booking = await prisma.$transaction(async (tx) => {
-      await lockMentor(tx, mentorId);
+      await lockCalendars(tx, mentorId, studentId);
       await assertNoClashFor(tx, mentorId, studentId, start, end, mentor.bufferMinutes);
       return tx.callBooking.create({
         data: {
@@ -204,4 +204,16 @@ export async function cancelIntroCall(bookingId: string, by: { id: string; name:
     await emailBoth(booking, booking.student, booking.mentor, conversation.id, "cancelled", by.name);
   }
   return booking;
+}
+
+// Someone removed by the team can't join calls: their coming intro calls are
+// cancelled, and both people told. Calls on a package stay for the team to
+// settle with the package. Never throws.
+export async function cancelIntroCallsOf(userId: string, adminId: string) {
+  try {
+    const calls = await prisma.callBooking.findMany({ where: { kind: "INTRO", status: "BOOKED", startTime: { gt: new Date() }, OR: [{ studentId: userId }, { mentorId: userId }] }, select: { id: true } });
+    for (const c of calls) await cancelIntroCall(c.id, { id: adminId, name: "MentorsMD" }).catch((err) => console.error("Couldn't cancel a removed person's intro call", c.id, err));
+  } catch (err) {
+    console.error("Couldn't cancel a removed person's intro calls", userId, err);
+  }
 }

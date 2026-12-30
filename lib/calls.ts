@@ -100,6 +100,11 @@ export function canChangeOnline(b: BookingLike, now: Date = new Date()) {
   return new Date(b.startTime).getTime() - now.getTime() > CANCEL_CUTOFF_HOURS * 3600_000;
 }
 
+// Cancelling: until 24 hours before, or until it starts once either person has blocked the other.
+export function canCancelOnline(b: BookingLike & { blocked?: boolean }, now: Date = new Date()) {
+  return canChangeOnline(b, now) || (!!b.blocked && new Date(b.startTime).getTime() > now.getTime());
+}
+
 // Less than 24 hours to go but not started yet: moving needs a reason.
 export function isLateChange(b: BookingLike, now: Date = new Date()) {
   return !canChangeOnline(b, now) && new Date(b.startTime).getTime() > now.getTime();

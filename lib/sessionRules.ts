@@ -68,10 +68,24 @@ export function verifyPathFor(role: unknown) {
   return role === "ADMIN" || role === "ADMIN_2FA" ? "/admin/verify" : "/two-step";
 }
 
+// A page on this site from an address someone could have typed into a link
+// (?callbackUrl=, ?next=, ?to=), tidied, with its query and #part kept; or
+// the fallback. Browsers read "\" as "/" and skip tabs and line breaks, so
+// "/<tab>/other.site" would leave the site: it's read the way they do.
+export function sitePath(value: string | null | undefined, fallback = "") {
+  if (!value || !value.startsWith("/") || /[\\\u0000-\u001f\u007f]/.test(value)) return fallback;
+  try {
+    const u = new URL(value, "https://site.invalid");
+    if (u.origin !== "https://site.invalid" || u.pathname.startsWith("//")) return fallback;
+    return u.pathname + u.search + u.hash;
+  } catch {
+    return fallback;
+  }
+}
+
 // Where to go after the code: only a page on this site (never another
 // website), and never back to a code page.
 export function safeNext(value: string | null | undefined, fallback: string) {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
-  if (value.startsWith("/two-step") || value.startsWith("/admin/verify")) return fallback;
-  return value;
+  const path = sitePath(value);
+  return !path || path.startsWith("/two-step") || path.startsWith("/admin/verify") ? fallback : path;
 }

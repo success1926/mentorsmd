@@ -20,7 +20,8 @@ import { stripe } from "@/lib/stripe";
 import { createFlag } from "@/lib/flags";
 import { money } from "@/lib/format";
 import { creditBalance, lockCredit } from "@/lib/credit";
-import { settleFromStripe } from "@/lib/owedRefunds";
+import { settleFromStripe, settleGiftsFromStripe } from "@/lib/owedRefunds";
+import { closeOpenCheckouts } from "@/lib/hourCheckout";
 import { RESPONSE_WINDOW_HOURS } from "@/lib/finishing";
 
 // Marks the dispute reason of a hold placed by a chargeback.
@@ -96,7 +97,12 @@ async function unfreezeGiftCredit(disputeId: string, studentId: string) {
 export async function chargebackOpened(sent: Stripe.Dispute) {
   // Stripe can send this twice, or after the "closed" one: use the dispute as it is now, and don't hold a settled one again.
   const dispute = await stripe.disputes.retrieve(sent.id).catch((err) => { console.error("Couldn't look up a dispute", sent.id, err); return sent; });
-  if (["won", "lost", "warning_closed"].includes(dispute.status)) return;
+  if (["won", "warning_closed"].includes(dispute.status)) return;
+  // Lost before this event got through (Stripe tries again when it fails): the
+  // money is gone, so the package is still held and unspent credit still
+  // frozen, unless that was already done once and the team has it.
+  const lost = dispute.status === "lost";
+  if (lost && (await prisma.flag.count({ where: { dedupeKey: `chargeback:${dispute.id}` } }))) return;
   const pi = idOf(dispute.payment_intent as any);
   const purchase = pi ? await purchaseFor(pi) : null;
   let held = false;
@@ -112,6 +118,14 @@ export async function chargebackOpened(sent: Stripe.Dispute) {
   }
   let creditText = "";
   if (purchase?.creditGiftCents && purchase.studentId) {
+    // Credit sitting in an unpaid checkout comes back first, so it's frozen too.
+    const [orders, topUps] = await Promise.all([
+      prisma.order.count({ where: { buyerId: purchase.studentId, status: "PENDING_PAYMENT", creditAppliedCents: { gt: 0 } } }),
+      prisma.hourTopUp.count({ where: { buyerId: purchase.studentId, status: "PENDING", creditAppliedCents: { gt: 0 } } }),
+    ]);
+    if (orders || topUps) {
+      await closeOpenCheckouts(purchase.studentId, "Gift credit was frozen").catch((err) => console.error("Couldn't close checkouts before freezing credit", err));
+    }
     const frozen = await freezeGiftCredit(dispute, purchase.studentId, purchase.creditGiftCents);
     const spent = Math.min(purchase.creditGiftCents, dispute.amount) - frozen;
     creditText = `${money(frozen)} of the credit was unspent and is now frozen.${spent > 0 ? ` The student had already used ${money(spent)}.` : ""} `;
@@ -126,7 +140,7 @@ export async function chargebackOpened(sent: Stripe.Dispute) {
       (purchase ? `It paid for ${purchase.what}. ` : `We couldn't match it to a purchase (payment ${pi || "unknown"}). `) +
       (held ? "The package is on hold (no payout to the mentor) until you decide in Disputes. " : purchase?.orderId ? "The package was already paid out, refunded or under a dispute, so nothing was put on hold. " : "") +
       creditText +
-      `Respond to it in Stripe (Payments -> Disputes, ${dispute.id}) before the deadline.`,
+      (lost ? `The bank already decided for the card holder (Stripe dispute ${dispute.id}).` : `Respond to it in Stripe (Payments -> Disputes, ${dispute.id}) before the deadline.`),
     reporterId: purchase?.studentId ?? null,
     orderId: purchase?.orderId ?? null,
     dedupeKey: `chargeback:${dispute.id}`,
@@ -191,7 +205,11 @@ export async function cardRefunded(charge: Stripe.Charge) {
   const pi = idOf(charge.payment_intent as any);
   const purchase = pi ? await purchaseFor(pi) : null;
   // Money we owed this student (lib/owedRefunds.ts): it's gone back now.
-  if (pi) await settleFromStripe(await paymentRefs(pi), charge.amount_refunded);
+  if (pi) {
+    const refs = await paymentRefs(pi);
+    await settleFromStripe(refs, charge.amount_refunded);
+    await settleGiftsFromStripe(refs, charge.amount_refunded);
+  }
   await createFlag({
     kind: "DISPUTE",
     source: "SYSTEM",

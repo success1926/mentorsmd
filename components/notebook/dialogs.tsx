@@ -48,7 +48,9 @@ export function NewDialog({ start, folder, onClose, onMade }: { start: string; f
   const [name, setName] = useState("");
   const [kind, setKind] = useState("PERSONAL_STATEMENT");
   const [file, setFile] = useState<{ title: string; html: string } | null>(null);
-  const { busy, error, run } = useRun();
+  const { busy: running, error, run } = useRun();
+  const [made, setMade] = useState(false); // stays busy while the new file opens, so Create can't make a second one
+  const busy = running || made;
   const pick = useRef<HTMLInputElement>(null);
   const upload = start === "UPLOAD";
   const options = upload ? FILE_TYPES.filter((t) => t.key !== "SHEET") : [...FILE_TYPES, { key: "FOLDER", label: "Folder" }];
@@ -56,10 +58,12 @@ export function NewDialog({ start, folder, onClose, onMade }: { start: string; f
   const make = () => run(async () => {
     if (type === "FOLDER") {
       const d = await send("/api/writing/folders", { name, parentId: folder?.id ?? null });
+      setMade(true);
       return onMade(d.id, type);
     }
     const essay = type === "ESSAY" ? { kind, ...(k.limit ? { limitCount: k.limit, limitUnit: k.unit } : {}) } : {};
     const d = await send("/api/writing", { title: name, type, folderId: folder?.id ?? null, ...(file ? { html: file.html } : {}), ...essay });
+    setMade(true);
     onMade(d.id, type);
   });
   const read = (f: File | undefined) => f && run(async () => {
@@ -75,7 +79,7 @@ export function NewDialog({ start, folder, onClose, onMade }: { start: string; f
     <Dialog title={upload ? "Upload a Word File" : "New"} onClose={onClose} foot={<Foot onClose={onClose} busy={busy} label="Create" disabled={!name.trim() || (upload && !file)} onClick={make} />}>
       {upload && (
         <div className="stack-sm">
-          <input ref={pick} type="file" hidden accept=".docx,.txt" onChange={(e) => void read(e.target.files?.[0])} />
+          <input ref={pick} type="file" hidden accept=".docx,.txt" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void read(f); }} />
           <button type="button" className="btn" disabled={busy} onClick={() => pick.current?.click()}>{file ? "Choose a Different File" : "Choose a File"}</button>
           <p className="small text-muted">Word (.docx) or text (.txt), up to 4 MB. We copy the words in; pictures and special layouts don&apos;t come along.</p>
         </div>

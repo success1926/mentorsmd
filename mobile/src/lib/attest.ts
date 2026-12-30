@@ -44,22 +44,34 @@ async function registeredKey(): Promise<string | null> {
   return keyId;
 }
 
+async function signLogin(email: string): Promise<LoginAttest | undefined> {
+  const keyId = await registeredKey();
+  if (!keyId) return undefined;
+  const clientData = JSON.stringify({ challenge: await challenge("login"), email: email.trim().toLowerCase() });
+  const assertion = await AppIntegrity.generateAssertionAsync(keyId, clientData);
+  return { keyId, assertion, clientData };
+}
+
 // What the app sends with a sign-in, or undefined when it can't attest.
 // Must match loginClientData() on the website exactly.
 export async function attestForLogin(email: string): Promise<LoginAttest | undefined> {
   if (Platform.OS === "android") return playForLogin(email);
   if (!attestSupported()) return undefined;
   try {
-    const keyId = await registeredKey();
-    if (!keyId) return undefined;
-    const clientData = JSON.stringify({ challenge: await challenge("login"), email: email.trim().toLowerCase() });
-    const assertion = await AppIntegrity.generateAssertionAsync(keyId, clientData);
-    return { keyId, assertion, clientData };
+    const hadKey = !!(await SecureStore.getItemAsync(K_KEY).catch(() => null));
+    try {
+      return await signLogin(email);
+    } catch (e) {
+      // The saved key outlives the app being deleted, but Apple's side of it
+      // doesn't (also on a new iPhone): make a new key and try once more.
+      if (e instanceof ApiError || !hadKey) throw e;
+      await forgetAttestKey();
+      return await signLogin(email);
+    }
   } catch (e) {
     // The website's own answers (too many tries, refused...) say what to do.
     if (e instanceof ApiError) throw e;
-    // Apple's service didn't answer, or the key is gone (e.g. restored onto
-    // a new iPhone): start over with a new key next time.
+    // Apple's service didn't answer: start over with a new key next time.
     await forgetAttestKey();
     throw new Error("Couldn't check this iPhone with Apple. Check your connection and try again.");
   }

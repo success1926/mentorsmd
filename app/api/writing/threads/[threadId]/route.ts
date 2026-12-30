@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { docForUser, logEvent, sendCheck } from "@/lib/writing";
+import { docForUser, logEvent, noFile, sendCheck } from "@/lib/writing";
 import { aiCheckAndFlag, checkNote } from "@/lib/messageSafety";
 import { runAfterResponse } from "@/lib/request";
 import { sendLive } from "@/lib/realtime";
@@ -18,7 +18,8 @@ export async function POST(req: Request, props: { params: Promise<{ threadId: st
   const thread = await prisma.writingThread.findUnique({ where: { id: params.threadId }, select: { id: true, docId: true, authorId: true, mentorId: true, resolvedAt: true, quote: true } });
   if (!thread) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
   const a = await docForUser(thread.docId, me);
-  if (!a || (a.viewer === "mentor" && thread.authorId !== me.id && thread.mentorId !== me.id)) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  if (!a) return noFile(thread.docId, me, "Comment not found");
+  if (a.viewer === "mentor" && thread.authorId !== me.id && thread.mentorId !== me.id) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
   if (!a.canReply) return NextResponse.json({ error: "Your package with this student has ended, so you can read but not reply." }, { status: 403 });
   const b = await readBody(req);
   const notify = [a.doc.studentId, thread.authorId, thread.mentorId].filter((id): id is string => !!id && id !== me.id);

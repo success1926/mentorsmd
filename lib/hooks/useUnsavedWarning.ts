@@ -7,11 +7,14 @@ type Confirm = (o: { title: string; body?: string; confirmLabel?: string; cancel
 
 // Asks before leaving a page with unsaved typing: closing or reloading the
 // tab (the browser's own question) and links inside the site (ours, from
-// useConfirm). The browser's Back button isn't covered.
-export function useUnsavedWarning(dirty: boolean, confirm: Confirm) {
+// useConfirm). onLeave runs when they choose to leave. The browser's Back
+// button isn't covered (useUnsavedForm keeps the words for that).
+export function useUnsavedWarning(dirty: boolean, confirm: Confirm, onLeave?: () => void) {
   const router = useRouter();
   const ask = useRef(confirm);
   ask.current = confirm;
+  const left = useRef(onLeave);
+  left.current = onLeave;
   useEffect(() => {
     if (!dirty) return;
     const unload = (e: BeforeUnloadEvent) => {
@@ -27,7 +30,9 @@ export function useUnsavedWarning(dirty: boolean, confirm: Confirm) {
       e.preventDefault();
       e.stopImmediatePropagation(); // Next's own link handling, and a second unsaved form
       ask.current({ title: "Leave Without Saving?", body: "What you typed here isn't saved yet.", confirmLabel: "Leave", cancelLabel: "Stay", danger: true }).then((ok) => {
-        if (ok) router.push(url.pathname + url.search + url.hash);
+        if (!ok) return;
+        left.current?.();
+        router.push(url.pathname + url.search + url.hash);
       });
     };
     window.addEventListener("beforeunload", unload);

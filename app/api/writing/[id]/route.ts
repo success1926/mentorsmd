@@ -3,9 +3,8 @@ import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { sendLive } from "@/lib/realtime";
-import { docForUser, docPayload, logEvent, mentorAccessForStudent, othersOn } from "@/lib/writing";
+import { docForUser, docPayload, logEvent, mentorAccessForStudent, noFile, othersOn, saveBlock, shareBlock, sharedNow } from "@/lib/writing";
 import { hoursLeftByMentor } from "@/lib/writingHours";
-import { STUDENT_PAUSED, minorPausedFor } from "@/lib/gate";
 import { LIMITS } from "@/lib/writingRules";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +16,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
   const me = await requireUser();
   if (me instanceof NextResponse) return me;
   const a = await docForUser(params.id, me);
-  if (!a) return NextResponse.json({ error: "File not found" }, { status: 404 });
+  if (!a) return noFile(params.id, me);
   const mentorIds = a.viewer === "mentor" ? [me.id] : a.doc.shares.map((s) => s.mentorId);
   // The student also gets every mentor they could share with (and their hours).
   const [payload, access] = await Promise.all([docPayload(a, me.id), a.viewer === "student" ? mentorAccessForStudent(me.id) : Promise.resolve(new Map())]);
@@ -47,8 +46,9 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     const had = new Set(doc.shares.map((s) => s.mentorId));
     const add = [...want].filter((id) => !had.has(id));
     const remove = [...had].filter((id) => !want.has(id));
-    // Paused (waiting for a parent's consent): they can stop sharing, not start.
-    if (add.length && (await minorPausedFor(me.id))) return NextResponse.json({ error: STUDENT_PAUSED }, { status: 403 });
+    // Paused (waiting for a parent's consent, or a safety hold): they can stop sharing, not start.
+    const paused = add.length ? await shareBlock(me.id) : null;
+    if (paused) return NextResponse.json({ error: paused }, { status: 403 });
     for (const id of add) {
       if (access.get(id) !== "comment") return NextResponse.json({ error: "You can only share with mentors you have an active package with." }, { status: 400 });
     }
@@ -84,6 +84,9 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     const t = b.title.trim().slice(0, LIMITS.title);
     if (!t) return NextResponse.json({ error: "Give it a name." }, { status: 400 });
     data.title = t;
+    // Mentors see the name too.
+    const blocked = await saveBlock(a, me.id, await sharedNow(doc));
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
   }
   if (b.limitCount !== undefined && doc.type === "ESSAY") {
     const n = b.limitCount === null || b.limitCount === "" ? null : Number(b.limitCount);

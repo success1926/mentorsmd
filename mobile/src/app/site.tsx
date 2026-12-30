@@ -6,10 +6,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { openFileAt } from "../components/attach";
 import { Grow, Icon, Link, LoadError, Loading, SS, TT } from "../components/ui";
-import { api, ApiError, errorText, SITE } from "../lib/api";
+import { api, ApiError, errorText, SITE, TRY_AGAIN } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { openBrowser } from "../lib/site";
 import { useColors } from "../lib/theme";
+import { PAGE_CLOSED, PAGE_FAILED, useAutoReopen } from "../lib/webRetry";
 
 // A page of mentorsmd.com, already signed in. The website gives the app a
 // one-time pass (60 seconds) for this one page; the view sends it in a
@@ -38,6 +39,9 @@ export default function SitePage() {
     }, [canBack])
   );
   const leaving = useRef(false);
+  // The page they're on now, to come back to it when it has to open again.
+  const at = useRef<string | null>(null);
+  const auto = useAutoReopen();
   const lastOut = useRef({ url: "", at: 0 });
 
   const close = () => { if (router.canGoBack()) router.back(); else router.replace("/"); };
@@ -49,15 +53,28 @@ export default function SitePage() {
     setTimeout(() => openBrowser(p), 400);
   };
 
+  // A new view, with a new pass (the old one only worked once).
+  const again = () => { setError(null); setSource(null); setCanBack(false); setTries((n) => n + 1); };
+  const fail = (text: string) => { setSource(null); setCanBack(false); setError(text); };
+  // The phone ended the page's process: open it again.
+  const closed = () => {
+    if (!auto.mayReopen()) return fail(PAGE_CLOSED);
+    again();
+  };
+
+  useEffect(() => { at.current = null; }, [path]);
   useEffect(() => {
     if (!ready) return;
     if (!user) return useBrowser(path);
     let on = true;
     setError(null);
-    api<{ pass: string }>("/api/app/web-link", { body: { path } })
+    const want = at.current || path;
+    api<{ pass: string }>("/api/app/web-link", { body: { path: want }, late: TRY_AGAIN })
       .then((r) => { if (on) setSource({ uri: `${SITE}/api/app/web-session`, headers: { [PASS_HEADER]: r.pass } }); })
       .catch((e) => {
         if (!on) return;
+        // Not a page the app may open by itself: back to the first one.
+        if (want !== path && e instanceof ApiError && e.status === 400) { at.current = null; return again(); }
         // The website wants a real sign-in for this one, or is older than the app.
         if (e instanceof ApiError && [400, 403, 404, 405].includes(e.status)) useBrowser(path);
         else setError(errorText(e));
@@ -123,7 +140,7 @@ export default function SitePage() {
         <Grow><TT>MentorsMD Website</TT><SS>Signed in as {user?.name || "you"}</SS></Grow>
         <Link label="Done" onPress={close} />
       </View>
-      {error ? <View style={{ padding: 20 }}><LoadError error={error} onRetry={() => setTries((n) => n + 1)} /></View> : !source ? <Loading label="Opening the page…" /> : (
+      {error ? <View style={{ padding: 20 }}><LoadError error={error} onRetry={() => { auto.startOver(); again(); }} /></View> : !source ? <Loading label="Opening the page…" /> : (
         // Android: the page shrinks above the keyboard (iPhone does it by itself).
         <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === "android"} behavior="padding">
         <WebView
@@ -138,7 +155,13 @@ export default function SitePage() {
           onShouldStartLoadWithRequest={(r) => (r.isTopFrame === false ? true : allow(r.url))}
           onOpenWindow={(e) => { const url = e.nativeEvent.targetUrl; if (allow(url)) setSource({ uri: url }); }}
           onFileDownload={(e) => outside(e.nativeEvent.downloadUrl)}
-          onNavigationStateChange={(s) => setCanBack(s.canGoBack)}
+          onNavigationStateChange={(s) => {
+            setCanBack(s.canGoBack);
+            if (s.url.startsWith(`${SITE}/`) && !s.url.startsWith(`${SITE}/api/`)) at.current = s.url.slice(SITE.length);
+          }}
+          onContentProcessDidTerminate={closed}
+          onRenderProcessGone={closed}
+          onError={() => fail(PAGE_FAILED)}
           startInLoadingState
           renderLoading={() => <View style={{ position: "absolute", inset: 0, backgroundColor: c.bg }}><Loading label="Opening the page…" /></View>}
         />

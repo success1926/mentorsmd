@@ -9,7 +9,7 @@ import { fmtTime } from "@/lib/format";
 import { postJson } from "@/lib/postJson";
 import { StudentCard } from "@/components/StudentCard";
 import { useConfirm } from "@/components/ConfirmDialog";
-import { JOIN_CLOSES_MINUTES_AFTER, JOIN_OPENS_MINUTES_BEFORE, RECORDING_NOTICE, canChangeOnline, joinState } from "@/lib/calls";
+import { JOIN_CLOSES_MINUTES_AFTER, JOIN_OPENS_MINUTES_BEFORE, RECORDING_NOTICE, canCancelOnline, joinState } from "@/lib/calls";
 
 // The pre-join screen: what the call is, who it's with, the recording
 // notice, then "Join call", which opens the private video room with the
@@ -58,12 +58,15 @@ export default function CallPage() {
     setJoinError(d.error || "Couldn't open the call");
   }
 
-  // Free intro calls: either person can cancel until 24 hours before.
-  async function cancelIntro() {
-    if (!(await confirm({ title: `Cancel this intro call with ${call.otherName}?`, body: "You'll both get an email.", confirmLabel: "Cancel the Call", cancelLabel: "Keep It", danger: true }))) return;
+  // Free intro calls: either person can cancel until 24 hours before. After a block, any call until it starts.
+  const intro = call.kind === "INTRO";
+  async function cancelThis() {
+    if (!(await confirm({ title: `Cancel ${intro ? "This Intro Call" : "This Call"} with ${call.otherName}?`, body: intro ? "You'll both get an email." : "You'll both get an email, and the hours go back to the package.", confirmLabel: "Cancel the Call", cancelLabel: "Keep It", danger: true }))) return;
     setCancelling(true);
     setJoinError("");
-    const { ok, data: d } = await postJson(`/api/intro-calls/${id}`, undefined, "DELETE");
+    const { ok, data: d } = intro
+      ? await postJson(`/api/intro-calls/${id}`, undefined, "DELETE")
+      : await postJson(`/api/orders/${call.orderId}/calls`, { bookingId: id }, "DELETE");
     setCancelling(false);
     if (ok) setCall({ ...call, status: "CANCELLED" });
     else setJoinError(d.error || "Couldn't cancel the call");
@@ -90,7 +93,7 @@ export default function CallPage() {
         </div>
 
         {cancelled ? (
-          <div className="alert alert-warning">This call was cancelled. {call.kind === "INTRO" ? "A new intro call can be booked from the mentor's profile." : "A new time can be booked from the order page."}</div>
+          <div className="alert alert-warning">This call was cancelled. {call.blocked ? "" : intro ? "A new intro call can be booked from the mentor's profile." : "A new time can be booked from the order page."}</div>
         ) : inactive ? (
           <div className="alert">This order is no longer active.</div>
         ) : !call.canJoin ? (
@@ -110,9 +113,9 @@ export default function CallPage() {
               <Icon d={ICONS.video} size={18} /> {joining ? "Opening…" : state === "open" ? "Join Call" : `Join Opens ${JOIN_OPENS_MINUTES_BEFORE} Minutes Before the Start`}
             </button>
             <span className="text-muted" style={{ textAlign: "center" }}>By joining, you accept the recording notice above.</span>
-            {call.kind === "INTRO" && canChangeOnline(call, now) && (
-              <button className="btn btn-ghost btn-sm" style={{ alignSelf: "center", color: "var(--muted)" }} disabled={cancelling} onClick={cancelIntro}>
-                {cancelling ? "Cancelling…" : "Cancel This Intro Call"}
+            {(intro || call.blocked) && canCancelOnline(call, now) && (
+              <button className="btn btn-ghost btn-sm" style={{ alignSelf: "center", color: "var(--muted)" }} disabled={cancelling} onClick={cancelThis}>
+                {cancelling ? "Cancelling…" : intro ? "Cancel This Intro Call" : "Cancel This Call"}
               </button>
             )}
           </>

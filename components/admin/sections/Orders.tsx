@@ -70,6 +70,7 @@ export function Orders() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [owedMsg, setOwedMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [giftMsg, setGiftMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [run, setRun] = useState<any>(null);
   const [failed, setFailed] = useState<{ earnings?: boolean; payouts?: boolean; share?: boolean; gifts?: boolean }>({});
   const { confirm, dialog } = useConfirm();
@@ -119,6 +120,17 @@ export function Orders() {
     const d = await res.json().catch(() => ({}));
     setBusy(null);
     setOwedMsg(res.ok ? { ok: true, text: "Settled." } : { ok: false, text: d.error || "Couldn't save that. Please try again." });
+    load();
+  }
+
+  async function settleGift(g: any) {
+    if (!(await confirm({ title: `Mark ${money(g.amountCents)} as Settled?`, body: "Do this once the note on this gift is dealt with: the parent has the money back in Stripe, or you all agreed to keep the package. Nothing is refunded from here; the money just stops being held.", confirmLabel: "Mark as Settled" }))) return;
+    setBusy(g.id);
+    setGiftMsg(null);
+    const res = await fetch(`/api/admin/gifts/${g.id}`, { method: "POST" }).catch(() => Response.error());
+    const d = await res.json().catch(() => ({}));
+    setBusy(null);
+    setGiftMsg(res.ok ? { ok: true, text: "Settled." } : { ok: false, text: d.error || "Couldn't save that. Please try again." });
     load();
   }
 
@@ -327,7 +339,7 @@ export function Orders() {
         <span className="text-muted small">Disputes are settled from Disputes &amp; flags: packages are refunded as MentorsMD credit, never to the card. Mentors are paid monthly through Stripe Connect.</span>
       </section>
 
-      <GiftsSection gifts={gifts} failed={!!failed.gifts} onRetry={load} />
+      <GiftsSection gifts={gifts} failed={!!failed.gifts} onRetry={load} onSettle={settleGift} busy={busy} msg={giftMsg} />
     </>
   );
 }
@@ -336,7 +348,7 @@ export function Orders() {
 // package is also in the list above (tagged); gifted credit is in the
 // student's credit history (Admin -> People), where it can be removed like
 // any credit if the parent is refunded in Stripe.
-function GiftsSection({ gifts, failed, onRetry }: { gifts: any[] | null; failed: boolean; onRetry: () => void }) {
+function GiftsSection({ gifts, failed, onRetry, onSettle, busy, msg }: { gifts: any[] | null; failed: boolean; onRetry: () => void; onSettle: (g: any) => void; busy: string | null; msg: { ok: boolean; text: string } | null }) {
   const needs = (gifts || []).filter((g) => g.status === "NEEDS_REVIEW");
   function exportGifts() {
     download(
@@ -358,7 +370,8 @@ function GiftsSection({ gifts, failed, onRetry }: { gifts: any[] | null; failed:
         Parents pay as guests on the Gift page: MentorsMD credit, or one of a mentor&apos;s packages for their student. Refunds work like any other order or credit: a package from Disputes &amp; flags, credit from the student in People.
         A card refund to the parent is done in Stripe.
       </span>
-      {needs.length > 0 && <div className="alert alert-danger">{needs.length} paid gift{needs.length === 1 ? "" : "s"} need{needs.length === 1 ? "s" : ""} the team: read the note on each one.</div>}
+      {needs.length > 0 && <div className="alert alert-danger">{needs.length} paid gift{needs.length === 1 ? "" : "s"} need{needs.length === 1 ? "s" : ""} the team: read the note on each one, then mark it as settled.</div>}
+      {msg && <div role="status" className={`alert ${msg.ok ? "alert-success" : "alert-danger"}`}>{msg.text}</div>}
       {failed && <LoadFailed onRetry={onRetry} />}
       {!gifts && !failed && <LoadingBlock lines={2} title={false} />}
       {gifts && gifts.length === 0 && <EmptyState>No gifts yet.</EmptyState>}
@@ -380,6 +393,7 @@ function GiftsSection({ gifts, failed, onRetry }: { gifts: any[] | null; failed:
             <span className="text-muted small">{money(g.amountCents)}</span>
             <span className={`badge ${g.status === "PAID" ? "badge-success" : g.status === "NEEDS_REVIEW" ? "badge-danger" : ""}`}>{GIFT_STATUS_LABEL[g.status] || g.status}</span>
             {g.orderId && <Link href={`/orders/${g.orderId}`} className="btn btn-sm">Open</Link>}
+            {g.status === "NEEDS_REVIEW" && <button className="btn btn-sm" disabled={busy === g.id} onClick={() => onSettle(g)}>Mark as Settled</button>}
           </div>
         ))}
       </div>

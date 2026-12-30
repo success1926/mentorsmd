@@ -579,7 +579,7 @@ const LIST: EmailDef[] = [
       "You have {{hoursLeft}} left.",
       "[See the Hours Log]({{orderLink}})",
     ].join("\n\n"),
-    vars: [V.mentorName, V.packageTitle, text("minutes", "How long", "1 hour"), block("note", "The mentor's note", blocks.quote("Edited the second draft of your personal statement.")), text("hoursLeft", "Hours left", "2 hours"), V.orderLink],
+    vars: [V.mentorName, V.packageTitle, text("minutes", "How long", "1 hour"), block("note", "The mentor's note", blocks.quote("Commented on the second draft of your personal statement.")), text("hoursLeft", "Hours left", "2 hours"), V.orderLink],
   },
   {
     key: "writing_sent_back",
@@ -877,13 +877,13 @@ const LIST: EmailDef[] = [
   {
     key: "call_mentor_no_show_student",
     name: "Missed call (mentor didn't join), to the student",
-    description: "Sent to the student when they joined a call and the mentor wasn't there 15 minutes after the start. The student can book another call for free; after a second missed call they can open a dispute for a full refund.",
+    description: "Sent to the student when they joined a call and the mentor wasn't there 15 minutes after the start. The student can book another call for free; after a second missed call they can open a dispute.",
     group: "STUDENTS",
     subject: "Your mentor missed your call: {{packageTitle}}",
     body: [
       "We're sorry: **{{otherName}}** didn't join your call for **{{packageTitle}}** ({{when}}).",
       "This call doesn't count toward your package, so **you can book another one for free** on the order page.",
-      "**{{secondMissed}}.** You can open a dispute on the order page, and a full refund is the expected outcome.",
+      "**{{secondMissed}}.** If you'd rather not go on, you can open a dispute on the order page and our team will settle it with you.",
       "[[Go to the Order]]({{orderLink}})",
     ].join("\n\n"),
     vars: [
@@ -901,7 +901,7 @@ const LIST: EmailDef[] = [
     body: [
       "Our records show you didn't join your call with **{{otherName}}** for **{{packageTitle}}** ({{when}}), or joined more than 15 minutes late.",
       "The call doesn't count toward the package, so {{otherName}} can book another one for free. Please message them to apologise and help them rebook.",
-      "**{{secondMissed}}.** {{otherName}} can now open a dispute, and a full refund is the expected outcome.",
+      "**{{secondMissed}}.** {{otherName}} can now open a dispute, which our team settles.",
       "If this is wrong (for example you were there but had a technical problem), contact us.",
       "[Open the Order]({{orderLink}})",
     ].join("\n\n"),

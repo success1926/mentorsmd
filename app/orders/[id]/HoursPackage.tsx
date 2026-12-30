@@ -9,6 +9,7 @@
 // "Mark work complete".
 import { PlanCard } from "@/components/notebook/PlanPicker";
 import { useEffect, useState } from "react";
+import { clearDraft, useFormDraft } from "@/lib/formDraft";
 import { useDisputeThread } from "@/lib/hooks/useDisputeThread";
 import { stillToSend } from "@/lib/hooks/useConversation";
 import { Attendance, CallRow, PastCallOutcome, Recordings } from "@/components/Calls";
@@ -73,7 +74,10 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
   const [error, setError] = useState("");
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
+  const [reviewError, setReviewError] = useState("");
   const [disputeDraft, setDisputeDraft] = useState("");
+  useFormDraft(`review-${order.id}`, { rating: reviewRating, comment: reviewComment }, (v) => { setReviewRating(v.rating); setReviewComment(v.comment); }, (v) => !v.rating && !v.comment.trim());
+  useFormDraft<string>(`dispute-${order.id}`, disputeDraft, setDisputeDraft, (v) => !v.trim());
   const [disputeSending, setDisputeSending] = useState(false);
   const [disputeError, setDisputeError] = useState("");
   const { messages: disputeMessages, sendMessage: sendDisputeMessage, loadFailed: disputeFailed, reload: reloadDispute } = useDisputeThread(order.disputed ? order.id : "");
@@ -155,10 +159,12 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
 
   async function review() {
     setBusy(true);
+    setReviewError("");
     const r = await postJson(`/api/orders/${order.id}/review`, { rating: reviewRating, comment: reviewComment || undefined });
     setBusy(false);
-    if (!r.ok) setError(r.data.error || "Couldn't save your review.");
-    else reload();
+    if (!r.ok) return setReviewError(r.data.error || "Couldn't save your review.");
+    clearDraft(`review-${order.id}`);
+    reload();
   }
 
   return (
@@ -328,6 +334,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
                 ))}
               </div>
               <textarea className="input" style={{ marginBottom: 0 }} maxLength={2000} placeholder="What was it like working together? (optional)" value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
+              {reviewError && <div role="alert" className="alert alert-danger">{reviewError}</div>}
               <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={!reviewRating || busy} onClick={review}>Submit Review</button>
             </div>
           )}

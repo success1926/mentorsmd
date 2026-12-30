@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { unlockState } from "@/lib/unlock";
 import { introBlockReason, loadIntroMentor } from "@/lib/introCalls";
-import { canChangeOnline } from "@/lib/calls";
+import { blockBetween } from "@/lib/blocks";
+import { canCancelOnline } from "@/lib/calls";
 import { OWN_PROFILE } from "@/lib/sides";
 import { getSession, sessionUser } from "@/lib/session";
 
@@ -16,11 +17,12 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     return NextResponse.json({ error: "Log in with a student account" }, { status: 401 });
   }
   const studentId = me.id;
-  const [state, mentor] = await Promise.all([unlockState(studentId, params.id), loadIntroMentor(params.id)]);
+  const [state, mentor, blocks] = await Promise.all([unlockState(studentId, params.id), loadIntroMentor(params.id), blockBetween(studentId, params.id)]);
+  const blocked = blocks.iBlocked || blocks.theyBlocked;
   const introBlocked = state.introCall ? null : await introBlockReason(studentId, mentor);
   return NextResponse.json({
     ...state,
-    introCall: state.introCall ? { ...state.introCall, canCancel: state.introCall.status === "BOOKED" && canChangeOnline(state.introCall) } : null,
+    introCall: state.introCall ? { ...state.introCall, blocked, canCancel: state.introCall.status === "BOOKED" && canCancelOnline({ ...state.introCall, blocked }) } : null,
     canBookIntro: !state.introCall && !introBlocked,
     introBlockedReason: introBlocked,
     own: introBlocked === OWN_PROFILE, // their own mentor side (lib/sides.ts)

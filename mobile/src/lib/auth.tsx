@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signUp = useCallback(async (form: SignUpForm) => {
-    await withAttest(async () => api("/api/app/auth/signup", { auth: false, body: { ...form, platform, attest: await attestForLogin(form.email) } }));
+    await withAttest(async () => api("/api/app/auth/signup", { auth: false, body: { ...form, platform, attest: await attestForLogin(form.email) }, late: "This is taking too long. Your account may have been created: try logging in before you sign up again." }));
   }, []);
 
   // auto: the first code, sent when the screen opens; the website skips it
@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const switchSide = useCallback(async (role: "BUYER" | "SELLER"): Promise<SignInResult> => {
     const r: any = await withoutRefresh(async (token) => {
-      const res = await api("/api/app/auth/switch", { token, body: { role } });
+      const res = await api("/api/app/auth/switch", { token, body: { role }, late: "This is taking too long. Check your connection and try again. You may need to log in again." });
       if (res.status === "signed-in") await saveTokens(res);
       return res;
     });

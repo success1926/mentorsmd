@@ -12,6 +12,7 @@ import { Alert, Icon, ICONS, LoadingBlock, PageHeader, SaveStatus } from "@/comp
 import { useConfirm } from "@/components/ConfirmDialog";
 import { PLATFORM_FEE_PERCENT, mentorShare } from "@/lib/fee";
 import { focusPosition, stripFocus } from "@/lib/imageFocus";
+import { useUnsavedForm } from "@/lib/hooks/useUnsavedForm";
 import { previewHref } from "@/lib/mentorNav";
 import {
   BUNDLE_HOURS,
@@ -236,6 +237,9 @@ function RateCard({ rate, onSaved }: { rate: number | null; onSaved: () => void 
   const [text, setText] = useState(rate ? String(rate / 100) : "");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [savedText, setSavedText] = useState(text);
+  const { confirm, dialog } = useConfirm();
+  useUnsavedForm("rate", text, setText, text.trim() !== savedText.trim(), confirm);
   const cents = parseRateDollars(text);
   const bad = !!text.trim() && cents === null;
 
@@ -246,11 +250,15 @@ function RateCard({ rate, onSaved }: { rate: number | null; onSaved: () => void 
     const { ok, data } = await send("/api/offers", "PATCH", { rate: cents / 100 });
     setSaving(false);
     setMsg(ok ? { ok: true, text: "Saved. Prices that use your hourly rate are updated; existing orders keep what they paid." } : { ok: false, text: data.error || "Couldn't save" });
-    if (ok) onSaved();
+    if (ok) {
+      setSavedText(text);
+      onSaved();
+    }
   }
 
   return (
     <section id="rate" className="card stack" style={{ scrollMarginTop: 100 }}>
+      {dialog}
       <div className="stack-sm">
         <h2 className="block-title">Your Hourly Rate</h2>
         <span className="text-secondary">One rate for your time, in whole dollars, at least {money(RATE_MIN_CENTS)} and up to {money(RATE_MAX_CENTS)} an hour. You earn {100 - PLATFORM_FEE_PERCENT}% of every hour; MentorsMD keeps {PLATFORM_FEE_PERCENT}%.</span>
@@ -383,6 +391,10 @@ function BundleForm({ rate, bundle, preset, taken, onCancel, onSaved }: { rate: 
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const typed = JSON.stringify({ hours, rateText });
+  const [start] = useState(typed);
+  const { confirm, dialog } = useConfirm();
+  const forget = useUnsavedForm(`bundle-${bundle?.id ?? `new-${preset?.hours ?? ""}`}`, { hours, rateText }, (v) => { setHours(v.hours); setRateText(v.rateText); }, typed !== start, confirm);
   const own = ownRate(rateText);
   const effective = own === "bad" || own === null ? rate : own;
 
@@ -396,11 +408,13 @@ function BundleForm({ rate, bundle, preset, taken, onCancel, onSaved }: { rate: 
     const { ok, data } = await send(bundle ? `/api/gigs/${bundle.id}` : "/api/gigs", bundle ? "PATCH" : "POST", body);
     setSaving(false);
     if (!ok) return setError(data.error || "Couldn't save the bundle");
+    forget();
     onSaved();
   }
 
   return (
     <div className="card stack" style={{ borderColor: "var(--tint-2)", boxShadow: "var(--shadow-sm)" }}>
+      {dialog}
       <b className="card-title">{bundle ? "Edit Bundle" : "New Hour Bundle"}</b>
       <div className="field" style={{ marginBottom: 0 }}>
         <span className="field-label">Hours</span>
@@ -416,7 +430,7 @@ function BundleForm({ rate, bundle, preset, taken, onCancel, onSaved }: { rate: 
       {error && <div role="alert" className="alert alert-danger">{error}</div>}
       <div className="row">
         <button className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : bundle ? "Save Bundle" : "Add Bundle"}</button>
-        <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-ghost" onClick={() => { forget(); onCancel(); }}>Cancel</button>
       </div>
     </div>
   );
@@ -537,6 +551,9 @@ function PackageForm({ rate, initial, gigId, onCancel, onSaved }: { rate: number
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (patch: Partial<PkgForm>) => setF((prev) => ({ ...prev, ...patch }));
+  const [start] = useState(() => JSON.stringify(initial));
+  const { confirm, dialog } = useConfirm();
+  const forget = useUnsavedForm(`package-${gigId ?? `new-${initial.title}`}`, f, setF, JSON.stringify(f) !== start, confirm);
   const words = countWords(f.description);
   const minutes = Math.round(Number(f.hours) * 60);
   const hoursOk = Number.isFinite(minutes) && minutes % 30 === 0 && minutes >= PACKAGE_MIN_MINUTES && minutes <= PACKAGE_MAX_MINUTES;
@@ -572,11 +589,13 @@ function PackageForm({ rate, initial, gigId, onCancel, onSaved }: { rate: number
     const { ok, data } = await send(gigId ? `/api/gigs/${gigId}` : "/api/gigs", gigId ? "PATCH" : "POST", body);
     setSaving(false);
     if (!ok) return setError(data.error || "Couldn't save the package");
+    forget();
     onSaved();
   }
 
   return (
     <div className="card stack" style={{ borderColor: "var(--tint-2)", boxShadow: "var(--shadow-sm)" }}>
+      {dialog}
       <b className="card-title">{gigId ? "Edit Package" : "New Package"}</b>
       <label className="field" style={{ marginBottom: 0 }}>
         <span className="field-label">Title<span className="req" aria-hidden="true"> *</span></span>
@@ -628,7 +647,7 @@ function PackageForm({ rate, initial, gigId, onCancel, onSaved }: { rate: number
       {error && <div role="alert" className="alert alert-danger">{error}</div>}
       <div className="row">
         <button className="btn btn-primary" disabled={saving} onClick={save}>{saving ? "Saving…" : gigId ? "Save Package" : "Publish Package"}</button>
-        <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-ghost" onClick={() => { forget(); onCancel(); }}>Cancel</button>
       </div>
     </div>
   );

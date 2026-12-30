@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { latestMessages, recentConversationIds } from "@/lib/latestMessages";
 import { getSession } from "@/lib/session";
 import { packagesFor } from "@/lib/packageViews";
 import { mentorPayoutSummary } from "@/lib/payouts";
@@ -56,11 +57,12 @@ export async function GET(req: Request) {
     mentorPayoutSummary(userId),
     packagesFor(userId, "SELLER"),
     prisma.gig.findMany({ where: { sellerId: userId, OR: [{ active: true }, { kind: "HOURLY" }] }, select: { kind: true, format: true }, take: 500 }),
-    prisma.conversation.findMany({
-      where: { sellerId: userId },
-      select: { id: true, sellerUnread: true, buyer: { select: { name: true } }, messages: { orderBy: { createdAt: "desc" }, take: 1, select: { senderId: true, createdAt: true } } },
-      orderBy: { createdAt: "desc" },
-      take: 200,
+    recentConversationIds(userId, "sellerId").then(async (ids) => {
+      const [rows, latest] = await Promise.all([
+        prisma.conversation.findMany({ where: { id: { in: ids } }, select: { id: true, sellerUnread: true, buyer: { select: { name: true } } } }),
+        latestMessages("conversationId", ids),
+      ]);
+      return rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)).map((c) => ({ ...c, last: latest.find((m) => m.conversationId === c.id) }));
     }),
     prisma.callBooking.findMany({
       where: {
@@ -82,11 +84,10 @@ export async function GET(req: Request) {
   // Students waiting on a reply: the last message is theirs, and it's
   // unread or from the last 7 days.
   const waiting = convos
-    .filter((c) => {
-      const last = c.messages[0];
+    .filter(({ last, ...c }) => {
       return last && last.senderId !== userId && (c.sellerUnread > 0 || now.getTime() - last.createdAt.getTime() < 7 * DAY);
     })
-    .map((c) => ({ conversationId: c.id, studentName: c.buyer?.name || "", lastAt: c.messages[0].createdAt }));
+    .map((c) => ({ conversationId: c.id, studentName: c.buyer?.name || "", lastAt: c.last!.createdAt }));
 
   return NextResponse.json({
     profile: { id: me.id, name: me.name, hourlyRateCents: me.hourlyRateCents, hasAvailability: hasAvailability(me.weeklyHours), progress: profileProgress(me as any), listed: isMentorListed(me) },

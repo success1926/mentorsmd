@@ -219,6 +219,8 @@ export async function resolveFlag(flagId: string, adminId: string, action: FlagA
       where: { id: subject.id },
       data: { profileStatus: "REMOVED", removedAt: new Date(), removedReason: note!.trim().slice(0, 1000), removedByAdmin: true },
     });
+    const { cancelIntroCallsOf } = await import("@/lib/introCalls"); // imports this file
+    await cancelIntroCallsOf(subject.id, adminId);
     summary = `Removed ${who}: ${flag.reason}`;
   }
 

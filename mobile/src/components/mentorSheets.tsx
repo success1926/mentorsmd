@@ -214,7 +214,8 @@ export function CallSheet({ call, onChanged }: { call: CallRowData; onChanged: (
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
   const intro = call.kind === "INTRO" || !call.orderId;
-  const late = isLateChange(call);
+  // Less than 24 hours to go, to the call or to the new time picked.
+  const late = isLateChange(call) || (!!picked && new Date(picked).getTime() - Date.now() < CANCEL_CUTOFF_HOURS * 3600_000);
   const blocked = useBlocked(call.withId || undefined);
   const changeable = canChangeOnline(call) || blocked;
   const who = firstName(call.withName) || "the student";

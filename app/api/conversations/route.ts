@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
+import { latestMessages, recentConversationIds } from "@/lib/latestMessages";
 import { DEMO_ONLY, canMeet, isDemo } from "@/lib/demo";
 import { blockBetween } from "@/lib/blocks";
 import { gateBlockReason } from "@/lib/gate";
@@ -82,21 +83,18 @@ export async function GET() {
   const userId = signedIn.id;
   const role = signedIn.role;
 
-  const conversations = await prisma.conversation.findMany({
-    where: role === "SELLER" ? { sellerId: userId } : { buyerId: userId },
+  // Most recent activity first (a conversation's own createdAt never changes).
+  const recent = await recentConversationIds(userId, role === "SELLER" ? "sellerId" : "buyerId");
+  const [rows, latest] = await Promise.all([prisma.conversation.findMany({
+    where: { id: { in: recent } },
     include: {
       buyer: { select: { id: true, name: true, photoUrl: true, minorStatus: true } },
       seller: { select: { id: true, name: true, credential: true, photoUrl: true } },
-      messages: { orderBy: { createdAt: "desc" }, take: 1 },
     },
-    orderBy: { createdAt: "desc" },
-    take: 200,
-  });
-
-  // Most recent activity first (a conversation's own createdAt never
-  // changes, so sort by its latest message instead).
-  const last = (c: (typeof conversations)[number]) => (c.messages[0]?.createdAt ?? c.createdAt).getTime();
-  conversations.sort((a, b) => last(b) - last(a));
+  }), latestMessages("conversationId", recent)]);
+  const conversations = rows
+    .map((c) => ({ ...c, messages: latest.filter((m) => m.conversationId === c.id) }))
+    .sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id));
 
   // The context line under each name (redesign Oct 2026): the active
   // package and its hours left, or a booked intro call.

@@ -5,6 +5,7 @@
 // call" (from hours, or pay-per-call), "Add Hours", the 48-hour decision
 // banner, the package's own message thread with shared files, the hours
 // log, and the mentor's "Log written work" form.
+import { useBackFromStripe } from "@/lib/hooks/useBackFromStripe";
 import { CheckoutRules } from "@/components/OnsiteRules";
 import { PlanPicker } from "@/components/notebook/PlanPicker";
 import type { Plan } from "@/lib/notebook/plan";
@@ -222,6 +223,7 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
   }, [open]);
   const [plan, setPlan] = useState<Plan>({ services: [], note: "" });
   const [rules, setRules] = useState(false); // lib/onsiteRules.ts
+  useBackFromStripe(() => setBusy(false));
   const rate = order.rateCents || 0;
   const price = priceFor(hours * 60, rate);
   // The same split checkout makes (at least 50 cents on the card when credit
@@ -562,7 +564,7 @@ export function LogWrittenWork({ order, onLogged }: { order: any; onLogged: () =
         ))}
         <input type="date" className="input" style={{ marginBottom: 0, width: "auto" }} value={day} max={today} onChange={(e) => setDay(e.target.value)} aria-label="Day the work was done" />
       </div>
-      <textarea className="input" style={{ marginBottom: 0 }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you worked on, e.g. Edited the second draft of the personal statement." aria-label="Note" />
+      <textarea className="input" style={{ marginBottom: 0 }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you worked on, e.g. Commented on the second draft of the personal statement." aria-label="Note" />
       <div className="row-wrap">
         <input type="file" ref={fileRef} style={{ display: "none" }} accept=".pdf,.doc,.docx" onChange={(e) => { setFile(e.target.files?.[0] || null); e.target.value = ""; }} />
         <button className="btn btn-sm btn-ghost" onClick={() => fileRef.current?.click()}>📎 {file ? file.name : "Attach a File (Optional)"}</button>

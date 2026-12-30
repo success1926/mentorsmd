@@ -19,7 +19,13 @@ const resend = {
     // Throwing here makes failures visible (logs, the invite warning, etc).
     send: async (...args: Parameters<Resend["emails"]["send"]>) => {
       if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY);
-      const result = await _resend.emails.send(...args);
+      let result = await _resend.emails.send(...args);
+      // Too many at once (Resend's limit per second): nothing was sent, so
+      // wait a moment and try again.
+      for (let i = 0; i < 3 && result.error?.name === "rate_limit_exceeded"; i++) {
+        await new Promise((r) => setTimeout(r, 700 * (i + 1) + Math.random() * 500));
+        result = await _resend.emails.send(...args);
+      }
       if (result.error) throw new Error(`Email send failed: ${result.error.message}`);
       return result;
     },

@@ -11,13 +11,16 @@
 //    package with them. They only comment on essays (main draft) and
 //    documents, and edit shared sheets and their own "Notes With" document
 //    (lib/writingRules.ts mentorCanEdit). They see only the comments between
-//    them and the student (other mentors' advice stays private).
+//    them and the student (other mentors' advice stays private). Nothing
+//    opens while a student under 18 is paused (no parent's consent).
 //  - admin (permission "writing"): everything, read-only, plus History.
 //  - parent (no account, a private link): files shared with a mentor, never
 //    "Only Me" ones, read-only, while the student has the switch on.
 // Pure rules (types, limits, counts) are in lib/writingRules.ts; what a
 // package adds to the Notebook is lib/notebookPlan.ts.
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { MINOR_PAUSED, STUDENT_PAUSED } from "@/lib/gate";
 import { blockBetween } from "@/lib/blocks";
 import { hoursSummary } from "@/lib/hours";
 import { htmlToParagraphs, htmlToText, mentorCanEdit, notesWith } from "@/lib/writingRules";
@@ -96,6 +99,9 @@ async function loadDocRow(id: string) {
   });
 }
 
+// A student under 18 whose parent or guardian hasn't consented, or withdrew.
+export const studentPaused = (minorStatus: string | null | undefined) => !!minorStatus && minorStatus !== "CONSENTED";
+
 export async function docForUser(id: string, user: { id: string; role: string }, adminCanRead = false): Promise<DocAccess | null> {
   const doc = await loadDocRow(id);
   if (!doc) return null;
@@ -104,13 +110,48 @@ export async function docForUser(id: string, user: { id: string; role: string },
   }
   if (user.role === "SELLER" && doc.shares.some((s) => s.mentorId === user.id)) {
     const access = await mentorAccess(user.id, doc.studentId);
-    if (!access) return null;
+    if (!access || studentPaused(doc.student.minorStatus)) return null;
     return { doc, viewer: "mentor", canEdit: mentorCanEdit(doc, user.id), canComment: doc.type !== "SHEET", canReply: true, mentorAccess: access };
   }
   if (user.role === "ADMIN" && adminCanRead) {
     return { doc, viewer: "admin", canEdit: false, canComment: false, canReply: false, mentorAccess: null };
   }
   return null;
+}
+
+// The answer when docForUser gives nothing: a mentor whose student is paused
+// is told so, anyone else gets "not found".
+export async function noFile(id: string, user: { id: string; role: string }, error = "File not found") {
+  const doc = user.role === "SELLER" ? await loadDocRow(id) : null;
+  const paused = doc && studentPaused(doc.student.minorStatus) && doc.shares.some((s) => s.mentorId === user.id) && (await mentorAccess(user.id, doc.studentId));
+  return paused ? NextResponse.json({ error: MINOR_PAUSED }, { status: 403 }) : NextResponse.json({ error }, { status: 404 });
+}
+
+// The mentors who can open this file right now (none: it's private).
+export async function sharedNow(doc: { studentId: string; shares: { mentorId: string }[] }) {
+  if (!doc.shares.length) return [];
+  const access = await mentorAccessForStudent(doc.studentId);
+  return doc.shares.map((s) => s.mentorId).filter((id) => access.get(id));
+}
+
+// Why someone can't save into a shared file right now, or null: a safety
+// hold on them, or the student is paused. The page shows it and keeps what
+// was typed; the student can stop sharing the file and carry on.
+export async function saveBlock(a: DocAccess, userId: string, mentorIds: string[]): Promise<string | null> {
+  if (!mentorIds.length) return null;
+  const own = a.viewer === "student" ? " Stop sharing it to keep working on it yourself." : "";
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { safetyHoldAt: true } });
+  if (u?.safetyHoldAt) return `Not saved: your account is paused while our team reviews it, so you can't change a shared file right now.${own}`;
+  if (studentPaused(a.doc.student.minorStatus)) return `Not saved: this file is shared, and your account is paused until your parent or guardian gives consent.${own}`;
+  return null;
+}
+
+// Why a student can't share files with a mentor right now, or null. (They can
+// always stop sharing.)
+export async function shareBlock(userId: string): Promise<string | null> {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { minorStatus: true, safetyHoldAt: true } });
+  if (studentPaused(u?.minorStatus)) return STUDENT_PAUSED;
+  return u?.safetyHoldAt ? "Your account is paused while our team reviews it, so you can't share files right now. Contact us if you have questions." : null;
 }
 
 // What a parent may see: the student's switch is on (and, for a student
@@ -277,8 +318,10 @@ export function anchorOf(html: string, quote: string, hint?: number) {
   const q = quote.replace(/\s+/g, " ").trim();
   if (!q) return -1;
   if (typeof hint === "number" && hint >= 0) {
-    const near = text.indexOf(q, Math.max(0, hint - 50));
-    if (near >= 0) return near;
+    // The copy closest to where they were picked.
+    let best = -1;
+    for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + 1)) if (best < 0 || Math.abs(i - hint) < Math.abs(best - hint)) best = i;
+    return best;
   }
   return text.indexOf(q);
 }
