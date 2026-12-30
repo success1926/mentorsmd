@@ -1,7 +1,7 @@
 "use client";
 
 // One Notebook file (lib/writing.ts docPayload): the same page for the student (writes, shares, asks for reviews), a
-// mentor (edits documents and sheets, comments, logs time) and an admin (reads everything). Parents read on their own
+// mentor (comments, edits sheets and shared notes, logs time) and an admin (reads everything). Parents read on their own
 // server-drawn page (components/notebook/ParentPages.tsx).
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -158,7 +158,7 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
 
       {mentor && data.requests[0] && <div className="nb-note"><b>{firstName(doc.student.name)} asked you to review this</b> on {fmtDateTime(data.requests[0].createdAt)}, about {minutesLabel(data.requests[0].estMinutes)}.{data.requests[0].note && <> “{data.requests[0].note}”</>} Log your time when you&apos;re done.</div>}
       {student && data.requests.map((r) => <div key={r.id} className="nb-note">Waiting on {firstName(r.mentorName)} since {fmtDateTime(r.createdAt)}, about {minutesLabel(r.estMinutes)}. <button type="button" className="btn-link link" onClick={() => act(async () => { await post("/remind", { mentorId: r.mentorId }); toast(`Reminder sent to ${firstName(r.mentorName)}`); await load(); })}>Send a Reminder</button></div>)}
-      {mentor && essay && <div className="nb-note"><LockIcon size={16} /> You can comment on this essay. Only {firstName(doc.student.name)} can change the words.</div>}
+      {mentor && !editable && <div className="nb-note"><LockIcon size={16} /> You can comment on this {essay ? "essay" : "document"}. Only {firstName(doc.student.name)} can change the words.</div>}
       {admin && <div className="nb-note"><LockIcon size={16} /> Read only. The MentorsMD team can see every draft and comment, but can&apos;t change them.</div>}
 
       {essay && data.drafts.length + (student ? 1 : 0) > 1 && (

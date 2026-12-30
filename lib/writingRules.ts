@@ -3,8 +3,9 @@
 // import in the browser. The server side (who can see what, saving, emails)
 // is lib/writing.ts; what a package fills in is lib/notebook/plan.ts.
 
-// ESSAY: the student's own writing; mentors comment, never edit.
-// DOC and SHEET: mentors it's shared with edit it too.
+// ESSAY and DOC: the student's own writing; mentors comment, never edit
+// (documents since Dec 29 2026). SHEET: mentors it's shared with edit it too.
+// The one document a mentor also writes in is "Notes With <mentor>".
 export const FILE_TYPES = [
   { key: "DOC", label: "Document" },
   { key: "SHEET", label: "Sheet" },
@@ -12,6 +13,10 @@ export const FILE_TYPES = [
 ] as const;
 export type FileType = (typeof FILE_TYPES)[number]["key"];
 export const isFileType = (t: unknown): t is FileType => FILE_TYPES.some((x) => x.key === t);
+// "Notes With <mentor>", made when they booked: whose notes they are, or null.
+export const notesWith = (f: { type: string; planKey: string | null; planMentorId: string | null }) => (f.type === "DOC" && f.planKey === "NOTES" ? f.planMentorId : null);
+// Whether a mentor it's shared with may change what's in a file.
+export const mentorCanEdit = (f: { type: string; planKey: string | null; planMentorId: string | null }, mentorId: string) => f.type === "SHEET" || notesWith(f) === mentorId;
 export const typeLabel = (t: string) => FILE_TYPES.find((x) => x.key === t)?.label || "Essay";
 
 export const WRITING_KINDS = [
