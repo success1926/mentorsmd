@@ -311,6 +311,8 @@ body:has(.area-shell) { background: #FAF9FD; }
   .area-close { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 0; border-radius: 8px; background: none; color: #fff; font-size: 28px; line-height: 1; cursor: pointer; }
   .area-burger { display: inline-flex; flex-shrink: 0; }
   .area-top { top: 0; padding-top: calc(9px + env(safe-area-inset-top, 0px)); }
+  /* Android's web view doesn't blur, so words showed through the bar. */
+  .area-top::before { background: rgba(250, 249, 253, 0.98); }
   .area-side .mentor-link, .area-side .adm-link { min-height: 44px; }
 }
 @media (max-width: 720px) {
@@ -446,8 +448,10 @@ body:has(.area-shell) { background: #FAF9FD; }
   .area-main .credit-row > .text-muted { grid-column: 1; grid-row: 2; }
   .area-main .credit-row > b { grid-column: 2; grid-row: 1; }
 }
+@media (max-width: 640px) {
+  .area-main .time-input::-webkit-calendar-picker-indicator { display: none; } /* it covered AM/PM; tapping the box still opens the clock */
+}
 @media (max-width: 360px) {
   .ar-nums-line b { font-size: 26px; white-space: nowrap; }
   .area-main .time-input { width: 88px; padding: 8px 2px; font-size: 16px; }
-  .area-main .time-input::-webkit-calendar-picker-indicator { display: none; }
 }

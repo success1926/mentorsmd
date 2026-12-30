@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { unreadFor } from "@/lib/unread";
 import { isMentorListed, isMentorVisible } from "@/lib/mentor";
 import { profileFieldsSelect, profileProgress } from "@/lib/profileCompleteness";
+import { CYCLE_RESULTS_ON } from "@/lib/cycleResults";
 import { creditBalance } from "@/lib/credit";
 import { isStudentProfileFilled, profileFromRow, studentProfileSelect } from "@/lib/studentProfile";
 import { getSession, sessionUser } from "@/lib/session";
@@ -81,5 +82,5 @@ async function studentStatus(userId: string, name: string) {
     }),
     creditBalance(userId),
   ]);
-  return { name: me?.name || name, photoUrl: me?.photoUrl || null, activePackages, waiting, upcomingCalls, creditCents, profileFilled: me ? isStudentProfileFilled(profileFromRow(me)) : false };
+  return { name: me?.name || name, photoUrl: me?.photoUrl || null, activePackages, waiting, upcomingCalls, creditCents, cycleResults: CYCLE_RESULTS_ON, profileFilled: me ? isStudentProfileFilled(profileFromRow(me)) : false };
 }

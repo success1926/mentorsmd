@@ -414,13 +414,15 @@ export async function fulfilOrderPayment(orderId: string, payment: Stripe.Checko
   const ref = typeof payment === "string" ? payment : payment.id;
   const fundsAvailableAt = await fundsAvailableFor(payment);
   const claim = await prisma.order.updateMany({
-    where: { id: orderId, status: "PENDING_PAYMENT" },
+    where: { id: orderId, status: "PENDING_PAYMENT", buyer: { deletedAt: null } },
     data: { status: "IN_ESCROW", fundsAvailableAt, stripePaymentIntentId: ref, paidAt: new Date() },
   });
   if (claim.count === 1) {
     await afterOrderPaid(orderId);
     return;
   }
+  // The account was deleted before the payment arrived: nobody could use the package.
+  if (await prisma.order.count({ where: { id: orderId, status: "PENDING_PAYMENT", buyer: { deletedAt: { not: null } } } })) await cancelUnpaid({ orderId }, "The account was deleted");
   const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, amount: true, creditAppliedCents: true, buyerId: true } });
   if (order?.status === "CANCELLED") {
     // Paid after we cancelled it (shouldn't happen: a cancelled page is
@@ -465,6 +467,7 @@ async function reserveTopUp(student: Buyer, orderId: string, hours: unknown, raw
   // the account gate and blocks still apply.
   const gate = await gateBlockReason(student.id);
   if (gate) throw new CheckoutError(gate, 403, "ACCOUNT_GATE");
+  if (await prisma.user.count({ where: { id: student.id, safetyHoldAt: { not: null } } })) throw new CheckoutError("Your account is paused while our team reviews it.", 403);
   const blocks = await blockBetween(student.id, order.sellerId);
   if (blocks.iBlocked || blocks.theyBlocked) throw new CheckoutError("You can't add hours with this mentor.", 403);
   const minutes = hours * 60;
@@ -556,9 +559,13 @@ export async function applyTopUp(topUpId: string, payment: Stripe.Checkout.Sessi
     // settled or refunded since. Then the hours aren't added (they'd be
     // unusable, or paid to the mentor as "unused") and an admin refunds it.
     const added = await tx.order.updateMany({
-      where: { id: topUp.orderId, status: "IN_ESCROW", approvedAt: null },
+      where: { id: topUp.orderId, status: "IN_ESCROW", approvedAt: null, buyer: { deletedAt: null } },
       data: { minutesPurchased: { increment: topUp.minutes } },
     });
+    // Marked complete and waiting on the student: buying more hours means
+    // they're carrying on, so it's open again. Otherwise it would approve
+    // itself and pay the new hours to the mentor unused.
+    if (added.count) await tx.order.updateMany({ where: { id: topUp.orderId, disputed: false, markedCompleteAt: { not: null } }, data: { markedCompleteAt: null, responseDeadline: null } });
     if (!added.count) {
       await owedToStudent({
         key: `topup:${topUp.id}`,
@@ -716,6 +723,35 @@ export async function cancelFromStripePage(studentId: string, target: { orderId?
 // ---------- The phone app's payment sheet ----------
 
 type AppTarget = { orderId?: string; topUpId?: string };
+
+// Before an account is deleted: every checkout it left open is closed on
+// Stripe first, so it can't be paid afterwards. False when one was just
+// paid, is being processed, or couldn't be confirmed closed.
+export async function closeOpenCheckouts(studentId: string): Promise<boolean> {
+  const [orders, topUps] = await Promise.all([
+    prisma.order.findMany({ where: { buyerId: studentId, status: "PENDING_PAYMENT", kind: { not: null } }, select: { id: true, stripePaymentIntentId: true } }),
+    prisma.hourTopUp.findMany({ where: { buyerId: studentId, status: "PENDING" }, select: { id: true, stripeSessionId: true, stripePaymentIntentId: true } }),
+  ]);
+  const open = [...orders.map((o) => ({ target: { orderId: o.id }, ref: o.stripePaymentIntentId })), ...topUps.map((t) => ({ target: { topUpId: t.id }, ref: t.stripeSessionId ?? t.stripePaymentIntentId }))];
+  for (const { target, ref } of open) {
+    if (ref?.startsWith("pi_")) {
+      if ((await closeAppPayment(target, ref)) !== "cancelled") return false;
+      continue;
+    }
+    if (ref) {
+      try {
+        const s = await stripe.checkout.sessions.retrieve(ref);
+        if (s.status === "complete") return false;
+        if (s.status === "open") await stripe.checkout.sessions.expire(ref);
+      } catch (err) {
+        console.error("Couldn't close a checkout before deleting an account", err);
+        return false;
+      }
+    }
+    await cancelUnpaid(target, "The account was deleted");
+  }
+  return true;
+}
 // Sheets left open longer than this are cancelled (and the credit given back).
 const APP_PAYMENT_MINUTES = 60;
 

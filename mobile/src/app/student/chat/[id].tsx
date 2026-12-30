@@ -7,7 +7,7 @@ import { MessageList, toNewest, type Msg } from "../../../components/messages";
 import { RulesBanner } from "../../../components/rules";
 import { useSafetySheet } from "../../../components/safety";
 import { useRefresh } from "../../../components/shared";
-import { afterSend, Bubble, FChip, Hdr, Link, LoadError, Loading, RowV, Screen, Small } from "../../../components/ui";
+import { afterSend, Btn, Bubble, Card, FChip, Hdr, Link, LoadError, Loading, Note, RowV, Screen, Small } from "../../../components/ui";
 import { api, ApiError, errorText, useApi } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { firstName } from "../../../lib/format";
@@ -20,6 +20,28 @@ type Ctx = {
 
 // One conversation with a mentor (/api/conversations/[id]/messages).
 // New messages are checked every 5 seconds while it's open.
+function ConfirmEmail({ onConfirmed }: { onConfirmed: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("We sent a link to your email when you signed up.");
+  const resend = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ alreadyConfirmed?: boolean }>("/api/email/send-verification", { method: "POST" });
+      if (r.alreadyConfirmed) return onConfirmed();
+      setNote("Sent! Open the link in the email, then come back here.");
+    } catch (e) {
+      setNote(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card tone="tint">
+      <Note ink>Confirm your email to message mentors. {note}</Note>
+      <Btn kind="line" sm label={busy ? "Sending…" : "Resend the Link"} disabled={busy} onPress={resend} />
+    </Card>
+  );
+}
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -77,6 +99,7 @@ export default function Chat() {
       <>
         {warnings ? <WarningsCard warnings={warnings} busy={sending} onEdit={() => setWarnings(null)} onSendAnyway={() => send(true)} /> : null}
         <ErrText>{error}</ErrText>
+        {ctx.data.safety.emailConfirmed ? null : <ConfirmEmail onConfirmed={() => { setError(null); ctx.reload(); }} />}
         {mentor ? (
           <RowV gap={8}>
             {!hasPackage && intro.data?.canBookIntro ? <FChip label="Book Free Intro Call" onPress={() => router.push(`/student/book?m=${encodeURIComponent(mentor.id)}&kind=intro&name=${encodeURIComponent(mentor.name)}`)} /> : null}

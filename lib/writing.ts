@@ -21,7 +21,7 @@ import { prisma } from "@/lib/prisma";
 import { blockBetween } from "@/lib/blocks";
 import { hoursSummary } from "@/lib/hours";
 import { htmlToParagraphs, htmlToText, mentorCanEdit, notesWith } from "@/lib/writingRules";
-import { type SheetData, sameSheet, shownRows } from "@/lib/notebook/sheet";
+import { type SheetData, sameSheet, shownAll } from "@/lib/notebook/sheet";
 import type { Prisma } from "@prisma/client";
 
 export type WritingViewer = "student" | "mentor" | "admin" | "parent";
@@ -205,7 +205,7 @@ export async function docPayload(a: DocAccess, meId: string | null) {
     canComment: a.canComment,
     canReply: a.canReply,
     mentorAccess: a.mentorAccess,
-    drafts: drafts.map((d) => ({ id: d.id, name: d.name, isMain: d.isMain, html: d.html, sheet: (d.sheet as SheetData | null) ?? null, version: d.version, paragraphs: d.sheet ? shownRows(d.sheet as SheetData).filter((r) => r.some(Boolean)).map((r) => r.filter(Boolean).join(" · ")) : htmlToParagraphs(d.html), updatedAt: d.updatedAt })),
+    drafts: drafts.map((d) => ({ id: d.id, name: d.name, isMain: d.isMain, html: d.html, sheet: (d.sheet as SheetData | null) ?? null, version: d.version, paragraphs: d.sheet ? shownAll(d.sheet as SheetData).filter((r) => r.some(Boolean)).map((r) => r.filter(Boolean).join(" · ")) : htmlToParagraphs(d.html), updatedAt: d.updatedAt })),
     threads: threadsRaw.map((t) => ({
       id: t.id,
       quote: t.quote,

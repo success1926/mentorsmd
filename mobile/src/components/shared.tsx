@@ -12,9 +12,11 @@ import { useAuth } from "../lib/auth";
 import { PlanPicker, planProblem, type Plan } from "./plan";
 import { checkoutTick } from "../lib/rules";
 import { RulesPenalty, TickBox } from "./rules";
+import { useBlocked, useRefresh } from "./refresh";
 import { useConfirm, WarningsCard, warningsOf, type Warning } from "./mentorSheets";
 import { callMinutes, canChangeOnline, dayNum, dow, hoursSummary, JOIN_OPENS_MINUTES_BEFORE, joinState, pkgTitle, shortHours, splitCredit, type Pkg } from "../lib/orders";
 import { fmtDateTime, fmtDay, fmtTime, initialsOf } from "../lib/format";
+export { useRefresh } from "./refresh";
 
 // One of the student's packages (from /api/packages), with hours left.
 export function PkgCard({ p }: { p: Pkg }) {
@@ -61,7 +63,18 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // the sheet cancels the payment and gives any credit back. We only say
 // "nothing was charged" when the website confirms the cancel
 // (/api/app/checkout/cancel answers "cancelled" | "paid" | "pending").
+// One at a time: a second one would cancel the first one's payment.
+let paying = false;
 export async function runCheckout(what: CheckoutWhat): Promise<CheckoutResult> {
+  if (paying) throw new Error("A payment is already open. Finish or close it first.");
+  paying = true;
+  try {
+    return await checkout(what);
+  } finally {
+    paying = false;
+  }
+}
+async function checkout(what: CheckoutWhat): Promise<CheckoutResult> {
   const r = await api<CheckoutStart>("/api/app/checkout", { body: { ...what, rules: true } });
   if (r.paid) return { status: "paid", orderId: r.orderId };
   const target = r.topUpId ? { topUpId: r.topUpId } : { orderId: r.orderId };
@@ -126,7 +139,7 @@ export function usePaySheet() {
 // `failed`: why the last try didn't go through, when the sheet opens again.
 function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
   const c = useColors();
-  const { openSheet, closeSheet, toast } = useOverlay();
+  const { openSheet, closeSheet, toast, setCover } = useOverlay();
   const router = useRouter();
   const credit = useApi<{ balanceCents: number }>("/api/me/credit");
   const [busy, setBusy] = useState(false);
@@ -148,8 +161,10 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
     try {
       // Stripe's sheet can't open over this one.
       closeSheet();
+      setCover(split.chargeCents > 0 ? "Opening payment…" : "Paying with your credit…");
       if (split.chargeCents > 0) await wait(450);
       const r = await runCheckout(what);
+      setCover(null);
       if (r.status === "cancelled") return toast("Payment cancelled. Nothing was charged.");
       if (r.status === "checking") {
         toast(CHECKING_MESSAGE);
@@ -164,9 +179,11 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
       // Back to this sheet with the reason, once Stripe's sheet has closed.
       item.onFailed?.();
       const why = errorText(e);
+      setCover(null);
       await wait(450);
       openSheet(() => <PaySheet item={{ ...item, what }} failed={why} />);
     } finally {
+      setCover(null);
       setBusy(false);
     }
   };
@@ -247,7 +264,7 @@ export function SlotPicker({ slots, value, onChange }: { slots: string[]; value:
 
 // ---------- moving or cancelling a call ----------
 // A call from /api/me/calendar (or a package's calls).
-export type MoveCall = { id: string; startTime: string; endTime: string; orderId: string | null; kind?: string | null; withName?: string };
+export type MoveCall = { id: string; startTime: string; endTime: string; orderId: string | null; kind?: string | null; withName?: string; withId?: string };
 
 // Move or cancel a booked call, for the student or the mentor. Package calls
 // move to another open time (inside 24 hours a reason is needed, and it's
@@ -262,6 +279,7 @@ export function MoveSheet({ call, onChanged }: { call?: MoveCall; onChanged?: ()
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
+  const blocked = useBlocked(call?.withId);
   if (!call) {
     return (
       <>
@@ -272,6 +290,7 @@ export function MoveSheet({ call, onChanged }: { call?: MoveCall; onChanged?: ()
     );
   }
   const early = canChangeOnline(call);
+  const canCancel = early || (blocked && new Date(call.startTime).getTime() > Date.now());
   const run = async (fn: () => Promise<unknown>, done: string) => {
     setBusy(true);
     setError(null);
@@ -316,8 +335,8 @@ export function MoveSheet({ call, onChanged }: { call?: MoveCall; onChanged?: ()
       <H>{intro ? "Your Intro Call" : "Move This Call"}</H>
       <Note>{fmtDateTime(call.startTime)}{call.withName ? ` · with ${call.withName}` : ""}</Note>
       {intro ? (
-        early ? <Note>Intro calls can’t be moved. Cancel it and book a new time instead.</Note> : <Note>It’s less than 24 hours away, so it can’t be cancelled in the app. Message the other person, or contact us.</Note>
-      ) : (
+        canCancel ? <Note>{blocked ? "You and this person can’t call each other any more. Cancel the call below." : "Intro calls can’t be moved. Cancel it and book a new time instead."}</Note> : <Note>It’s less than 24 hours away, so it can’t be cancelled in the app. Message the other person, or contact us.</Note>
+      ) : blocked ? <Note>You and this person can’t call each other any more.{canCancel ? " Cancel the call and its hours go back on the package." : ""}</Note> : (
         <>
           <Note>{early ? "It’s more than 24 hours away, so no reason is needed." : "It’s less than 24 hours away: say why you need to move it. Your reason is sent as a message."}</Note>
           {slots.loading && !slots.data ? <Loading label="Loading open times" /> : slots.error ? (
@@ -331,7 +350,7 @@ export function MoveSheet({ call, onChanged }: { call?: MoveCall; onChanged?: ()
         </>
       )}
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      {early ? <Link red label={intro ? "Cancel the Intro Call" : "Cancel the Call"} onPress={busy ? undefined : cancel} /> : !intro ? <Small>Calls can’t be cancelled in the app within 24 hours of the start.</Small> : null}
+      {canCancel ? <Link red label={intro ? "Cancel the Intro Call" : "Cancel the Call"} onPress={busy ? undefined : cancel} /> : !intro ? <Small>Calls can’t be cancelled in the app within 24 hours of the start.</Small> : null}
       <Btn kind="line" label="Close" onPress={closeSheet} />
     </>
   );
@@ -496,20 +515,6 @@ export function SettingsScreenBody({ role }: { role: "student" | "mentor" }) {
   );
 }
 
-// Reloads a screen's data each time it comes back into view (or the app
-// comes back to the front on it), and every `everyMs` while it's on screen (e.g. the unread count, an open chat).
-export function useRefresh(reload: () => void, everyMs?: number) {
-  const focused = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (focused.current) reload();
-      focused.current = true;
-      const sub = AppState.addEventListener("change", (s) => { if (s === "active") reload(); });
-      const t = everyMs ? setInterval(reload, everyMs) : null;
-      return () => { sub.remove(); if (t) clearInterval(t); };
-    }, [reload, everyMs])
-  );
-}
 
 // A call from /api/me/calendar.
 export type CalCall = MoveCall & { title: string; withName: string; withId: string; withRole: string; withPhotoUrl?: string | null; disputed?: boolean };

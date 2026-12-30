@@ -13,7 +13,7 @@ import { firstName, fmtDateTime } from "@/lib/format";
 import { onLive } from "@/lib/realtimeClient";
 import { EVENT_LABEL, LIMITS, countOf, htmlToText, minutesLabel, unitLabel } from "@/lib/writingRules";
 import { countLine, fitsFor, wordDiff } from "@/lib/notebook/tools";
-import { type SheetData, shownRows, toTsv } from "@/lib/notebook/sheet";
+import { type SheetData, shownAll, toTsv } from "@/lib/notebook/sheet";
 import { act, bulk, send } from "./api";
 import Dialog from "./Dialog";
 import { AskDialog, LogDialog, MoveDialog, ShareDialog, useRun } from "./dialogs";
@@ -23,11 +23,13 @@ import { printDoc } from "./editor/printDoc";
 import { Chevron, CommentIcon, ExpandIcon, LockIcon } from "./icons";
 import { ClashBar, SavedLine, useLiveDraft } from "./live";
 import Menu from "./Menu";
-import { PlainSheet } from "./PlainSheet";
+import { PlainSheet, SheetChanges } from "./PlainSheet";
 import { toast } from "./toast";
 import type { Draft, FilePayload, Folder, Thread } from "./types";
 
 const DraftEditor = dynamic(() => import("./editor/DraftEditor"), { ssr: false, loading: () => <div className="wr-page" aria-busy="true" /> }) as typeof import("./editor/DraftEditor").default;
+// Inside the phone app's own window there is nothing to print with.
+const inApp = () => typeof window !== "undefined" && "ReactNativeWebView" in window;
 const SheetEditor = dynamic(() => import("./SheetEditor"), { ssr: false, loading: () => <LoadingBlock lines={8} /> });
 const HOME = "/dashboard/notebook";
 
@@ -46,6 +48,7 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
   const [folders, setFolders] = useState<Folder[]>([]);
   const editor = useRef<DraftEditorHandle>(null);
   const grid = useRef<SheetData | null>(null);
+  const tab = useRef(0); // the tab that's open, for its CSV
   const loaded = useRef(false);
   const { confirm, ask, dialog } = useConfirm();
 
@@ -90,10 +93,10 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
   const open = threads.filter((t) => !t.resolvedAt), resolved = threads.filter((t) => t.resolvedAt);
   const post = (path: string, body: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") => send(`/api/writing/${docId}${path}`, body, method);
   const settle = async () => { if (await flush(draft.id)) return true; toast("Not saved yet, so we stayed here. Check your connection.", { error: true }); return false; };
-  const words = () => (sheet ? toTsv(shownRows(grid.current ?? draft.sheet!)) : text);
+  const words = () => (sheet ? toTsv(shownAll(grid.current ?? draft.sheet!)) : text);
   const back = admin ? { href: "/admin/writing", label: "All Files" } : mentor ? { href: `${HOME}?student=${doc.student.id}`, label: doc.student.name } : doc.folderId ? { href: `${HOME}?folder=${doc.folderId}`, label: doc.folderName! } : { href: HOME, label: "My Notebook" };
   const logged = data.hours.reduce((n, h) => n + h.minutes, 0);
-  const download = async (format: string) => { if (!editable || (await settle())) window.location.href = `/api/files/notebook/${docId}/${format}${main ? "" : `?draft=${draft.id}`}`; };
+  const download = async (format: string) => { if (!editable || (await settle())) window.location.href = `/api/files/notebook/${docId}/${format}?${new URLSearchParams({ ...(main ? {} : { draft: draft.id }), ...(format === "csv" ? { tab: String(tab.current) } : {}) })}`; };
   const canAsk = student && !final && doc.shares.some((s) => data.shareable.some((m) => m.id === s.mentorId) && !data.requests.some((r) => r.mentorId === s.mentorId));
   const comment = () => {
     if (!main) return toast("Comments go on the main draft. Switch to it first.", { ms: 4200 });
@@ -130,8 +133,8 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
                     {student && <button type="button" onClick={go(() => act(async () => { const r = await fetch("/api/writing", { cache: "no-store" }); setFolders((await r.json()).folders ?? []); setModal("move"); }))}>Move</button>}
                     <button type="button" onClick={go(() => navigator.clipboard.writeText(words()).then(() => toast("Text copied"), () => toast("Couldn't copy the text.", { error: true })))}>Copy All Text</button>
                     <hr />
-                    {sheet ? <><button type="button" onClick={go(() => download("xlsx"))}>Download for Excel</button><button type="button" onClick={go(() => download("csv"))}>Download as CSV</button></>
-                      : <><button type="button" onClick={go(() => download("docx"))}>Download for Word</button><button type="button" onClick={go(() => printDoc(newest(draft.id, draft.version, { html: draft.html }).html))}>Print or Save as PDF</button></>}
+                    {sheet ? <><button type="button" onClick={go(() => download("xlsx"))}>Download for Excel</button><button type="button" onClick={go(() => download("csv"))}>Download This Tab as CSV</button></>
+                      : <><button type="button" onClick={go(() => download("docx"))}>Download for Word</button>{!inApp() && <button type="button" onClick={go(() => printDoc(newest(draft.id, draft.version, { html: draft.html }).html))}>Print or Save as PDF</button>}</>}
                     {!admin && (student || editable) && <><hr /><button type="button" onClick={go(async () => { if (await settle()) setModal("versions"); })}>Earlier Versions</button></>}
                     {essay && data.drafts.length > 1 && <button type="button" onClick={go(async () => { if (!editable || (await settle())) { await load(); setModal("compare"); } })}>Compare Drafts</button>}
                     {student && essay && <button type="button" onClick={go(() => setModal("limit"))}>Set a Length Limit</button>}
@@ -184,7 +187,7 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
       )}
 
       {sheet ? (
-        <SheetEditor key={draft.id} docId={docId} draftId={draft.id} name={doc.title} sheet={draft.sheet ?? { cols: [""], rows: [[""]] }} version={draft.version} editable={editable} onChange={(g) => { grid.current = g; }} />
+        <SheetEditor key={draft.id} docId={docId} draftId={draft.id} name={doc.title} sheet={draft.sheet ?? { cols: [""], rows: [[""]] }} version={draft.version} editable={editable} onChange={(g) => { grid.current = g; }} onTab={(i) => { tab.current = i; }} />
       ) : (
         <div className={`nb-desk${side ? "" : " solo"}`}>
           <div className="nb-paper ph-no-capture">
@@ -192,7 +195,7 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
               onClickComment={(id) => { setSide(true); setActive(id); window.setTimeout(() => document.getElementById(`nb-th-${id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60); }}
               onComment={data.canComment ? comment : undefined}
               tools={<>
-                <button type="button" className="rx-b wide" aria-pressed={side} onClick={() => setSide(!side)}><CommentIcon size={16} /> <span className="rx-lab">Comments</span>{open.length ? ` ${open.length}` : ""}</button>
+                <button type="button" className="rx-b wide" aria-label={open.length ? `Comments ${open.length}` : "Comments"} aria-pressed={side} onClick={() => setSide(!side)}><CommentIcon size={16} /> <span className="rx-lab">Comments</span>{open.length ? ` ${open.length}` : ""}</button>
                 <button type="button" className="rx-b" title={full ? "Exit Full Screen" : "Full Screen"} aria-label={full ? "Exit Full Screen" : "Full Screen"} aria-pressed={full} onClick={() => setFull(!full)}><ExpandIcon size={16} /></button>
               </>} />
             <Counts text={text} limit={essay ? doc.limitCount : null} unit={doc.limitUnit} />
@@ -307,6 +310,7 @@ type Save = { id: string; createdAt: string; html: string; sheet: SheetData | nu
 function VersionsDialog({ docId, draft, editable, onClose, onBack }: { docId: string; draft: Draft; editable: boolean; onClose: () => void; onBack: () => Promise<unknown> }) {
   const [saves, setSaves] = useState<Save[] | null>(null);
   const [at, setAt] = useState<Save | null>(null);
+  const [changes, setChanges] = useState(false);
   const { busy, error, run } = useRun();
   useEffect(() => {
     void run(async () => {
@@ -317,6 +321,8 @@ function VersionsDialog({ docId, draft, editable, onClose, onBack }: { docId: st
       setAt(d.saves[0] ?? null);
     });
   }, [docId, draft.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The version before the one that's open (the list is newest first).
+  const before = at && saves ? saves[saves.indexOf(at) + 1]?.sheet : null;
   return (
     <Dialog title="Earlier Versions" size="l" onClose={onClose} foot={<><button type="button" className="btn" onClick={onClose}>Close</button>{at && editable && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(async () => { await send(`/api/writing/${docId}/saves`, { saveId: at.id, draftId: draft.id }); await onBack(); })}>Go Back to This Version</button>}</>}>
       {error && <Alert tone="danger">{error}</Alert>}
@@ -324,7 +330,10 @@ function VersionsDialog({ docId, draft, editable, onClose, onBack }: { docId: st
       {saves && saves.length > 0 && (
         <div className="nb-versions">
           <div className="nb-vlist">{saves.map((s) => <button key={s.id} type="button" aria-pressed={at?.id === s.id} onClick={() => setAt(s)}>{fmtDateTime(s.createdAt)}<small>{s.by || ""}</small></button>)}</div>
-          <div className="nb-vshow">{at?.sheet ? <PlainSheet sheet={at.sheet} /> : at ? <div className="wr-view" dangerouslySetInnerHTML={{ __html: at.html }} /> : null}</div>
+          <div className="nb-vshow">{at?.sheet ? <>
+            {before && <label className="nb-vcheck"><input type="checkbox" checked={changes} onChange={(e) => setChanges(e.target.checked)} /> Show what changed since the version before</label>}
+            {before && changes ? <SheetChanges was={before} now={at.sheet} /> : <PlainSheet key={at.id} sheet={at.sheet} />}
+          </> : at ? <div className="wr-view" dangerouslySetInnerHTML={{ __html: at.html }} /> : null}</div>
         </div>
       )}
     </Dialog>

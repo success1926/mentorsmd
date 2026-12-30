@@ -19,6 +19,7 @@ export type Limit = { name: string; max: number; windowSec: number };
 export const RATE_LIMITS = {
   signupPerIpHour: { name: "signup-ip-h", max: 5, windowSec: 3600 },
   signupPerIpDay: { name: "signup-ip-d", max: 20, windowSec: 86400 },
+  passwordChange: { name: "password-change", max: 10, windowSec: 900 },
   loginPerIp: { name: "login-ip", max: 30, windowSec: 900 },
   // Wrong passwords for one account from one IP. Locks only that IP out
   // of that account, so a stranger can't lock the real owner out.

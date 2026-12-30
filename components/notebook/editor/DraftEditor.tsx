@@ -129,6 +129,9 @@ const DraftEditor = forwardRef<DraftEditorHandle, Props>(function DraftEditor({ 
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     editorProps: {
+      // The line being typed stays clear of the page's top bar and the toolbar, which stick to the top.
+      scrollThreshold: { top: 130, bottom: 24, left: 0, right: 0 },
+      scrollMargin: { top: 140, bottom: 40, left: 0, right: 0 },
       attributes: { class: "wr-page", "aria-label": label, role: "textbox", "aria-multiline": "true", "aria-readonly": editable ? "false" : "true" },
       // Paste from Word or Google Docs keeps paragraphs, headings, lists, links, bold, italics and underline; the server
       // drops the rest. Nov 29: fonts, sizes and colors from outside never come in, and the writer is told (once a
@@ -146,9 +149,10 @@ const DraftEditor = forwardRef<DraftEditorHandle, Props>(function DraftEditor({ 
         return false;
       },
     },
-    onUpdate: ({ editor: e }) => {
+    onUpdate: ({ editor: e, transaction }) => {
       onText(e.getText({ blockSeparator: "\n" }));
-      if (canEdit.current) edit(draftId, { html: e.isEmpty ? "<p></p>" : e.getHTML() });
+      // The editor adds an empty line after a list by itself when a document opens: that isn't the person editing.
+      if (canEdit.current && transaction.docChanged) edit(draftId, { html: e.isEmpty ? "<p></p>" : e.getHTML() });
     },
     onCreate: ({ editor: e }) => onText(e.getText({ blockSeparator: "\n" })),
   });

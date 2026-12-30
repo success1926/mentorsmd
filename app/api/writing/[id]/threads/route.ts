@@ -3,7 +3,7 @@ import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { anchorOf, docForUser, logEvent, sendCheck } from "@/lib/writing";
-import { aiCheckAndFlag } from "@/lib/messageSafety";
+import { aiCheckAndFlag, checkNote } from "@/lib/messageSafety";
 import { runAfterResponse } from "@/lib/request";
 import { sendLive } from "@/lib/realtime";
 import { LIMITS } from "@/lib/writingRules";
@@ -33,12 +33,15 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   if (anchor < 0) return NextResponse.json({ error: "Those words aren't in the main draft any more. Reload and try again." }, { status: 400 });
   const blocked = await sendCheck(me.id, a.doc.studentId);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
+  const check = await checkNote(me.id, body);
+  if ("error" in check) return NextResponse.json({ error: check.error }, { status: 400 });
 
   const thread = await prisma.writingThread.create({
     data: { docId: a.doc.id, authorId: me.id, mentorId, quote, anchor, replies: { create: { authorId: me.id, body } } },
   });
   await prisma.writingDoc.update({ where: { id: a.doc.id }, data: { updatedAt: new Date() } });
   await logEvent(a.doc.id, me.id, "COMMENTED", quote.slice(0, 80));
+  await check.flag(thread.id);
   runAfterResponse(() => aiCheckAndFlag(body, "message", { subjectUserId: me.id, refId: thread.id }));
   await sendLive([a.doc.studentId, mentorId || ""].filter((id) => id && id !== me.id), "writing", { docId: a.doc.id });
   return NextResponse.json({ id: thread.id });

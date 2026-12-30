@@ -140,6 +140,7 @@ a.nb-main:hover { opacity: 1; } a.nb-main:hover b { text-decoration: underline; 
 .nb-vlist button:hover { background: var(--tint-soft); } .nb-vlist button[aria-pressed="true"] { background: var(--tint); }
 .nb-diff { max-height: 50dvh; overflow-y: auto; white-space: pre-wrap; font: 16px/1.7 Georgia, serif; }
 .nb-ins { background: #DDF3E6; text-decoration: none; } .nb-del { background: #FBE1E1; }
+.nb-vcheck { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 15px; cursor: pointer; }
 .nb-plain { overflow-x: auto; border: 1px solid #D9D3E6; border-radius: 10px; background: var(--surface); }
 .nb-plain table { border-collapse: collapse; font-size: 14.5px; min-width: 100%; }
 .nb-plain :is(th, td) { padding: 8px 12px; border: 1px solid #E6E1F0; text-align: left; vertical-align: top; white-space: pre-wrap; min-width: 90px; max-width: 340px; } .nb-plain th { background: var(--tint-soft); font-weight: 600; }

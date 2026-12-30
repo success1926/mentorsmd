@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Pressable, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { openFileAt } from "../components/attach";
@@ -89,7 +89,7 @@ export default function SitePage() {
     if (u.pathname.startsWith("/api/files/")) {
       if (lastOut.current.url !== url || Date.now() - lastOut.current.at > 1500) {
         lastOut.current = { url, at: Date.now() };
-        openFileAt(u.pathname);
+        openFileAt(u.pathname + u.search);
       }
       return false;
     }
@@ -124,6 +124,8 @@ export default function SitePage() {
         <Link label="Done" onPress={close} />
       </View>
       {error ? <View style={{ padding: 20 }}><LoadError error={error} onRetry={() => setTries((n) => n + 1)} /></View> : !source ? <Loading label="Opening the page…" /> : (
+        // Android: the page shrinks above the keyboard (iPhone does it by itself).
+        <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === "android"} behavior="padding">
         <WebView
           ref={view}
           source={source}
@@ -140,6 +142,7 @@ export default function SitePage() {
           startInLoadingState
           renderLoading={() => <View style={{ position: "absolute", inset: 0, backgroundColor: c.bg }}><Loading label="Opening the page…" /></View>}
         />
+        </KeyboardAvoidingView>
       )}
     </SafeAreaView>
   );

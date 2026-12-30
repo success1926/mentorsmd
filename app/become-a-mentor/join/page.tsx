@@ -1,5 +1,6 @@
 "use client";
 
+import { tagManagerLoaded } from "@/components/GoogleTagManager";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
@@ -176,6 +177,7 @@ function OnboardCoachForm() {
         await signIn("credentials", { email, password, recaptchaToken: (await recaptcha("login")) || "", redirect: false });
       } catch {}
       // First stop for a brand-new mentor: the profile steps (photo first).
+      if (tagManagerLoaded()) return window.location.assign("/dashboard/profile");
       router.push("/dashboard/profile");
       router.refresh();
     } catch {

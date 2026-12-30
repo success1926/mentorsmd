@@ -121,6 +121,9 @@ export async function logWrittenWork(
     if (await minorPausedFor(order.buyerId)) throw new HoursError(MINOR_PAUSED, 403);
     if (order.disputed) throw new HoursError("Hours can't be logged while a dispute is open.");
     if (order.markedCompleteAt) throw new HoursError("You've marked this package complete. The student is reviewing it.");
+    // The same entry again within a few seconds is a double click.
+    const same = await tx.hourEntry.findFirst({ where: { orderId, type: "WRITTEN", loggedById: mentorId, minutes, note: input.note, workDate: { gte: new Date(input.workDate.getTime() - 60_000), lte: new Date(input.workDate.getTime() + 60_000) }, writingDocId: input.writingDocId || null, voidedAt: null, createdAt: { gt: new Date(Date.now() - 10_000) } } });
+    if (same) throw new HoursError("That time was just logged. Refresh the page to see it.", 409);
     const left = hoursSummary(order).left;
     if (left < minutes) throw new HoursError(left > 0 ? `Only ${left} minutes are left on this package.` : "No hours are left on this package. The student can add hours.");
     return tx.hourEntry.create({

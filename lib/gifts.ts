@@ -430,9 +430,10 @@ export async function giftByClaimToken(token: unknown) {
   if (!isToken(token)) return null;
   const gift = await prisma.gift.findUnique({ where: { claimTokenHash: hash(token) } });
   if (!gift || !gift.studentId || !gift.claimExpiresAt || gift.claimExpiresAt < new Date()) return null;
-  const user = await prisma.user.findUnique({ where: { id: gift.studentId }, select: { id: true, email: true, name: true, role: true, passwordHash: true, removedByAdmin: true } });
+  const user = await prisma.user.findUnique({ where: { id: gift.studentId }, select: { id: true, email: true, name: true, role: true, passwordHash: true, removedByAdmin: true, dateOfBirth: true } });
   if (!user || user.role !== "BUYER" || user.removedByAdmin) return null;
-  return { gift, user, alreadySetUp: !!user.passwordHash };
+  // A date of birth is only ever given once (it decides if a parent must consent).
+  return { gift, user, alreadySetUp: !!user.passwordHash || !!user.dateOfBirth };
 }
 
 export type ClaimResult = { ok: true; email: string; minor: boolean; orderId: string | null } | { ok: false; under13: true } | { ok: false; error: string; status?: number };
@@ -446,7 +447,7 @@ export async function claimGift(body: any, meta: { ip: string | null; userAgent:
   const found = await giftByClaimToken(body?.token);
   if (!found) return { ok: false, error: "This link has expired or isn't valid. Use Forgot password on the login page with your email instead.", status: 400 };
   const { gift, user } = found;
-  if (found.alreadySetUp) return { ok: false, error: "Your account is already set up. Log in with your email and password.", status: 409 };
+  if (found.alreadySetUp) return { ok: false, error: "Your account is already set up. Log in the way you did before.", status: 409 };
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
   if (!isNonEmptyString(name, LIMITS.name)) return { ok: false, error: "Enter your name" };
@@ -507,7 +508,7 @@ export async function claimGift(body: any, meta: { ip: string | null; userAgent:
   // Set the password only if nobody else just did (two tabs at once).
   const passwordHash = await bcrypt.hash(body.password, 12);
   const set = await prisma.user.updateMany({
-    where: { id: user.id, passwordHash: null },
+    where: { id: user.id, passwordHash: null, dateOfBirth: null },
     data: {
       passwordHash,
       name,

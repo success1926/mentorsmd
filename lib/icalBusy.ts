@@ -35,10 +35,26 @@ export async function fetchIcal(url: string): Promise<string> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: "text/calendar" }, redirect: "follow", cache: "no-store" });
+    // Forwards are followed here, so each address gets the same check (nothing private).
+    let at = url, res: Response;
+    for (let hops = 0; ; hops++) {
+      res = await fetch(at, { signal: ctrl.signal, headers: { Accept: "text/calendar" }, redirect: "manual", cache: "no-store" });
+      const to = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      if (!to) break;
+      const next = hops < 5 ? normalizeIcalUrl(new URL(to, at).toString()) : null;
+      if (!next) throw new Error("That calendar address can't be read. Copy the secret address in iCal format again.");
+      at = next;
+    }
     if (!res.ok) throw new Error(`The calendar address answered with an error (${res.status}). Check you copied the secret address.`);
-    const text = await res.text();
-    if (text.length > MAX_BYTES) throw new Error("That calendar is too large to read.");
+    // Stops at the limit instead of reading the whole thing first.
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for await (const part of (res.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+      size += part.length;
+      if (size > MAX_BYTES) { ctrl.abort(); throw new Error("That calendar is too large to read."); }
+      parts.push(part);
+    }
+    const text = Buffer.concat(parts).toString("utf8");
     if (!text.includes("BEGIN:VCALENDAR")) throw new Error("That address isn't an iCal calendar. Copy the secret address in iCal format.");
     return text;
   } catch (err: any) {

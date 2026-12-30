@@ -14,7 +14,7 @@ import { Icon, Small, TT } from "./ui";
 // minutes (lib/storage.ts on the website).
 export async function openFileAt(path: string) {
   try {
-    const r = await api<{ url: string }>(`${path}?link=1`);
+    const r = await api<{ url: string }>(`${path}${path.includes("?") ? "&" : "?"}link=1`);
     if (!/^https?:\/\//i.test(r?.url || "")) throw new Error("That file couldn’t be opened. Please try again.");
     await WebBrowser.openBrowserAsync(r.url);
   } catch (e) {

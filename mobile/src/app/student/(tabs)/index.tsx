@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { AttnList, type Attn, Hero, MentorTile, NextCall, Nums, PACK_W, PackTile, SecTop, Swipe, TILE_W, useTick } from "../../../components/paint";
+import { ParentCard } from "../../../components/rules";
 import { CallCard, MoveSheet, useCallbackAll, useRefresh, type CalCall } from "../../../components/shared";
 import { Av, Btn, Btns2, EmptyState, Half, Link, LoadError, Loading, Note, Screen, Sec, SS, StatusBadge } from "../../../components/ui";
 import { dollars, useApi } from "../../../lib/api";
@@ -74,6 +75,7 @@ export default function StudentHome() {
   );
   return (
     <Screen hero={hero}>
+      <ParentCard />
       {firstLoad ? <Loading /> : null}
       {nav.error && !nav.data ? <LoadError error={nav.error} onRetry={nav.reload} /> : null}
       {pk.error && !pk.data ? <LoadError error={pk.error} onRetry={pk.reload} title="Couldn’t Load Your Packages" /> : null}

@@ -5,12 +5,13 @@
 import { usePathname } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState, BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
-import { api, errorText } from "../lib/api";
+import { api, errorText, useApi } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { RULES_CHANGED, RULES_CONTACT, RULES_COPY, RULES_ROWS, RULES_SHORT_WHY, RULES_TITLE, boldParts, rulesRole, type RulesRole } from "../lib/rules";
 import { openSite } from "../lib/site";
 import { fonts, useColors } from "../lib/theme";
-import { Btn, Card, H, Icon, Link, Note, Screen, Small, T, type IconName } from "./ui";
+import { Btn, Card, H, Icon, Link, Note, Screen, Small, T, TT, type IconName } from "./ui";
+import { useRefresh } from "./refresh";
 
 const ROW_ICON: Record<(typeof RULES_ROWS)[number]["key"], IconName> = { calls: "video", messages: "message-square", writing: "edit-2", planning: "calendar", payment: "credit-card" };
 
@@ -148,11 +149,12 @@ export function RulesScreen({ role, changed, submitLabel, busyLabel, busy, error
 // (/api/me/gate, as on the website). Not over a call. One copy, in the root
 // layout. A website that doesn't know about the rules yet never asks.
 const CHECK_AGAIN_MS = 60_000;
+type Gate = { rules?: "new" | "changed" | null; needsDob?: boolean; legal?: { label: string }[] };
 export function RulesGate() {
   const { user, signOut } = useAuth();
   const path = usePathname();
   const id = user?.id;
-  const [need, setNeed] = useState<{ id: string; rules: "new" | "changed" } | null>(null);
+  const [need, setNeed] = useState<{ id: string; rules: "new" | "changed" | null; form: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const last = useRef(0);
@@ -161,8 +163,10 @@ export function RulesGate() {
     if (!id) return;
     last.current = Date.now();
     try {
-      const d = await api<{ gate?: { rules?: "new" | "changed" | null } | null }>("/api/me/gate");
-      setNeed(d.gate?.rules ? { id, rules: d.gate.rules } : null);
+      const d = await api<{ gate?: Gate | null }>("/api/me/gate");
+      const g = d.gate;
+      const form = g?.needsDob ? "Please add your date of birth and agree to our terms. It takes a minute." : g?.legal?.length ? `Please read and accept the updated ${g.legal.map((x) => x.label).join(", ")}.` : null;
+      setNeed(g && (g.rules || form) ? { id, rules: g.rules || null, form: g.rules && !g.needsDob ? null : form } : null);
     } catch {
       // No connection: asked again when the app is next opened.
       last.current = 0;
@@ -174,7 +178,25 @@ export function RulesGate() {
     return () => sub.remove();
   }, [check]);
 
-  if (!user || need?.id !== user.id || path.startsWith("/call")) return null;
+  // Back from the website's form: look again.
+  const at = useRef(path);
+  useEffect(() => {
+    if (at.current === "/site" && path !== "/site") void check();
+    at.current = path;
+  }, [path, check]);
+
+  if (!user || need?.id !== user.id || path.startsWith("/call") || path === "/site") return null;
+  // The website has the form for these (components/AccountGate.tsx).
+  if (need.form)
+    return (
+      <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+        <Screen footer={<><Btn kind="dark" label="Continue" onPress={() => openSite("/dashboard")} /><Btn kind="line" label="Log Out" onPress={() => void signOut()} /></>}>
+          <T>One More Step</T>
+          <Note ink>{need.form}</Note>
+          <Note>It opens here in the app. Tap Done at the top when you’ve finished.</Note>
+        </Screen>
+      </View>
+    );
 
   const accept = async () => {
     setBusy(true);
@@ -192,6 +214,40 @@ export function RulesGate() {
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
       <RulesScreen key={user.id} role={rulesRole(user.role)} changed={need.rules === "changed"} submitLabel="Accept and Continue" busyLabel="Saving…" busy={busy} error={error} onAccept={accept} onLogOut={() => void signOut()} />
     </View>
+  );
+}
+
+// A student under 18 whose parent or guardian hasn't consented yet: who we
+// emailed, and sending it again. On their Home, as on the website.
+type Minor = { status: string; parentName: string | null; parentEmail: string | null; requestStatus: string | null };
+export function ParentCard() {
+  const q = useApi<{ gate?: { minor?: Minor | null } | null }>("/api/me/gate");
+  useRefresh(q.reload);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const m = q.data?.gate?.minor;
+  if (!m || m.status === "CONSENTED") return null;
+  const declined = m.status === "WITHDRAWN", expired = m.requestStatus === "EXPIRED";
+  const resend = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ emailSent?: boolean }>("/api/me/gate", { body: { action: "resend" } });
+      setNote(r.emailSent === false ? "The email didn’t send. Please try again in a few minutes." : "Sent. Ask them to check their inbox and spam folder.");
+      q.reload();
+    } catch (e) {
+      setNote(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card tone="warn">
+      <TT>{declined ? "Your Parent or Guardian Didn’t Consent" : expired ? "The Consent Link Ran Out" : "Waiting for Your Parent or Guardian"}</TT>
+      <Note ink>{declined ? "You can look at mentors, but you can’t message or book until they consent." : `${expired ? "The link we emailed" : "We emailed"} ${m.parentName || "them"}${m.parentEmail ? ` (${m.parentEmail})` : ""}${expired ? " no longer works. Send a new one." : " a link."} Messages and booking open once they consent.`}</Note>
+      {note ? <Small>{note}</Small> : null}
+      <Btn kind="line" sm label={busy ? "Sending…" : declined ? "Ask Again" : expired ? "Send a New Link" : "Send the Email Again"} disabled={busy} onPress={resend} />
+      {declined ? null : <Link label="Change Parent or Guardian" onPress={() => openSite("/dashboard")} />}
+    </Card>
   );
 }
 

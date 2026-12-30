@@ -28,7 +28,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
   const inviteOver = async () => canInviteAgain(app, app.inviteId ? await prisma.invite.findUnique({ where: { id: app.inviteId }, select: { status: true, expiresAt: true } }) : null);
 
   if (action === "decline" || action === "reopen") {
-    if (action === "reopen" && app.status === "INVITED" && !(await inviteOver())) {
+    if (app.status === "INVITED" && !(await inviteOver())) {
       return NextResponse.json({ error: "Their invite is still open or was used. Cancel it on the Mentors page first." }, { status: 409 });
     }
     const status = action === "decline" ? "DECLINED" : "PENDING";

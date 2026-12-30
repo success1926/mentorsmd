@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/prisma";
 import { checkText, WARNING_TEXT, type Finding, type WarningKind } from "@/lib/moderation";
 import { offSiteWarning } from "@/lib/onsiteRules";
 import { NEW_ACCOUNT_LINK_HOURS, isShortener, outsideLinks, unsafeLinks } from "@/lib/links";
@@ -17,7 +18,7 @@ export async function checkOutgoingMessage(opts: {
   text: string;
   attachmentName: string | null;
   sender: { id: string; role: string; createdAt: Date };
-  conversationId: string;
+  conversationId: string | null;
   acknowledgedWarnings: boolean;
 }): Promise<MessageVerdict> {
   const { text, sender } = opts;
@@ -77,6 +78,23 @@ export async function checkOutgoingMessage(opts: {
   const findings = [...check.findings];
   if (opts.attachmentName) findings.push(...checkText(opts.attachmentName, "filename").findings);
   return { ok: true, findings };
+}
+
+// The same checks for words that aren't a chat message but the other person
+// still reads: Notebook comments and replies, a review request's note, a
+// package's plan note. Slurs, threats and unsafe links are refused. There's
+// no "send anyway" step here, so the milder things are flagged after saving
+// (call `flag` with the id of what was saved).
+export async function checkNote(userId: string, text: string, conversationId: string | null = null): Promise<{ error: string } | { flag: (refId: string) => Promise<void> }> {
+  const sender = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, createdAt: true } });
+  if (!sender) return { error: "Not signed in." };
+  const v = await checkOutgoingMessage({ text, attachmentName: null, sender, conversationId, acknowledgedWarnings: true });
+  if (v.ok === false) return { error: v.error };
+  return {
+    flag: async (refId) => {
+      if (v.findings.length) await createFlagsForFindings(v.findings, { evidence: text, subjectUserId: userId, conversationId, dedupeKey: `note:${refId}` }).catch((err) => console.error("Couldn't flag a note", err));
+    },
+  };
 }
 
 // After the message is saved: flag what the word checks found.

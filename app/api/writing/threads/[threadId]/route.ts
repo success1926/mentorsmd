@@ -3,7 +3,7 @@ import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { docForUser, logEvent, sendCheck } from "@/lib/writing";
-import { aiCheckAndFlag } from "@/lib/messageSafety";
+import { aiCheckAndFlag, checkNote } from "@/lib/messageSafety";
 import { runAfterResponse } from "@/lib/request";
 import { sendLive } from "@/lib/realtime";
 import { LIMITS } from "@/lib/writingRules";
@@ -29,10 +29,13 @@ export async function POST(req: Request, props: { params: Promise<{ threadId: st
     if (body.length > LIMITS.comment) return NextResponse.json({ error: `Replies can be up to ${LIMITS.comment} characters.` }, { status: 400 });
     const blocked = await sendCheck(me.id, a.doc.studentId);
     if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
+    const check = await checkNote(me.id, body);
+    if ("error" in check) return NextResponse.json({ error: check.error }, { status: 400 });
     const reply = await prisma.writingReply.create({ data: { threadId: thread.id, authorId: me.id, body } });
     if (thread.resolvedAt) await prisma.writingThread.update({ where: { id: thread.id }, data: { resolvedAt: null, resolvedById: null } });
     await prisma.writingDoc.update({ where: { id: thread.docId }, data: { updatedAt: new Date() } });
     await logEvent(thread.docId, me.id, "REPLIED", thread.quote.slice(0, 80));
+    await check.flag(reply.id);
     runAfterResponse(() => aiCheckAndFlag(body, "message", { subjectUserId: me.id, refId: reply.id }));
   } else if (b.action === "resolve") {
     if (!thread.resolvedAt) {
