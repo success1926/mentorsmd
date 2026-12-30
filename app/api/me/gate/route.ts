@@ -3,8 +3,8 @@ import { readBody } from "@/lib/body";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { accountGate } from "@/lib/gate";
-import { pendingLegal, recordAcceptances, requestMeta } from "@/lib/legal";
-import { parseDob } from "@/lib/legalKinds";
+import { pendingLegal, recordAcceptances, recordOnsiteRules, requestMeta } from "@/lib/legal";
+import { parseDob, requiredKindsFor } from "@/lib/legalKinds";
 import { cleanParentInfo, parentChangeBlocked, resendParentConsent, startParentConsent } from "@/lib/minors";
 import { SIGNUP_COOKIE, applyDobAndAgreement, decodeSignupIntent } from "@/lib/signupFlow";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
@@ -31,6 +31,7 @@ export async function GET(req: Request) {
     const dob = intent ? parseDob(intent.dob) : null;
     if (intent && dob) {
       const r = await applyDobAndAgreement(user, dob, intent.parent || null, "GOOGLE_SIGNUP", requestMeta(req));
+      if (r.ok && intent.rules) await recordOnsiteRules(user, "GOOGLE_SIGNUP", requestMeta(req));
       applied = r.ok ? "ok" : "under13" in r ? "under13" : null;
     }
   }
@@ -44,6 +45,7 @@ export async function GET(req: Request) {
 // Actions from the blocking screen:
 //   { action: "profile", dateOfBirth, agreed, parentName?, parentEmail?, parentPhone? }
 //   { action: "accept", kinds: [...] }            accept the updated documents
+//   { action: "rules", agreed: true }              accept "Keep Everything on MentorsMD" and the documents
 //   { action: "resend" }                           send the parent's link again
 //   { action: "parent", parentName, parentEmail, parentPhone }   new parent details
 export async function POST(req: Request) {
@@ -74,6 +76,14 @@ export async function POST(req: Request) {
     if (body.agreed !== true) return NextResponse.json({ error: "Please tick the box to accept" }, { status: 400 });
     const pending = await pendingLegal(user);
     await recordAcceptances(user, pending.map((d) => d.kind), "PROMPT", meta);
+    return NextResponse.json({ ok: true, gate: await accountGate(user.id) });
+  }
+
+  // The last tick on that screen agrees to the documents too.
+  if (body.action === "rules") {
+    if (body.agreed !== true) return NextResponse.json({ error: "Please tick every box to continue" }, { status: 400 });
+    await recordAcceptances(user, requiredKindsFor(user.role), "PROMPT", meta);
+    await recordOnsiteRules(user, "PROMPT", meta);
     return NextResponse.json({ ok: true, gate: await accountGate(user.id) });
   }
 

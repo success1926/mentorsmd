@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { getSession, sessionUser } from "@/lib/session";
 import { CheckoutError, startOfferAppPayment, startPayPerCallAppPayment, startTopUpAppPayment } from "@/lib/hourCheckout";
+import { recordOnsiteRules, requestMeta } from "@/lib/legal";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 //   { type: "offer", gigId, plan? }                   buy an offer from a profile
 //   { type: "call", mentorId, start (ISO), minutes }  pay for a single call
 //   { type: "hours", orderId, hours, plan? }          add hours to a package
+// rules: true when they ticked to keep all work on MentorsMD (lib/onsiteRules.ts).
 // plan: { services, note }, what it's for (lib/notebook/plan.ts); older apps don't send it.
 // Answers { paid: true, orderId, topUpId? } when credit covered it all, or
 // { paid: false, orderId, topUpId?, clientSecret, paymentIntentId,
@@ -27,6 +29,9 @@ export async function POST(req: Request) {
   if (!r.ok) return tooMany(r.retryAfterSec, "Please wait a moment and try again.");
   const body = await readBody(req);
   const student = { id: studentId, email: me.email };
+
+  // "I'll keep all work on MentorsMD": older apps don't ask it.
+  if (body.rules === true) await recordOnsiteRules(student, "CHECKOUT", requestMeta(req)).catch((err) => console.error("Couldn't record the on-site rules:", err));
 
   try {
     let result;

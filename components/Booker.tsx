@@ -46,6 +46,7 @@ export function Booker({
   details,
   blocked,
   confirmLabel = "Confirm",
+  confirmLocked,
   onConfirm,
   onCancel,
   onMessage,
@@ -63,6 +64,7 @@ export function Booker({
   details?: React.ReactNode; // extra lines in the left column (hours used, price)
   blocked?: React.ReactNode; // shown instead of the calendar when booking isn't possible
   confirmLabel?: string;
+  confirmLocked?: string; // why Confirm can't go ahead yet (e.g. a box to tick first)
   onConfirm: (startIso: string) => Promise<string | null | false>; // an error message, null when it's booked, or false when it's going to the payment page first
   onCancel?: () => void;
   onMessage?: () => void; // "Message [mentor]" when there are no times
@@ -193,6 +195,7 @@ export function Booker({
 
   async function confirm() {
     if (!picked || saving) return;
+    if (confirmLocked) return setError(confirmLocked);
     setSaving(true);
     setError("");
     // Measured now: on success the page may close the pop-up before the confetti starts.

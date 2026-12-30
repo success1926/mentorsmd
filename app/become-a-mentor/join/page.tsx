@@ -10,6 +10,8 @@ import { MentorWelcome } from "@/components/Moments";
 import { browserTimeZone } from "@/lib/tz";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { MentorAgreement } from "@/components/MentorAgreement";
+import { RulesStep } from "@/components/OnsiteRules";
+import { RULES_COPY } from "@/lib/onsiteRules";
 import { MedicalSchoolPicker } from "@/components/MedicalSchoolPicker";
 import { useSwitchSide } from "@/components/SwitchSide";
 import { UNDERGRAD_SCHOOL_MAX, ownSchoolLabel } from "@/lib/options";
@@ -46,7 +48,7 @@ function OnboardCoachForm() {
   const [loading, setLoading] = useState(false);
   const { data: session, status } = useSession();
   const [trap, setTrap] = useState("");
-  const [agreed, setAgreed] = useState(false);
+  const [step, setStep] = useState(1); // 2: "Keep Everything on MentorsMD" and the agreements
   // Already a student with the invited email (lib/sides.ts): they log in to
   // accept, and get a mentor side on that same login. No new password.
   const [hasAccount, setHasAccount] = useState(false);
@@ -140,8 +142,7 @@ function OnboardCoachForm() {
     );
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function join() {
     setLoading(true);
     setError("");
     // The button stays "loading" only while we move on to the next page; any
@@ -153,7 +154,7 @@ function OnboardCoachForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code, email, password, name, credential, bio, medicalSchool, undergradSchool, timeZone: browserTimeZone(),
-          agreement: agreed, website: trap, recaptchaToken: await recaptcha("mentor_signup"),
+          agreement: true, rules: true, website: trap, recaptchaToken: await recaptcha("mentor_signup"),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -184,6 +185,16 @@ function OnboardCoachForm() {
     }
   }
 
+  if (step === 2) {
+    return (
+      <AuthShell title={RULES_COPY.SELLER.sideTitle} body={RULES_COPY.SELLER.side}>
+        <RulesStep role="SELLER" submitLabel="Join as a Mentor" busyLabel="Setting Up…" busy={loading} error={error} onBack={() => { setError(""); setStep(1); }} onAccept={join}>
+          <MentorAgreement doc={agreementDoc} />
+        </RulesStep>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell
       title="Welcome to MentorsMD"
@@ -198,10 +209,11 @@ function OnboardCoachForm() {
       <div className="stack" style={{ gap: 14 }}>
         <MentorWelcome />
         <div className="stack-sm">
+          <span className="text-muted small">Step 1 of 2</span>
           <h1 className="page-title">Set Up Your Mentor Profile</h1>
           <span className="badge badge-brand badge-wrap" style={{ alignSelf: "flex-start" }}>Invite for {email}</span>
         </div>
-        <form onSubmit={handleSubmit} className="stack join-form" style={{ gap: 0 }}>
+        <form onSubmit={(e) => { e.preventDefault(); setError(""); setStep(2); }} className="stack join-form" style={{ gap: 0 }}>
           <h2 className="join-group">About You</h2>
           <label className="field"><span className="field-label">Full Name</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -228,11 +240,10 @@ function OnboardCoachForm() {
               <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
               <span className="field-help">At least 8 characters.</span></label>
           )}
-          <MentorAgreement checked={agreed} onChange={setAgreed} doc={agreementDoc} />
           <Honeypot value={trap} onChange={setTrap} />
           {error && <div role="alert" className="alert alert-danger" style={{ marginBottom: 14 }}>{error}</div>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name || !credential || !(undergrad ? undergradSchool : medicalSchool).trim() || (!asStudent && password.length < 8) || !agreed}>
-            {loading ? "Setting Up…" : "Create My Profile"}
+          <button className="btn btn-primary btn-lg btn-block" disabled={!name || !credential || !(undergrad ? undergradSchool : medicalSchool).trim() || (!asStudent && password.length < 8)}>
+            Continue
           </button>
           <RecaptchaNotice />
         </form>

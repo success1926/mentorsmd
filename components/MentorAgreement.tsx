@@ -15,8 +15,8 @@ export function MentorAgreement({
   compact,
   doc,
 }: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
+  checked?: boolean;
+  onChange?: (v: boolean) => void; // left out: just the text (joining ticks it in components/OnsiteRules.tsx)
   compact?: boolean;
   doc?: { version: number; title: string; body: string | null; publishedAt: string | null } | null;
 }) {
@@ -35,11 +35,11 @@ export function MentorAgreement({
           {MENTOR_AGREEMENT_POINTS.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
-      <label className="check" style={{ alignItems: "flex-start" }}>
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 2 }} />
+      {onChange && <label className="check" style={{ alignItems: "flex-start" }}>
+        <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 2 }} />
         <span className="small">
           {compact ? (
-            <>I confirm this package follows the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link>: I give feedback (I never write the student&apos;s essays or applications), and payments and calls stay on MentorsMD.</>
+            <>I confirm this package follows the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link>: I give feedback (I never write the student&apos;s essays or applications), and all calls, messages, writing, planning and payments stay on MentorsMD. If I go outside, I forfeit my payment for that student&apos;s package.</>
           ) : (
             <>
               I agree to the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link> above, the{" "}
@@ -48,7 +48,7 @@ export function MentorAgreement({
             </>
           )}
         </span>
-      </label>
+      </label>}
     </div>
   );
 }

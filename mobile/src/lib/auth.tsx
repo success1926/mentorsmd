@@ -11,7 +11,7 @@ import { clearCompare } from "./match";
 export type Challenge = { challenge: string; method: "TOTP" | "EMAIL"; email: string };
 type SignInResult = { status: "signed-in"; user: AppUser } | ({ status: "needs-code" } & Challenge);
 
-export type SignUpForm = { name: string; email: string; password: string; dateOfBirth: string; agreed: boolean; timeZone?: string; parentName?: string; parentEmail?: string; parentPhone?: string };
+export type SignUpForm = { name: string; email: string; password: string; dateOfBirth: string; agreed: boolean; rules: boolean; timeZone?: string; parentName?: string; parentEmail?: string; parentPhone?: string };
 
 type Ctx = {
   user: AppUser | null;

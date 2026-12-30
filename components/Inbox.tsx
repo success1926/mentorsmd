@@ -351,7 +351,7 @@ function Thread({ conversationId }: { conversationId: string }) {
             )}
           </div>
         </div>
-        <IntegrityBanner />
+        <IntegrityBanner role={role} />
         {role === "SELLER" && other?.minorStatus && (
           <div className="integrity-banner" role="note" style={{ background: "var(--pink-soft)" }}>
             {firstName(other.name)} is under 18. Their parent or guardian gets receipts for every order. Never share phone numbers, emails, social media or outside meeting links: with a student under 18 that is a high-severity safety issue.

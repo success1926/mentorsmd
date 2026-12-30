@@ -82,9 +82,20 @@ const PAYMENT_APPS = [
 const CONTACT_APPS = [
   "whatsapp", "whats app", "telegram", "wechat", "snapchat", "snap me", "my snap", "instagram", "my insta", "dm me on",
   "text me", "call me at", "my number is", "my cell", "my phone number", "email me at", "reach me at", "discord", "signal app",
-  "kik me", "facetime",
+  "kik me", "facetime", "imessage", "my email is", "my personal email", "here's my number", "here is my number",
+  "what's your number", "what is your number", "what's your phone number", "what is your phone number", "give me your number", "send me your number",
+  "add me on", "follow me on", "message me on", "i'll text you", "i will text you", "i can text you", "can i text you",
 ];
-const MEETING_LINKS = ["zoom.us", "zoom link", "zoom call", "zoom meeting", "meet.google.com", "google meet", "teams.microsoft.com", "teams.live.com", "microsoft teams", "skype", "calendly", "whereby.com"];
+// Zoom on its own is fine: many school interviews are on Zoom.
+const MEETING_LINKS = ["zoom.us", "zoom link", "zoom call", "zoom meeting", "meet on zoom", "talk on zoom", "chat on zoom", "call on zoom", "hop on zoom", "jump on zoom", "meet.google.com", "google meet", "teams.microsoft.com", "teams.live.com", "microsoft teams", "skype", "calendly", "whereby.com"];
+
+// Doing the work in outside tools. Not plain "word doc": students may
+// upload a draft they already have.
+const OUTSIDE_TOOLS = [
+  "google doc", "google docs", "googledoc", "googledocs", "gdoc", "gdocs", "docs.google.com", "google sheet", "google sheets", "sheets.google.com",
+  "google drive", "drive.google.com", "google slides", "onedrive", "sharepoint", "dropbox", "notion.so", "word online", "excel online",
+  "office.com", "icloud.com",
+];
 
 // Asking for (or offering) work that the student must write themselves.
 const GHOSTWRITING = [
@@ -226,7 +237,11 @@ export function checkText(raw: string, context: "message" | "delivery" | "filena
   if (meetings.length) {
     result.findings.push({ kind: "OFF_SITE", severity: 1, reason: "Outside meeting link (calls should use MentorsMD video)", matches: meetings });
   }
-  if (payHigh.length || payApps.length || contact.length || meetings.length) result.warnings.push("OFF_SITE");
+  const tools = findAll(text, OUTSIDE_TOOLS);
+  if (tools.length) {
+    result.findings.push({ kind: "OFF_SITE", severity: 1, reason: "Working in an outside tool (writing and planning belong in the Notebook)", matches: tools });
+  }
+  if (payHigh.length || payApps.length || contact.length || meetings.length || tools.length) result.warnings.push("OFF_SITE");
 
   // 4. Ghostwriting and login details.
   const ghost = findAll(text, GHOSTWRITING);
@@ -243,10 +258,9 @@ export function checkText(raw: string, context: "message" | "delivery" | "filena
   return result;
 }
 
-// What the sender sees before a flagged message goes out.
-export const WARNING_TEXT: Record<WarningKind, string> = {
-  OFF_SITE:
-    "Keep payments and calls on MentorsMD. Paying or meeting outside the site means no payment protection, no refunds and no help from our team if something goes wrong, and it's against our Community Guidelines.",
+// What the sender sees before a flagged message goes out. The off-site one
+// depends on who is writing (offSiteWarning in lib/onsiteRules.ts).
+export const WARNING_TEXT: Record<Exclude<WarningKind, "OFF_SITE">, string> = {
   GHOSTWRITING:
     "Mentors give feedback and guidance. They can't write essays or applications for students. Schools treat ghostwritten work as dishonest, and it's against our Community Guidelines.",
   CREDENTIALS:

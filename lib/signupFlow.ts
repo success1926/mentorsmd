@@ -14,7 +14,7 @@ import { logAdminAction } from "@/lib/adminLog";
 export const SIGNUP_COOKIE = "mmd_signup";
 const COOKIE_MINUTES = 30;
 
-type Intent = { dob: string; agreed: true; parent?: ParentInfo; exp: number };
+type Intent = { dob: string; agreed: true; rules?: boolean; parent?: ParentInfo; exp: number };
 
 function sign(data: string) {
   return crypto.createHmac("sha256", `${process.env.NEXTAUTH_SECRET || "mentorsmd"}:signup-intent`).update(data).digest("base64url");

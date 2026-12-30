@@ -135,6 +135,9 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
         </Field>
       </div>
 
+      <Alert tone="danger">
+        <b>Everything stays on MentorsMD.</b> If your student goes outside MentorsMD to message, call, write, plan or pay, there&apos;s no refund and no credit.
+      </Alert>
       <Honeypot value={trap} onChange={setTrap} />
       {error && <Alert tone="danger">{error}</Alert>}
       <button className="btn btn-primary btn-lg" style={{ alignSelf: "flex-start" }} disabled={busy}>

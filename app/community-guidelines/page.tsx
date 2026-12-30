@@ -18,10 +18,15 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Keep Everything on MentorsMD",
     points: [
+      "All calls, messages, writing, file sharing, planning and payments between a student and a mentor happen on the MentorsMD website or app.",
+      "Never share or ask for personal contact info: no phone numbers, email addresses or social media.",
+      "Don't use Google Docs, Google Sheets, Word, Zoom, text or email to work together. Students can copy or upload a draft they already have; from then on, the work happens here.",
+      "If a mentor goes outside MentorsMD, they forfeit their payment for that student's package. If it happens more than once, they're removed from MentorsMD.",
+      "If a student goes outside MentorsMD, or tries to, they won't get a refund or any credit.",
+      "Our team settles disputes using what's on MentorsMD. We can't verify anything that happens somewhere else.",
+      "If someone asks you to move outside, say no and use Report. Reporting it doesn't count against you.",
       "Pay only through MentorsMD. Every hour is logged on the site, and if something goes wrong our team can step in, which is what protects you.",
       "Don't move to Venmo, Zelle, PayPal, Cash App, cash or any other payment, and don't offer or accept discounts for paying outside.",
-      "Use MentorsMD messages and MentorsMD video calls. Don't swap phone numbers, emails, WhatsApp or Zoom links to get around the site.",
-      "Share files through MentorsMD so there's a record if there's ever a dispute.",
     ],
   },
   {

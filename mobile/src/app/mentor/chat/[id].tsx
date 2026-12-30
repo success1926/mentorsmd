@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { AttachPicker, FileChip, type Attached } from "../../../components/attach";
 import { MessageList, toNewest, type Msg } from "../../../components/messages";
+import { RulesBanner } from "../../../components/rules";
 import { useSafetySheet } from "../../../components/safety";
 import { afterSend, Bubble, Card, Hdr, Link, LoadError, Loading, Note, Row, RowV, Screen, Small } from "../../../components/ui";
 import { ErrText, MessageBox, WarningsCard, warningsOf, type Warning } from "../../../components/mentorSheets";
@@ -120,6 +121,7 @@ export default function MentorChat() {
             <Link label="Report or Block" onPress={() => safety({ userId: student.id, name, conversationId: id }, () => head.reload())} />
           </RowV>
         ) : null}
+        <RulesBanner role="SELLER" />
         {head.error && !head.data ? <LoadError error={head.error} onRetry={head.reload} title="Couldn’t Open This Conversation" /> : null}
         {active.length ? (
           <View>

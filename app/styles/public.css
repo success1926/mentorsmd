@@ -705,3 +705,13 @@ body:has(.area-shell) .skip-link { display: none; }
 /* The page area is its own layer, below the menu bar. While a pop-up is open
    it isn't, so the pop-up covers the menu bar instead of sliding under it. */
 .site-main:has(.modal-scrim) { isolation: auto; }
+
+/* "Keep Everything on MentorsMD": step 2 of signing up. The shared pieces are in globals.css. */
+.auth-wrap:has(.rules-step) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.auth-form:has(.rules-step) { align-items: flex-start; }
+.auth-form > div:has(.rules-step) { max-width: 620px; }
+.auth-form .rules-step .auth-title { font-size: 38px; outline: none; }
+@media (max-width: 900px) {
+  .auth-wrap:has(.rules-step) { grid-template-columns: minmax(0, 1fr); }
+  .auth-form .rules-step .auth-title { font-size: 32px; }
+}

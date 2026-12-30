@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { pendingLegal, type PendingDoc } from "@/lib/legal";
+import { needsOnsiteRules, pendingLegal, type PendingDoc } from "@/lib/legal";
 
 // What a student or mentor must do before using MentorsMD (shown as the
 // blocking screen in components/AccountGate.tsx, and enforced by the
@@ -12,6 +12,12 @@ import { pendingLegal, type PendingDoc } from "@/lib/legal";
 export type GateStatus = {
   needsDob: boolean;
   legal: PendingDoc[];
+  // "Keep Everything on MentorsMD" still to accept: "new" for an account made
+  // in the last day, "changed" for people who joined before the rules. Asked
+  // by the website and the app, but not part of `blocked`: phones with an
+  // older app have no screen for it, and one person's missing tick shouldn't
+  // stop the other person's calls.
+  rules: null | "new" | "changed";
   minor: null | {
     status: string; // PENDING, CONSENTED, WITHDRAWN
     parentName: string | null;
@@ -24,12 +30,13 @@ export type GateStatus = {
 };
 
 export async function accountGate(userId: string): Promise<GateStatus | null> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, dateOfBirth: true, minorStatus: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, createdAt: true, dateOfBirth: true, minorStatus: true } });
   if (!user) return null;
-  if (user.role !== "BUYER" && user.role !== "SELLER") return { needsDob: false, legal: [], minor: null, blocked: false };
+  if (user.role !== "BUYER" && user.role !== "SELLER") return { needsDob: false, legal: [], rules: null, minor: null, blocked: false };
 
   const needsDob = user.role === "BUYER" && !user.dateOfBirth;
   const legal = await pendingLegal(user);
+  const rules = !(await needsOnsiteRules(user)) ? null : Date.now() - user.createdAt.getTime() < 24 * 3600_000 ? "new" : "changed";
   let minor: GateStatus["minor"] = null;
   if (user.role === "BUYER" && user.minorStatus) {
     const latest = await prisma.parentConsent.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
@@ -43,7 +50,7 @@ export async function accountGate(userId: string): Promise<GateStatus | null> {
     };
   }
   const blocked = needsDob || legal.length > 0 || (!!minor && minor.status !== "CONSENTED");
-  return { needsDob, legal, minor, blocked };
+  return { needsDob, legal, rules, minor, blocked };
 }
 
 // For API routes: a short reason this account can't message or book yet, or null.

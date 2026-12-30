@@ -21,9 +21,21 @@ import type { LegalKind } from "@/lib/legalKinds";
 // between paragraphs. No HTML.
 
 const EFFECTIVE = "Effective November 18, 2026";
+// Terms, Mentor Agreement and Parental Consent: "Keep everything on
+// MentorsMD" and what happens when it's broken (lib/onsiteRules.ts).
+const EFFECTIVE_RULES = "Effective December 29, 2026";
+
+const WHAT_STAYS = `- What stays here: all calls, messages, writing, file sharing, planning and payments between a student and a mentor must happen on the MentorsMD website or app.
+- What isn't allowed: students and mentors may not share or ask for personal contact information, including phone numbers, email addresses and social media accounts. They may not use outside tools, including Google Docs, Google Sheets, Microsoft Word, Zoom, text or email, to communicate or work together. Attempting to do so also breaks this rule.
+- Bringing in your own drafts: a student may copy or upload something they already wrote into MentorsMD. From then on, the work with the mentor happens here. Contact details printed on a résumé or application don't break this rule unless someone uses them to get in touch.
+- Why: MentorsMD reviews disputes using the messages, calls, files and hours recorded on MentorsMD. We cannot verify anything that happens elsewhere, so it can't be used to support a refund or payment dispute. Safety concerns can always be reported, wherever they happened.`;
+const IF_MENTOR = `- Payment: the mentor forfeits their payment for the affected package. Their pay from other students isn't affected.
+- Removal: if it happens more than once, with the same student or different students, the mentor will be removed from MentorsMD.
+- Review: MentorsMD reviews what happened before it withholds a payment or removes a mentor, and tells the mentor what it decided and why.`;
+const REPORTING = "If the other person asks you to move outside MentorsMD, say no and use Report. Reporting it does not count against you.";
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "success@mentorsmd.com";
 
-const TERMS = `${EFFECTIVE}
+const TERMS = `${EFFECTIVE_RULES}
 
 These Terms of Service ("Terms") are an agreement between you and MentorsMD LLC ("MentorsMD", "we", "us"). They cover your use of mentorsmd.com, the MentorsMD app and everything we offer through them (together, the "Service"). By creating an account, buying anything or using the Service, you agree to these Terms, our Privacy Policy and our Community Guidelines. If you don't agree, please don't use the Service.
 
@@ -41,7 +53,7 @@ MentorsMD is a marketplace that connects people applying to medical school ("stu
 - One person, one account. You may not use the Service if we have removed you before.
 
 ## 3. Messages and free intro calls
-Students can message mentors for free and book a free 15-minute intro call. A student can buy from a mentor once that mentor has replied or the intro call has happened. Keep all conversations, calls and files on MentorsMD.
+Students can message mentors for free and book a free 15-minute intro call. A student can buy from a mentor once that mentor has replied or the intro call has happened. Everything after that stays on MentorsMD too (section 10).
 
 ## 4. Buying hours and packages
 - Mentors set their own hourly rate. Students buy time with a mentor as hours, hour bundles or a specialized package, priced at the hours multiplied by the mentor's hourly rate. The price is shown before you pay.
@@ -64,6 +76,7 @@ When your mentor marks the work complete, you have ${RESPONSE_WINDOW_HOURS} hour
 - If something goes wrong with an order, report a problem or open a dispute from the order before the work is approved. Payment to the mentor for that order is paused while we look into it.
 - A MentorsMD admin reviews what happened, which may include the messages, files, call logs and recordings for that order, and decides whether a refund is due and how much. We aim to be fair to both sides, and the admin's decision on a dispute is final within MentorsMD.
 - Refunds are given only as MentorsMD credit, never back to your card or bank account, except where the law requires otherwise.
+- If a student goes outside MentorsMD, they get no refund and no credit for the affected order (section 10).
 - MentorsMD credit can be used with any mentor and never expires. It has no cash value, can't be transferred or sold, and is lost if you delete your account. Gift credit bought for a student follows the same rules.
 - If you dispute a charge with your bank or card company instead of using our dispute process, we may pause your account while it's resolved.
 
@@ -73,45 +86,55 @@ A parent, guardian or anyone else may buy MentorsMD credit or a specific package
 ## 9. Rules for everyone
 You agree to follow the Community Guidelines. In particular, you won't:
 - ask a mentor to write any part of an application, or to take a test for you, or, as a mentor, offer to do either;
-- pay or ask for payment outside MentorsMD, or move a conversation, call or file sharing off the site to get around MentorsMD;
+- pay, message, call, share files, write or plan with a mentor or student outside MentorsMD, or share or ask for personal contact information (section 10);
 - ask for or share passwords or login details (AMCAS, AACOMAS, TMDSAS, email or any other account);
 - harass, threaten or discriminate against anyone, or send sexual or otherwise inappropriate content;
 - share another person's application materials, recordings or personal information without permission;
 - misrepresent who you are, your training or your results;
 - copy, scrape, reverse engineer or interfere with the Service, or use it for anything illegal.
 
-## 10. Safety checks
-To keep MentorsMD safe and honest, messages, file names, package descriptions and delivery notes are checked automatically (including by an AI service) for things like threats, slurs, payment outside MentorsMD, ghostwriting and requests for passwords. Messages with slurs or threats may not be delivered. When something is flagged or reported, the MentorsMD team may read the conversation and the files involved. Students under 18 get the extra protections described in the Parental Consent form.
+## 10. Keep everything on MentorsMD
+${WHAT_STAYS}
 
-## 11. Your content
+If a student breaks this rule, the student will not receive a refund or any MentorsMD credit for the affected order, except where the law requires it.
+
+If a mentor breaks this rule:
+${IF_MENTOR}
+
+${REPORTING}
+
+## 11. Safety checks
+To keep MentorsMD safe and honest, messages, file names, package descriptions and delivery notes are checked automatically (including by an AI service) for things like threats, slurs, contact information, moving things outside MentorsMD, ghostwriting and requests for passwords. Messages with slurs or threats may not be delivered. When something is flagged or reported, the MentorsMD team may read the conversation and the files involved. Students under 18 get the extra protections described in the Parental Consent form.
+
+## 12. Your content
 - You keep ownership of what you upload or write, such as essays, drafts, messages and feedback ("your content").
 - You give MentorsMD a limited license to store, process, display and transmit your content only as needed to run, secure and improve the Service, to handle disputes and safety reviews, and to meet legal obligations.
 - Students may use the feedback and materials a mentor gives them for their own applications. Mentors may not reuse or share a student's materials.
 - Reviews you post may be shown on mentor profiles and elsewhere on MentorsMD with your first name and last initial.
 - The MentorsMD name, logo, site design and our own text belong to MentorsMD.
 
-## 12. Suspension and closing accounts
-You can delete your account at any time in Settings; the Delete Your Account page explains what is deleted and what is kept. We may warn, pause, limit or close an account, remove content, or cancel an order if we reasonably believe someone has broken these Terms or the Community Guidelines, put others at risk, or acted fraudulently. Where we can, we'll tell you why. Sections 7, 11 and 13 to 18 continue to apply after an account is closed.
+## 13. Suspension and closing accounts
+You can delete your account at any time in Settings; the Delete Your Account page explains what is deleted and what is kept. We may warn, pause, limit or close an account, remove content, or cancel an order if we reasonably believe someone has broken these Terms or the Community Guidelines, put others at risk, or acted fraudulently. Where we can, we'll tell you why. Sections 7, 10, 12 and 14 to 19 continue to apply after an account is closed.
 
-## 13. Disclaimers
+## 14. Disclaimers
 The Service is provided "as is" and "as available". Mentors are responsible for their own advice and services. To the fullest extent the law allows, MentorsMD makes no warranties of any kind about the Service or any mentor, express or implied, including fitness for a particular purpose, and doesn't guarantee that the Service will be uninterrupted or error-free.
 
-## 14. Limits on our liability
+## 15. Limits on our liability
 To the fullest extent the law allows, MentorsMD and its owners, staff and contractors are not liable for any indirect, incidental, special, consequential or punitive damages, or for lost opportunities, admissions outcomes, profits or data, arising from your use of the Service or from any mentor's or student's conduct. Our total liability for any claim relating to the Service is limited to the greater of the amount you paid MentorsMD in the 12 months before the claim arose and $100. Some places don't allow these limits, so they may not all apply to you.
 
-## 15. Indemnity
+## 16. Indemnity
 If your use of the Service, your content or your breach of these Terms leads to a claim against MentorsMD by someone else, you agree to cover the reasonable costs MentorsMD incurs because of it, including legal fees, to the extent the law allows.
 
-## 16. Resolving problems and governing law
+## 17. Resolving problems and governing law
 Please contact us first at ${CONTACT}; most problems can be solved quickly. If we can't resolve a disagreement informally within 30 days, either side may take it to the state or federal courts located in the state where MentorsMD LLC is organized, and both sides agree to those courts' jurisdiction. These Terms are governed by the laws of that state and of the United States, without regard to conflict-of-law rules. Either side may instead bring a claim in small-claims court if it qualifies.
 
-## 17. Changes to these Terms
+## 18. Changes to these Terms
 We may update these Terms as the Service changes. For a significant change, we'll post the new version on the site and ask you to accept it the next time you sign in; other changes take effect when they're posted. If you don't agree to a change, you can stop using the Service and delete your account.
 
-## 18. Other terms
+## 19. Other terms
 These Terms, together with the Privacy Policy, the Community Guidelines and, for mentors, the Mentor Agreement, are the whole agreement between you and MentorsMD about the Service. If any part is found unenforceable, the rest still applies. If we don't enforce a part right away, we haven't given it up. You may not transfer your account or these Terms; we may transfer them as part of a merger, sale or reorganization.
 
-## 19. Contact
+## 20. Contact
 MentorsMD LLC · ${CONTACT} · or use our contact page.`;
 
 const PRIVACY = `${EFFECTIVE}
@@ -192,12 +215,20 @@ We'll post any changes here with a new effective date. For significant changes w
 ## 14. Contact
 MentorsMD LLC · ${CONTACT} · or use our contact page.`;
 
-const MENTOR_AGREEMENT = `${EFFECTIVE}
+const MENTOR_AGREEMENT = `${EFFECTIVE_RULES}
 
 This Mentor Agreement is between you, as a mentor, and MentorsMD LLC ("MentorsMD"). It adds to the Terms of Service and Community Guidelines, which also apply to you. You accept it when you join, and again each time you publish or save a package.
 
 ## Your promises
 ${MENTOR_AGREEMENT_POINTS.map((p) => `- ${p}`).join("\n")}
+
+## Keep everything on MentorsMD
+${WHAT_STAYS}
+
+If you break this rule:
+${IF_MENTOR}
+
+${REPORTING}
 
 ## Independent contractor
 You're an independent contractor, not an employee, partner or agent of MentorsMD. You decide your own rates, availability and how you deliver your services, within these rules. You're responsible for your own taxes, insurance and any licenses your work requires. Nothing in this agreement creates an employment relationship.
@@ -210,7 +241,7 @@ You're an independent contractor, not an employee, partner or agent of MentorsMD
 ## Fees and payouts
 - Students pay MentorsMD. MentorsMD keeps a platform fee of ${PLATFORM_FEE_PERCENT}% of each sale, and you receive the rest.
 - You're paid once a month, on or around the ${PAYOUT_DAY}th, for the hours you've worked, and for any unused hours on a package once the student approves it or it's approved automatically. Payouts are made through Stripe Connect; you must finish Stripe's setup to sell and to be paid.
-- Payment for an order under dispute is paused until a MentorsMD admin decides. If the admin decides a refund is due, you aren't paid for the refunded amount.
+- Payment for an order under dispute is paused until a MentorsMD admin decides. If the admin decides a refund is due, you aren't paid for the refunded amount. If you go outside MentorsMD, you forfeit your payment for that package.
 - You may not charge students anything outside MentorsMD, ask for tips, or take a student you met on MentorsMD off the site to avoid paying through MentorsMD.
 
 ## Working with students
@@ -225,7 +256,7 @@ Students may leave reviews of your work. Calls may be recorded, and you and the 
 ## Ending the agreement
 You can pause your profile at any time, and delete your account once your open packages are finished and you've been paid. MentorsMD may pause or remove a mentor who breaks this agreement, the Terms or the Community Guidelines, or who receives repeated serious complaints. Your promises about confidentiality and off-site payments continue after you leave.`;
 
-const PARENTAL_CONSENT = `${EFFECTIVE}
+const PARENTAL_CONSENT = `${EFFECTIVE_RULES}
 
 MentorsMD connects students applying to medical school with mentors (medical students, residents, undergraduates in BS/MD programs, gap-year students and others on the path to medicine) who are vetted by our senior team. Students aged 13 to 17 need a parent or legal guardian's consent before they can use the site. This form explains what you're agreeing to.
 
@@ -238,6 +269,9 @@ MentorsMD connects students applying to medical school with mentors (medical stu
 - Mentors can see that a student is under 18, and mentors may choose not to work with students under 18.
 - Sharing phone numbers, emails, social media or outside meeting links with a student under 18 is treated as a high-severity safety issue and reviewed by our team.
 - You receive a receipt by email for every order, and a private link to see your student's orders and calls (not their messages).
+
+## Keeping everything on MentorsMD
+Your student must keep all calls, messages, writing, planning and payments on MentorsMD and must never share personal contact information with a mentor. If they go outside MentorsMD, no refund or credit will be given, except where the law requires it.
 
 ## Your choices
 - You can withdraw your consent at any time from your private parent link. Your student's account is then paused, and our team will contact you about any open orders.

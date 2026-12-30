@@ -47,7 +47,7 @@ export default function Messages() {
           })}
         </View>
       ) : null}
-      <Small>Keep payments and contact details on MentorsMD. Messages are checked for safety.</Small>
+      <Small>Keep everything on MentorsMD. Messages are checked for safety.</Small>
     </Screen>
   );
 }

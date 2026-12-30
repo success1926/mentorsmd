@@ -8,10 +8,13 @@ import { Modal } from "@/components/Modal";
 import { logOut } from "@/components/TopNav";
 import { postJson } from "@/lib/postJson";
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
+import { NO_TICKS, RulesContact, RulesPenalty, RulesTicks, TicksLeft, allTicked } from "@/components/OnsiteRules";
+import { RULES_CHANGED, RULES_TITLE, rulesRole, type RulesRole } from "@/lib/onsiteRules";
 import { AgreementCheckbox, EMPTY_PARENT, ParentFields, parentComplete } from "@/components/SignupFields";
 
 // The blocking screen (#101) for students and mentors:
 //  - students who haven't given a date of birth yet (#104),
+//  - anyone who hasn't accepted "Keep Everything on MentorsMD" (lib/onsiteRules.ts),
 //  - anyone with an updated legal document to accept (#101, #103).
 // Students aged 13-17 waiting for a parent's consent (#107) see a banner
 // instead: they can browse, but messaging and booking stay closed until
@@ -24,6 +27,7 @@ const REFRESH_MS = 60_000;
 type Gate = {
   needsDob: boolean;
   legal: { kind: string; label: string; path: string; version: number; title: string; changeNote: string | null; firstTime: boolean }[];
+  rules: null | "new" | "changed";
   minor: null | { status: string; parentName: string | null; parentEmail: string | null; requestStatus: string | null; expiresAt: string | null; lastSentAt: string | null };
   blocked: boolean;
 };
@@ -86,7 +90,8 @@ export function AccountGate() {
     <>
       {gate.minor && gate.minor.status !== "CONSENTED" && !gate.needsDob && <MinorBanner gate={gate} onChange={setGate} />}
       {!openPage && gate.needsDob && <DobForm onDone={(g) => (g === "under13" ? setUnder13(true) : setGate(g))} />}
-      {!openPage && !gate.needsDob && gate.legal.length > 0 && <AcceptForm gate={gate} onDone={setGate} />}
+      {!openPage && !gate.needsDob && gate.rules && <RulesForm gate={gate} role={rulesRole(role)} onDone={setGate} />}
+      {!openPage && !gate.needsDob && !gate.rules && gate.legal.length > 0 && <AcceptForm gate={gate} onDone={setGate} />}
     </>
   );
 }
@@ -132,6 +137,47 @@ function DobForm({ onDone }: { onDone: (g: Gate | "under13") => void }) {
         <div className="row-wrap">
           <button className="btn btn-primary" disabled={busy || !ok} onClick={submit}>{busy ? "Saving…" : "Continue"}</button>
           <button className="btn btn-ghost" onClick={() => logOut("/")}>Log Out</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// ---- "Keep Everything on MentorsMD" ----
+// Its last tick agrees to the documents, so any updated ones are listed here
+// and accepted together.
+function RulesForm({ gate, role, onDone }: { gate: Gate; role: RulesRole; onDone: (g: Gate) => void }) {
+  const [ticks, setTicks] = useState(NO_TICKS);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const title = gate.rules === "new" ? RULES_TITLE : RULES_CHANGED.title;
+  const changes = gate.legal.filter((d) => d.changeNote);
+
+  async function accept() {
+    setBusy(true);
+    setError("");
+    const { ok, data } = await postJson("/api/me/gate", { action: "rules", agreed: true });
+    setBusy(false);
+    if (!ok) return setError(data.error || "Something went wrong");
+    onDone(data.gate);
+  }
+
+  return (
+    <Modal open onClose={() => {}} label={title} dismissable={false} wide startAtTop>
+      <div className="stack" style={{ gap: 16 }}>
+        <div className="stack-sm">
+          <h2 className="modal-title">{title}</h2>
+          <p className="text-secondary">{RULES_CHANGED.text}</p>
+        </div>
+        <RulesContact />
+        <RulesPenalty role={role} />
+        {changes.map((d) => <span key={d.kind} className="text-secondary small" style={{ whiteSpace: "pre-wrap" }}><b>{d.label}:</b> {d.changeNote}</span>)}
+        <RulesTicks role={role} value={ticks} onChange={setTicks} />
+        {error && <div role="alert" className="alert alert-danger">{error}</div>}
+        <div className="stack-sm">
+          <button className="btn btn-primary btn-lg btn-block" disabled={busy || !allTicked(ticks)} onClick={accept}>{busy ? "Saving…" : "Accept and Continue"}</button>
+          <TicksLeft value={ticks} />
+          <button className="btn btn-ghost" style={{ alignSelf: "center" }} onClick={() => logOut("/")}>Log Out</button>
         </div>
       </div>
     </Modal>

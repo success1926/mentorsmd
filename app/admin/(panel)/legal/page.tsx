@@ -1,5 +1,6 @@
 "use client";
 
+import { ONSITE_RULES_KIND, ONSITE_RULES_LABEL } from "@/lib/onsiteRules";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -282,6 +283,7 @@ function Acceptances() {
         <select className="input" style={{ marginBottom: 0, maxWidth: 260 }} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Document">
           <option value="">All Documents</option>
           {LEGAL_KINDS.map((k) => <option key={k} value={k}>{LEGAL_INFO[k].label}</option>)}
+          <option value={ONSITE_RULES_KIND}>{ONSITE_RULES_LABEL}</option>
         </select>
         <input className="input grow" type="search" style={{ marginBottom: 0, flexBasis: 220 }} placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search acceptances" />
       </div>
@@ -293,7 +295,7 @@ function Acceptances() {
         {rows.map((r) => (
           <div key={r.id} className="list-row small" style={{ flexWrap: "wrap", gap: 10 }}>
             <span className="text-muted nowrap">{fmtDateTime(r.createdAt)}</span>
-            <span className="badge badge-brand">{LEGAL_INFO[r.kind as keyof typeof LEGAL_INFO]?.label || r.kind} {r.version === 0 ? "(Built-In)" : `v${r.version}`}</span>
+            <span className="badge badge-brand">{r.kind === ONSITE_RULES_KIND ? ONSITE_RULES_LABEL : LEGAL_INFO[r.kind as keyof typeof LEGAL_INFO]?.label || r.kind} {r.version === 0 ? "(Built-In)" : `v${r.version}`}</span>
             <span className="grow" style={{ minWidth: 180 }}>
               <b>{r.signerName ? `${r.signerName} (parent of ${r.user?.name || "a student"})` : r.user?.name || "Deleted account"}</b> · {r.email}
             </span>

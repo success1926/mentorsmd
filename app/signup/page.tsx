@@ -11,7 +11,9 @@ import { postJson } from "@/lib/postJson";
 import { browserTimeZone } from "@/lib/tz";
 import { Honeypot, useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
-import { AgreementCheckbox, EMPTY_PARENT, ParentFields, parentComplete } from "@/components/SignupFields";
+import { EMPTY_PARENT, ParentFields, parentComplete } from "@/components/SignupFields";
+import { RulesStep } from "@/components/OnsiteRules";
+import { RULES_COPY } from "@/lib/onsiteRules";
 
 // Where they were going before signing up (e.g. a mentor's profile, from
 // the login page's "Create a free account"). Same-site paths only.
@@ -25,8 +27,9 @@ const withNext = (base: string) => {
   return cb ? `${base}${base.includes("?") ? "&" : "?"}${base.startsWith("/login") ? "callbackUrl" : "next"}=${encodeURIComponent(cb)}` : base;
 };
 
-// Student signup. Date of birth and the agreement checkbox come first,
-// because both ways to sign up (Google, or email and password) need them.
+// Student signup, in two steps: their details, then "Keep Everything on
+// MentorsMD" and the agreements (components/OnsiteRules.tsx). Both ways to
+// sign up (Google, or email and password) need the date of birth and step 2.
 // 13-17 year olds also give a parent or guardian, who must consent before
 // the account can message or book (#100, #104, #106, #107).
 export default function StudentSignupPage() {
@@ -39,7 +42,8 @@ export default function StudentSignupPage() {
   const [password, setPassword] = useState("");
   const [dob, setDob] = useState("");
   const [parent, setParent] = useState(EMPTY_PARENT);
-  const [agreed, setAgreed] = useState(false);
+  // Step 2 is "Keep Everything on MentorsMD": how they chose to sign up, or null on step 1.
+  const [rules, setRules] = useState<"email" | "google" | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [trap, setTrap] = useState("");
@@ -49,21 +53,25 @@ export default function StudentSignupPage() {
   const age = dobDate ? ageOn(dobDate) : null;
   const tooYoung = age !== null && age < MIN_AGE;
   const minor = age !== null && age >= MIN_AGE && age < ADULT_AGE;
-  const basicsOk = !!dobDate && !tooYoung && agreed && (!minor || parentComplete(parent));
+  const basicsOk = !!dobDate && !tooYoung && (!minor || parentComplete(parent));
   const parentFields = minor ? parent : {};
 
   function missing() {
     if (tooYoung) return UNDER_13_MESSAGE;
     if (!dobDate) return "Add your date of birth first.";
-    if (minor && !parentComplete(parent)) return "Add your parent or guardian's name, email and phone first.";
-    return "Tick the box to agree to the Terms, Privacy Policy and Community Guidelines first.";
+    return "Add your parent or guardian's name, email and phone first.";
+  }
+
+  function next(how: "email" | "google") {
+    if (!basicsOk) return setError(missing());
+    setError("");
+    setRules(how);
   }
 
   async function google() {
-    if (!basicsOk) return setError(missing());
     setError("");
     setLoading(true);
-    const { ok, data } = await postJson("/api/signup/prepare", { dateOfBirth: dob, agreed, ...parentFields });
+    const { ok, data } = await postJson("/api/signup/prepare", { dateOfBirth: dob, agreed: true, rules: true, ...parentFields });
     if (!ok) {
       setError(data.error || "Something went wrong");
       setLoading(false);
@@ -73,14 +81,12 @@ export default function StudentSignupPage() {
     signIn("google", { callbackUrl: withNext("/about-you?welcome=1") });
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!basicsOk) return setError(missing());
+  async function withEmail() {
     setLoading(true);
     setError("");
     const { ok, data } = await postJson("/api/signup/buyer", {
       name, email, password, timeZone: browserTimeZone(), website: trap, recaptchaToken: await recaptcha("signup"),
-      dateOfBirth: dob, agreed, ...parentFields,
+      dateOfBirth: dob, agreed: true, rules: true, ...parentFields,
     });
     if (!ok) {
       setError(data.error || "Something went wrong");
@@ -100,18 +106,35 @@ export default function StudentSignupPage() {
     router.refresh();
   }
 
+  if (rules) {
+    return (
+      <AuthShell paint="blue" title={RULES_COPY.BUYER.sideTitle} body={RULES_COPY.BUYER.side}>
+        <RulesStep
+          role="BUYER"
+          submitLabel={rules === "google" ? "Continue with Google" : "Create Account"}
+          busyLabel={rules === "google" ? "Opening Google…" : "Creating Account…"}
+          busy={loading}
+          error={error}
+          onBack={() => { setError(""); setRules(null); }}
+          onAccept={rules === "google" ? google : withEmail}
+        />
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell paint="blue">
       <div className="stack" style={{ gap: 14 }}>
         <div className="stack-sm">
+          <span className="text-muted small">Step 1 of 2</span>
           <h1 className="auth-title">Create Your Account</h1>
           <span className="text-secondary">Free for students. Message any vetted mentor before you book.</span>
         </div>
 
-        {/* Nov 2026 order: name, email and password first, then date of birth
-            and the agreement, then Create account. Google sign-up sits below
-            and uses the same date of birth and agreement. */}
-        <form onSubmit={handleSubmit} className="stack" style={{ gap: 0 }}>
+        {/* Name, email and password first, then date of birth. Google sign-up
+            sits below and uses the same date of birth. Both go on to step 2,
+            the rules and agreements. */}
+        <form onSubmit={(e) => { e.preventDefault(); next("email"); }} className="stack" style={{ gap: 0 }}>
           <Field id="signup-name" label="Full Name">
             <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
@@ -126,17 +149,16 @@ export default function StudentSignupPage() {
           </Field>
           {tooYoung && <Alert tone="danger" style={{ marginBottom: 14 }}>{UNDER_13_MESSAGE}</Alert>}
           {minor && <div style={{ marginBottom: 14 }}><ParentFields value={parent} onChange={setParent} /></div>}
-          <div style={{ marginBottom: 14 }}><AgreementCheckbox checked={agreed} onChange={setAgreed} /></div>
           <Honeypot value={trap} onChange={setTrap} />
           {error && <Alert tone="danger" style={{ marginBottom: 14 }}>{error}</Alert>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name || !email || password.length < 8 || tooYoung}>
-            {loading ? "Creating Account…" : "Create Account"}
+          <button className="btn btn-primary btn-lg btn-block" disabled={!name || !email || password.length < 8 || tooYoung}>
+            Continue
           </button>
           <RecaptchaNotice />
         </form>
         <div className="or-line">or</div>
-        <GoogleButton onClick={() => !loading && google()} label="Sign up with Google" />
-        <span className="text-muted small" style={{ textAlign: "center" }}>Google sign-up uses the date of birth and agreement above.</span>
+        <GoogleButton onClick={() => next("google")} label="Sign up with Google" />
+        <span className="text-muted small" style={{ textAlign: "center" }}>Google sign-up uses the date of birth above.</span>
         {minor && (
           <span className="text-muted small">
             After you sign up we email your parent or guardian a link. You can browse mentors right away; messaging and booking open once they consent.

@@ -5,6 +5,7 @@
 // call" (from hours, or pay-per-call), "Add Hours", the 48-hour decision
 // banner, the package's own message thread with shared files, the hours
 // log, and the mentor's "Log written work" form.
+import { CheckoutRules } from "@/components/OnsiteRules";
 import { PlanPicker } from "@/components/notebook/PlanPicker";
 import type { Plan } from "@/lib/notebook/plan";
 import { useEffect, useRef, useState } from "react";
@@ -99,6 +100,7 @@ export function BookCallModal({
   const [info, setInfo] = useState<{ packages: { id: string; title: string; left: number }[]; payPerCall: any } | null>(null);
   const [pick, setPick] = useState<string>("");
   const [done, setDone] = useState("");
+  const [rules, setRules] = useState(false); // paying for a single call (lib/onsiteRules.ts)
   const first = firstName(mentorName) || "your mentor";
 
   // Only on opening: booking changes minutesLeft, and "Booked for…" must stay on screen.
@@ -125,7 +127,7 @@ export function BookCallModal({
       const { ok, data } = await postJson(`/api/orders/${orderId}/calls`, { startTime: startIso, minutes });
       if (!ok) return data.error || "Couldn't book the call";
     } else {
-      const { ok, data } = await postJson(`/api/mentors/${mentorId}/book-call`, { startTime: startIso, minutes, orderId: chosen || undefined });
+      const { ok, data } = await postJson(`/api/mentors/${mentorId}/book-call`, { startTime: startIso, minutes, orderId: chosen || undefined, rules });
       if (!ok) return data.error || "Couldn't book the call";
       if (data.url) {
         window.location.href = data.url; // Stripe Checkout, or the paid package
@@ -163,6 +165,7 @@ export function BookCallModal({
       <span className="text-secondary small">
         {info.packages.length ? "Not enough hours left on your package for this call, so" : "You don't have a package with " + first + ", so"} this is a pay-per-call ({money(ppc.rateCents)}/hr). Your MentorsMD credit is used first; you pay any rest on the next page, then the call is booked.
       </span>
+      <CheckoutRules mentorFirst={first} checked={rules} onChange={setRules} />
     </>
   ) : null;
 
@@ -193,6 +196,7 @@ export function BookCallModal({
           durations={{ options: [30, 60], value: minutes, onChange: (m) => setMinutes(m === 30 ? 30 : 60) }}
           details={details}
           blocked={blocked}
+          confirmLocked={payPerCall && !rules ? "Tick the box about keeping all work on MentorsMD first." : undefined}
           confirmLabel={payPerCall ? "Continue to Payment" : "Confirm"}
           onConfirm={confirm}
           onCancel={onClose}
@@ -217,6 +221,7 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
     fetch("/api/me/credit").then((r) => r.json()).then((d) => setCredit(d.balanceCents || 0)).catch(() => {});
   }, [open]);
   const [plan, setPlan] = useState<Plan>({ services: [], note: "" });
+  const [rules, setRules] = useState(false); // lib/onsiteRules.ts
   const rate = order.rateCents || 0;
   const price = priceFor(hours * 60, rate);
   // The same split checkout makes (at least 50 cents on the card when credit
@@ -225,7 +230,7 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
   async function go() {
     setBusy(true);
     setError("");
-    const { ok, data } = await postJson(`/api/orders/${order.id}/top-up`, { hours, plan });
+    const { ok, data } = await postJson(`/api/orders/${order.id}/top-up`, { hours, plan, rules });
     if (ok && data.url) {
       window.location.href = data.url;
       return;
@@ -251,10 +256,11 @@ export function AddHoursModal({ open, onClose, order, initialHours }: { open: bo
           <span>Unused hours aren&apos;t refunded if you finish early; mentors aren&apos;t penalized for working efficiently.</span>
         </div>
         <PlanPicker plan={plan} onChange={setPlan} mentorFirst={firstName(order.seller?.name) || "your mentor"} label="What Are These Hours For? (Optional)" had={order.planServices} />
+        <CheckoutRules mentorFirst={firstName(order.seller?.name) || "your mentor"} checked={rules} onChange={setRules} />
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
         <div className="row-wrap" style={{ justifyContent: "flex-end" }}>
           <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy || !rate} onClick={go}>{busy ? "Starting…" : `Add ${hours} Hour${hours === 1 ? "" : "s"}`}</button>
+          <button className="btn btn-primary" disabled={busy || !rate || !rules} onClick={go}>{busy ? "Starting…" : `Add ${hours} Hour${hours === 1 ? "" : "s"}`}</button>
         </div>
       </div>
     </Modal>

@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const parent = age < ADULT_AGE ? cleanParentInfo(body) : null;
   if (parent && "error" in parent) return NextResponse.json({ error: parent.error }, { status: 400 });
 
-  const cookie = encodeSignupIntent({ dob: body.dateOfBirth, agreed: true, ...(parent && !("error" in parent) ? { parent } : {}) });
+  const cookie = encodeSignupIntent({ dob: body.dateOfBirth, agreed: true, rules: body.rules === true, ...(parent && !("error" in parent) ? { parent } : {}) });
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SIGNUP_COOKIE, cookie.value, {
     httpOnly: true,

@@ -39,7 +39,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
       hourEntries: { select: { type: true, minutes: true, voidedAt: true, callBookingId: true } },
       callBookings: { select: { id: true, startTime: true, endTime: true, status: true, outcome: true, kind: true } },
       buyer: { select: { id: true, email: true, name: true } },
-      seller: { select: { id: true, name: true, createdAt: true } },
+      seller: { select: { id: true, name: true, role: true, createdAt: true } },
       gig: { select: { title: true } },
     },
   });
