@@ -8,6 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Opening } from "../components/opening";
+import { RulesGate } from "../components/rules";
 import { Overlays } from "../components/ui";
 import { AuthProvider } from "../lib/auth";
 import { OverlayProvider } from "../lib/overlay";
@@ -36,6 +37,7 @@ export default function RootLayout() {
             <Stack.Screen name="call/[id]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
           </Stack>
           <Overlays />
+          <RulesGate />
           <Opening />
         </OverlayProvider>
       </AuthProvider>

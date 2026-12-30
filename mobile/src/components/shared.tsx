@@ -10,6 +10,8 @@ import * as WebBrowser from "expo-web-browser";
 import { api, dollars, errorText, SITE, useApi } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { PlanPicker, planProblem, type Plan } from "./plan";
+import { checkoutTick } from "../lib/rules";
+import { RulesPenalty, TickBox } from "./rules";
 import { useConfirm, WarningsCard, warningsOf, type Warning } from "./mentorSheets";
 import { callMinutes, canChangeOnline, dayNum, dow, hoursSummary, JOIN_OPENS_MINUTES_BEFORE, joinState, pkgTitle, shortHours, splitCredit, type Pkg } from "../lib/orders";
 import { fmtDateTime, fmtDay, fmtTime, initialsOf } from "../lib/format";
@@ -40,6 +42,7 @@ export type CheckoutWhat =
   | { type: "offer"; gigId: string; plan?: Plan }
   | { type: "call"; mentorId: string; start: string; minutes: 30 | 60 }
   | { type: "hours"; orderId: string; hours: number; plan?: Plan };
+// rules: they ticked to keep all work on MentorsMD (lib/rules.ts).
 type CheckoutStart = {
   paid: boolean; orderId: string; topUpId?: string;
   clientSecret?: string; paymentIntentId?: string; chargeCents?: number; creditCents?: number; publishableKey?: string | null;
@@ -52,13 +55,14 @@ export const CHECKING_MESSAGE = "We’re checking your payment. If it went throu
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Only called from the pay sheet, whose button waits for the rules tick.
 // Pays through Stripe's payment sheet (card, Apple Pay, Google Pay), after
 // MentorsMD credit. Credit that covers everything needs no sheet. Closing
 // the sheet cancels the payment and gives any credit back. We only say
 // "nothing was charged" when the website confirms the cancel
 // (/api/app/checkout/cancel answers "cancelled" | "paid" | "pending").
 export async function runCheckout(what: CheckoutWhat): Promise<CheckoutResult> {
-  const r = await api<CheckoutStart>("/api/app/checkout", { body: what });
+  const r = await api<CheckoutStart>("/api/app/checkout", { body: { ...what, rules: true } });
   if (r.paid) return { status: "paid", orderId: r.orderId };
   const target = r.topUpId ? { topUpId: r.topUpId } : { orderId: r.orderId };
   // "unknown" when the cancel call itself failed (e.g. no connection).
@@ -130,6 +134,7 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
   const asks = item.what.type === "offer";
   const [plan, setPlan] = useState<Plan>((item.what.type === "offer" && item.what.plan) || { services: [], note: "" });
   const [missing, setMissing] = useState<string | null>(null);
+  const [rules, setRules] = useState(false);
   // Not the same as "no credit": the website still uses any credit first.
   const creditUnknown = !!credit.error && !credit.data;
   const balance = credit.data?.balanceCents || 0;
@@ -188,8 +193,10 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
       ) : null}
       {asks ? <PlanPicker plan={plan} onChange={(p) => { setPlan(p); setMissing(null); }} label="What Are You Buying Hours For?" /> : null}
       {asks ? <Small>We’ll start the files for it in your Notebook, shared with {item.mentorName.split(" ")[0]}.</Small> : null}
+      <RulesPenalty role="BUYER" />
+      <TickBox on={rules} onPress={() => setRules((r) => !r)} label={checkoutTick(item.mentorName.split(" ")[0])}>{checkoutTick(item.mentorName.split(" ")[0])}</TickBox>
       {missing || failed ? <Small style={{ color: c.danger }}>{missing || failed}</Small> : null}
-      <Btn kind="dark" label={busy ? "Opening…" : creditUnknown ? "Continue to Pay" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with Credit"} disabled={busy || (credit.loading && !credit.data)} onPress={pay} />
+      <Btn kind="dark" label={busy ? "Opening…" : creditUnknown ? "Continue to Pay" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with Credit"} disabled={busy || !rules || (credit.loading && !credit.data)} onPress={pay} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
       <Small>You pay MentorsMD, not the mentor. MentorsMD credit is used first. Unused hours aren’t refunded if you finish early; every hour used is logged on your package page.</Small>
     </>

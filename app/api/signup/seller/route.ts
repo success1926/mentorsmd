@@ -10,7 +10,7 @@ import { clientIp, ipKey } from "@/lib/request";
 import { RECAPTCHA_FAILED, verifyRecaptcha } from "@/lib/recaptcha";
 import { RESERVED_NAME_ERROR, isReservedName } from "@/lib/reservedNames";
 import { acceptedAgreement } from "@/lib/agreement";
-import { mentorAgreementLabel, recordAcceptances, requestMeta } from "@/lib/legal";
+import { mentorAgreementLabel, recordAcceptances, recordOnsiteRules, requestMeta } from "@/lib/legal";
 import { requiredKindsFor } from "@/lib/legalKinds";
 import { recordSignup, signupAttribution } from "@/lib/activity";
 import { applicationSchoolsForInvite } from "@/lib/applications";
@@ -130,6 +130,7 @@ export async function POST(req: Request) {
     await recordSignup(user.id, req.headers.get("cookie"), user.signupSource);
     // Mentor Agreement + Terms, Privacy and Community Guidelines (#105).
     await recordAcceptances(user, requiredKindsFor("SELLER"), "MENTOR_JOIN", requestMeta(req)).catch((err) => console.error("Couldn't record the mentor's agreement:", err));
+    if (body.rules === true) await recordOnsiteRules(user, "MENTOR_JOIN", requestMeta(req)).catch((err) => console.error("Couldn't record the on-site rules:", err));
     return NextResponse.json({ id: user.id, email: user.email, name: user.name, added: !!student });
   } catch (err: any) {
     if (err?.message === "INVITE_ALREADY_USED" || err?.message === "ALREADY_LINKED" || err?.code === "P2002") {

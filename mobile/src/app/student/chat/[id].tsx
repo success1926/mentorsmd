@@ -4,6 +4,7 @@ import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { AttachPicker, FileChip, type Attached } from "../../../components/attach";
 import { ErrText, MessageBox, WarningsCard, warningsOf, type Warning } from "../../../components/mentorSheets";
 import { MessageList, toNewest, type Msg } from "../../../components/messages";
+import { RulesBanner } from "../../../components/rules";
 import { useSafetySheet } from "../../../components/safety";
 import { useRefresh } from "../../../components/shared";
 import { afterSend, Bubble, FChip, Hdr, Link, LoadError, Loading, RowV, Screen, Small } from "../../../components/ui";
@@ -99,6 +100,7 @@ export default function Chat() {
           </RowV>
         ) : null}
         {mentor?.awayNote ? <Small>{mentor.awayNote}</Small> : null}
+        <RulesBanner role="BUYER" />
       </View>
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12, gap: 8, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onLayout={() => toNewest(scroll.current)}

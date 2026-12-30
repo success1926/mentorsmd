@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { AppState, Pressable, Text, TextInput, View } from "react-native";
+import { Keyboard, AppState, Pressable, Text, TextInput, View } from "react-native";
 import { api, ApiError, errorText } from "../lib/api";
 import { dayString, dayWord, firstName, fmtDateTime, fmtDay, fmtMonth, fmtMonthDay, fmtTime, fromDayString, minutesBetween } from "../lib/format";
 import { CANCEL_CUTOFF_HOURS, canChangeOnline, isLateChange, LATE_REASON_MIN } from "../lib/orders";
@@ -65,14 +65,20 @@ export const warningsOf = (e: unknown): Warning[] | null => (e instanceof ApiErr
 
 export function WarningsCard({ warnings, busy, onEdit, onSendAnyway }: { warnings: Warning[]; busy?: boolean; onEdit: () => void; onSendAnyway: () => void }) {
   const c = useColors();
+  // Contact info, or moving things off MentorsMD: what it costs (lib/rules.ts).
+  const offSite = warnings.some((w) => w.kind === "OFF_SITE");
+  // Room for it on a small phone.
+  useEffect(() => Keyboard.dismiss(), []);
+  const fg = offSite ? c.ink : c.warnFg;
   return (
-    <Card tone="warn">
-      <TT style={{ color: c.warnFg }}>Please Read This Before Sending</TT>
-      {warnings.map((w) => <Note key={w.kind} style={{ color: c.warnFg }}>{w.text}</Note>)}
-      <RowV>
-        <Btn sm kind="line" label="Edit Message" onPress={onEdit} />
-        <Btn sm label={busy ? "Sending…" : "Send Anyway"} disabled={busy} onPress={onSendAnyway} />
-      </RowV>
+    <Card tone={offSite ? "danger" : "warn"}>
+      <TT style={{ color: offSite ? c.danger : c.warnFg }}>{offSite ? "This Message Wasn’t Sent" : "Please Read This Before Sending"}</TT>
+      {warnings.map((w) => <Note key={w.kind} style={{ color: fg }}>{w.text}</Note>)}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        <Btn sm kind={offSite ? "dark" : "line"} label="Edit Message" onPress={onEdit} />
+        <Btn sm kind={offSite ? "line" : "plain"} label={busy ? "Sending…" : offSite ? "This Is a Mistake, Send It" : "Send Anyway"} disabled={busy} onPress={onSendAnyway} />
+      </View>
+      {offSite ? <Small>If you send it, our team will review it.</Small> : null}
     </Card>
   );
 }

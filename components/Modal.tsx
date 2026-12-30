@@ -15,9 +15,11 @@ const openModals: object[] = [];
 // (as in AdmitMD's bio pop-ups); it goes once the reader nears the end.
 // `top`: always above any other open pop-up (the "Are you sure?" questions,
 // components/ConfirmDialog.tsx), wherever it sits in the page.
+// `startAtTop`: focus the pop-up, not its first field, so a long one is read
+// from the top.
 // `resetKey`: when it changes (Previous / Next between bios) the pop-up
 // starts back at the top.
-export function Modal({ open, onClose, label, children, dismissable = true, wide = false, booker = false, top = false, resetKey }: { open: boolean; onClose: () => void; label: string; children: React.ReactNode; dismissable?: boolean; wide?: boolean; booker?: boolean; top?: boolean; resetKey?: unknown }) {
+export function Modal({ open, onClose, label, children, dismissable = true, wide = false, booker = false, top = false, startAtTop = false, resetKey }: { open: boolean; onClose: () => void; label: string; children: React.ReactNode; dismissable?: boolean; wide?: boolean; booker?: boolean; top?: boolean; startAtTop?: boolean; resetKey?: unknown }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   // Kept in a ref so re-renders (typing in a field) don't re-run the
@@ -32,7 +34,7 @@ export function Modal({ open, onClose, label, children, dismissable = true, wide
     const focusables = () => Array.from(box?.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])") || []).filter((el) => !el.hasAttribute("disabled"));
     // Focus the first field when it opens, or the pop-up itself (iPhone
     // Safari draws a ring around a button focused this way).
-    (box?.querySelector<HTMLElement>("input, select, textarea") || box)?.focus();
+    ((!startAtTop && box?.querySelector<HTMLElement>("input, select, textarea")) || box)?.focus();
 
     const me = {};
     openModals.push(me);

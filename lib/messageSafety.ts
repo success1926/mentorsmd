@@ -1,4 +1,5 @@
 import { checkText, WARNING_TEXT, type Finding, type WarningKind } from "@/lib/moderation";
+import { offSiteWarning } from "@/lib/onsiteRules";
 import { NEW_ACCOUNT_LINK_HOURS, isShortener, outsideLinks, unsafeLinks } from "@/lib/links";
 import { createFlag, createFlagsForFindings } from "@/lib/flags";
 import { aiReview } from "@/lib/aiModeration";
@@ -15,7 +16,7 @@ export type MessageVerdict =
 export async function checkOutgoingMessage(opts: {
   text: string;
   attachmentName: string | null;
-  sender: { id: string; createdAt: Date };
+  sender: { id: string; role: string; createdAt: Date };
   conversationId: string;
   acknowledgedWarnings: boolean;
 }): Promise<MessageVerdict> {
@@ -69,7 +70,7 @@ export async function checkOutgoingMessage(opts: {
       status: 422,
       error: "Please read this before sending.",
       code: "WARNING",
-      warnings: Array.from(new Set(check.warnings)).map((kind) => ({ kind, text: WARNING_TEXT[kind] })),
+      warnings: Array.from(new Set(check.warnings)).map((kind) => ({ kind, text: kind === "OFF_SITE" ? offSiteWarning(sender.role) : WARNING_TEXT[kind] })),
     };
   }
 

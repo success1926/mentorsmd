@@ -94,7 +94,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
       const r = await rateLimit(limit, user.id);
       if (!r.ok) return tooMany(r.retryAfterSec, "You're sending messages too quickly. Please wait a moment and try again.");
     }
-    const sender = await prisma.user.findUnique({ where: { id: user.id }, select: { id: true, createdAt: true } });
+    const sender = await prisma.user.findUnique({ where: { id: user.id }, select: { id: true, role: true, createdAt: true } });
     if (!sender) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     const text = `I moved our call to a new time, less than ${CANCEL_CUTOFF_HOURS} hours before it was due to start.\n\nReason: ${reason}`;
     const verdict = await checkOutgoingMessage({ text, attachmentName: null, sender, conversationId: order.conversationId, acknowledgedWarnings: body.acknowledgeWarnings === true });

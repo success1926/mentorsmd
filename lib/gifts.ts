@@ -44,6 +44,7 @@ import { blockBetween } from "@/lib/blocks";
 import { lockCredit } from "@/lib/credit";
 import { fundsAvailableFor } from "@/lib/hourCheckout";
 import { cleanParentInfo } from "@/lib/minors";
+import { recordOnsiteRules } from "@/lib/legal";
 import { applyDobAndAgreement } from "@/lib/signupFlow";
 import { ADULT_AGE, MIN_AGE, ageOn, parseDob } from "@/lib/legalKinds";
 import { LIMITS, isNonEmptyString, isValidNewPassword, normalizeEmail, PASSWORD_RULE } from "@/lib/validate";
@@ -518,6 +519,7 @@ export async function claimGift(body: any, meta: { ip: string | null; userAgent:
   if (!set.count) return { ok: false, error: "Your account is already set up. Log in with your email and password.", status: 409 };
   const r = await applyDobAndAgreement({ ...user, name }, dob, parent && !("error" in parent) ? parent : null, "GIFT_CLAIM", meta);
   if (r.ok === false) return "error" in r ? { ok: false, error: r.error } : { ok: false, under13: true };
+  if (body.rules === true) await recordOnsiteRules(user, "GIFT_CLAIM", meta).catch((err) => console.error("Couldn't record the on-site rules:", err));
   // Every other gift's link for this account stops working.
   await prisma.gift.updateMany({ where: { studentId: user.id, claimTokenHash: { not: null } }, data: { claimTokenHash: null, claimedAt: new Date() } });
   await logAdminAction({ adminId: null, action: "GIFT_CLAIMED", summary: `${name} set up the account a gift was sent to`, targetType: "USER", targetId: user.id, targetUserId: user.id });

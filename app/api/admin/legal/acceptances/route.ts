@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { currentAdmin } from "@/lib/adminTeam";
 import { isLegalKind } from "@/lib/legalKinds";
+import { ONSITE_RULES_KIND } from "@/lib/onsiteRules";
 import { csvBody } from "@/lib/csv";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
   const before = sp.get("before") ? new Date(sp.get("before")!) : null;
 
   const where: Prisma.LegalAcceptanceWhereInput = {
-    ...(isLegalKind(kind) ? { kind } : {}),
+    ...(isLegalKind(kind) || kind === ONSITE_RULES_KIND ? { kind } : {}),
     ...(q ? { OR: [{ email: { contains: q, mode: "insensitive" } }, { user: { name: { contains: q, mode: "insensitive" } } }, { signerName: { contains: q, mode: "insensitive" } }] } : {}),
     ...(before && !isNaN(before.getTime()) ? { createdAt: { lt: before } } : {}),
   };
