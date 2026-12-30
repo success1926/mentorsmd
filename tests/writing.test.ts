@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { cleanHtml } from "@/lib/notebook/clean";
 import { cleanPlan, PLAN_KEYS, PLAN_NOTE_MAX, planFiles, planProblem, STARTERS, notesStarter } from "@/lib/notebook/plan";
 import { cleanSheet, NB_SHEET_MAX } from "@/lib/notebook/sheet";
-import { htmlToText } from "@/lib/writingRules";
+import { htmlToText, mentorCanEdit } from "@/lib/writingRules";
 import { CANT_CONNECT, postJson } from "@/lib/postJson";
 
 // Cleaning twice must change nothing the second time.
@@ -71,4 +71,15 @@ test("postJson passes on the server's own error and never throws", async () => {
   } finally {
     g.fetch = realFetch;
   }
+});
+
+test("a mentor only edits sheets and the notes made for them", () => {
+  const f = (type: string, planKey: string | null = null, planMentorId: string | null = null) => ({ type, planKey, planMentorId });
+  assert.equal(mentorCanEdit(f("ESSAY"), "m1"), false);
+  assert.equal(mentorCanEdit(f("ESSAY", "PERSONAL_STATEMENT", "m1"), "m1"), false);
+  assert.equal(mentorCanEdit(f("DOC"), "m1"), false);
+  assert.equal(mentorCanEdit(f("DOC", "TRADITIONAL_INTERVIEW", "m1"), "m1"), false);
+  assert.equal(mentorCanEdit(f("DOC", "NOTES", "m2"), "m1"), false);
+  assert.equal(mentorCanEdit(f("DOC", "NOTES", "m1"), "m1"), true);
+  assert.equal(mentorCanEdit(f("SHEET"), "m1"), true);
 });

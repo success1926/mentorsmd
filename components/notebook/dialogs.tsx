@@ -36,7 +36,7 @@ function Foot({ onClose, busy, label, disabled, onClick, cancel = "Cancel" }: { 
 }
 
 const ABOUT: Record<string, string> = {
-  DOC: "Notes, plans, anything you and a mentor both write",
+  DOC: "Notes, plans and other writing. Mentors can only comment",
   SHEET: "School lists, hours, to-dos, in rows and columns",
   ESSAY: "Your own writing. Mentors can only comment",
   FOLDER: "Keep files together",
@@ -105,7 +105,7 @@ export function NewDialog({ start, folder, onClose, onMade }: { start: string; f
 }
 
 // Which mentors can open these files. Works for one file or several (a half-ticked box means some of them).
-export function ShareDialog({ files, mentors, onClose, onDone }: { files: { id: string; title: string; type: string; shares: Share[] }[]; mentors: Pick<Mentor, "id" | "name" | "photoUrl">[]; onClose: () => void; onDone: () => void }) {
+export function ShareDialog({ files, mentors, onClose, onDone }: { files: { id: string; title: string; type: string; notesWith: string | null; shares: Share[] }[]; mentors: Pick<Mentor, "id" | "name" | "photoUrl">[]; onClose: () => void; onDone: () => void }) {
   // Mentors whose package ended and still have it listed can be taken off.
   const old = new Map<string, { id: string; name: string; photoUrl: string | null }>();
   files.forEach((f) => f.shares.forEach((s) => { if (!mentors.some((m) => m.id === s.mentorId)) old.set(s.mentorId, { id: s.mentorId, name: s.name, photoUrl: s.photoUrl }); }));
@@ -113,7 +113,7 @@ export function ShareDialog({ files, mentors, onClose, onDone }: { files: { id: 
   const [on, setOn] = useState<Record<string, boolean | null>>(() => Object.fromEntries([...mentors, ...old.values()].map((m) => [m.id, start(m.id)])));
   const { busy, error, run } = useRun();
   const changed = Object.keys(on).filter((id) => on[id] !== start(id) && on[id] !== null);
-  const essays = files.some((f) => f.type === "ESSAY"), others = files.some((f) => f.type !== "ESSAY");
+  const sheets = files.some((f) => f.type === "SHEET"), notes = files.filter((f) => f.notesWith), words = files.some((f) => f.type !== "SHEET" && !f.notesWith);
   const row = (m: { id: string; name: string; photoUrl: string | null }, ended: boolean) => (
     <label key={m.id} className="nb-pick">
       <input type="checkbox" checked={on[m.id] === true} disabled={ended && start(m.id) === false} ref={(el) => { if (el) el.indeterminate = on[m.id] === null; }} onChange={(e) => setOn({ ...on, [m.id]: e.target.checked })} />
@@ -127,8 +127,9 @@ export function ShareDialog({ files, mentors, onClose, onDone }: { files: { id: 
       {mentors.length === 0 && old.size === 0 && <Alert tone="info">Book hours with a mentor first. Then you can share your files with them here.</Alert>}
       <div>{mentors.map((m) => row(m, false))}{[...old.values()].map((m) => row(m, true))}</div>
       <div className="small text-muted stack-sm">
-        {others && <span>Mentors you add can edit {essays ? "documents and sheets" : "this"} with you.</span>}
-        {essays && <span>Mentors can comment on an essay. Only you can change the words.</span>}
+        {words && <span>Mentors can comment on your essays and documents. Only you can change the words.</span>}
+        {sheets && <span>Mentors you add can edit {files.length === 1 ? "this sheet" : "sheets"} with you.</span>}
+        {notes.map((f) => <span key={f.id}>Only the mentor “{f.title}” was made for can write in it with you. Others can comment.</span>)}
         <span>The MentorsMD team can see every file.</span>
       </div>
       {error && <Alert tone="danger">{error}</Alert>}
@@ -198,7 +199,7 @@ export function ChooseDialog({ mentor, files, folders, onClose, onDone }: { ment
   return (
     <Dialog title={`Choose What ${first} Can See`} size="m" onClose={onClose}
       foot={<Foot onClose={onClose} busy={busy} cancel="Not Now" disabled={!add.length && !remove.length} label={add.length && !remove.length ? `Share ${add.length} File${add.length === 1 ? "" : "s"}` : "Save"} onClick={() => run(async () => { if (add.length) await bulk({ action: "share", files: add, add: [mentor.id], remove: [] }); if (remove.length) await bulk({ action: "share", files: remove, add: [], remove: [mentor.id] }); onDone(on.size); })} />}>
-      <p className="text-secondary">You can change this anytime. {first} can comment on your essays, and edit the documents and sheets you share.</p>
+      <p className="text-secondary">You can change this anytime. {first} can comment on the essays and documents you share, and edit sheets and your shared notes with you.</p>
       {files.length ? <div className="nb-choose">{draw(null, 0)}</div> : <p className="nb-empty"><DocIcon /> Your Notebook is empty. Make a file, then share it.</p>}
       <p className="small text-muted">Ticking a folder shares the files in it now. Anything you add later stays private until you share it.</p>
       {error && <Alert tone="danger">{error}</Alert>}
