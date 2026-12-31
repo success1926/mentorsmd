@@ -1,3 +1,4 @@
+import { SHOWN_REVIEW } from "@/lib/reviewShown";
 import { prisma } from "@/lib/prisma";
 import { isDemo, listedForDemo } from "@/lib/demo";
 import { isMentorListed, isMentorVisible } from "@/lib/mentor";
@@ -14,7 +15,7 @@ import type { PreviewState, PublicOffer } from "@/app/mentors/[id]/ProfileClient
 // Everything returned here is sent to the browser (ProfileClient is a
 // client component). Public fields only - never email, passwordHash,
 // stripeAccountId, calendar addresses or lockout counters.
-async function loadProfile(id: string, onlyBookable: boolean) {
+async function loadProfile(id: string, onlyBookable: boolean, withRemoved = false) {
   const seller = await prisma.user.findUnique({
     where: { id },
     select: {
@@ -56,30 +57,31 @@ async function loadProfile(id: string, onlyBookable: boolean) {
   const [offers, reviews, reviewStats] = await Promise.all([
     offersFor(id, { onlyBookable }),
     prisma.review.findMany({
-      where: { sellerId: id },
+      where: { sellerId: id, ...(withRemoved ? {} : SHOWN_REVIEW) },
       orderBy: { createdAt: "desc" },
       take: 50,
       select: {
-        id: true, rating: true, comment: true, createdAt: true,
+        id: true, rating: true, comment: true, createdAt: true, buyerId: true, removedAt: true,
         buyer: { select: { name: true } },
         order: { select: { packageTitle: true, gig: { select: { title: true } } } },
       },
     }),
     // Count and average over every review, not just the 50 listed.
-    prisma.review.aggregate({ where: { sellerId: id }, _count: { _all: true }, _avg: { rating: true } }),
+    prisma.review.aggregate({ where: { sellerId: id, ...SHOWN_REVIEW }, _count: { _all: true }, _avg: { rating: true } }),
   ]);
   return { seller, offers, reviews, reviewCount: reviewStats._count._all, avgRating: reviewStats._avg.rating };
 }
 
 // What students and visitors see, shared for up to a minute (lib/publicCache.ts).
-export const cachedPublicProfile = publicCache("mentor-profile-v3", (id: string) => loadProfile(id, true));
+export const cachedPublicProfile = publicCache("mentor-profile-v4", (id: string) => loadProfile(id, true));
 
 type Viewer = { id?: string | null; role?: string | null };
 
 // Everything the profile shows, for this viewer, or null when they can't
 // see it (not a mentor, or a removed profile for anyone but the mentor and
-// admins).
-export async function mentorProfileView(id: string, viewer: Viewer) {
+// admins). withRemovedReviews: also list the reviews an admin took off the
+// site (for admins who can put them back); they never count in the rating.
+export async function mentorProfileView(id: string, viewer: Viewer, withRemovedReviews = false) {
   const viewerRole = viewer.role;
   const viewerId = viewer.id;
   // Demo mentors exist only for demo logins and Admin (lib/demo.ts).
@@ -89,7 +91,7 @@ export async function mentorProfileView(id: string, viewer: Viewer) {
   // can't see yet (the Hourly offer switched off, or no rate set), marked
   // "Not visible to students". They (and admins) always get it fresh.
   const preview = viewerId === id;
-  const data = preview || viewerRole === "ADMIN" ? await loadProfile(id, !preview) : await cachedPublicProfile(id);
+  const data = preview || viewerRole === "ADMIN" ? await loadProfile(id, !preview, withRemovedReviews) : await cachedPublicProfile(id);
 
   if (!data || data.seller.role !== "SELLER") return null;
   const { offers } = data;
@@ -169,6 +171,9 @@ export async function mentorProfileView(id: string, viewer: Viewer) {
       rating: r.rating,
       comment: r.comment,
       createdAt: r.createdAt.toISOString(),
+      // The viewer wrote it, so they get no Report button.
+      mine: !!viewerId && r.buyerId === viewerId,
+      removed: !!r.removedAt,
       // first name + last initial only
       author: r.buyer.name.split(" ")[0] + (r.buyer.name.split(" ")[1] ? ` ${r.buyer.name.split(" ")[1][0]}.` : ""),
       // which package was bought

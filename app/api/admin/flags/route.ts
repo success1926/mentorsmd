@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { currentAdmin } from "@/lib/adminTeam";
 // Demo accounts are left out (lib/demo.ts).
 import { realOnly as prisma } from "@/lib/realOnly";
+import { REVIEW_REPORT_PREFIX } from "@/lib/reportReasons";
 
 // Admin -> Flags: one queue for reports, disputes and automatic flags.
 //   ?view=open (default)  open flags, most severe first, then newest
@@ -35,6 +36,13 @@ export async function GET(req: Request) {
     : [];
   const byOrder = new Map(orders.map((o) => [o.id, o]));
 
+  // Reported reviews: the review itself, for Remove Review and Put Back.
+  const reviewOrders = flags.filter((f) => f.orderId && f.reason.startsWith(REVIEW_REPORT_PREFIX)).map((f) => f.orderId!);
+  const reviews = reviewOrders.length
+    ? await prisma.review.findMany({ where: { orderId: { in: reviewOrders } }, select: { id: true, orderId: true, removedAt: true, buyer: { select: { name: true } } } })
+    : [];
+  const reviewFor = (f: (typeof flags)[number]) => (f.reason.startsWith(REVIEW_REPORT_PREFIX) && reviews.find((r) => r.orderId === f.orderId)) || null;
+
   const [openCount, highCount, handledCount] = await Promise.all([
     prisma.flag.count({ where: { status: "OPEN" } }),
     prisma.flag.count({ where: { status: "OPEN", severity: { gte: 3 } } }),
@@ -42,7 +50,7 @@ export async function GET(req: Request) {
   ]);
 
   return NextResponse.json({
-    flags: flags.map((f) => ({ ...f, order: f.orderId ? byOrder.get(f.orderId) ?? null : null })),
+    flags: flags.map((f) => ({ ...f, order: f.orderId ? byOrder.get(f.orderId) ?? null : null, review: reviewFor(f) })),
     counts: { open: openCount, high: highCount, handled: handledCount },
     // Every handled flag, not just the 150 listed.
     handledCount,

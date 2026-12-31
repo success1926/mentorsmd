@@ -7,6 +7,7 @@ import { cachedPublicProfile, mentorProfileView } from "@/lib/mentorProfile";
 import { ProfileClient } from "./ProfileClient";
 import { ProfileAbout, ProfileBody, ReviewList } from "./ProfileStatic";
 import { isDemo } from "@/lib/demo";
+import { adminCan } from "@/lib/adminTeam";
 import { firstName } from "@/lib/format";
 import { getSchoolLogos } from "@/lib/schoolLogos";
 import type { Metadata } from "next";
@@ -47,8 +48,12 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 export default async function MentorProfilePage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const session = await getServerSession(authOptions);
-  const [view, logos] = await Promise.all([mentorProfileView(params.id, { id: (session?.user as any)?.id, role: (session?.user as any)?.role }), getSchoolLogos()]);
+  const role = (session?.user as any)?.role;
+  // Admins who handle flags can remove a review here and put it back.
+  const canRemove = role === "ADMIN" && (await adminCan("flags"));
+  const [view, logos] = await Promise.all([mentorProfileView(params.id, { id: (session?.user as any)?.id, role }, canRemove), getSchoolLogos()]);
   if (!view) notFound();
+  const reviews = view.reviews.filter((r) => !r.removed);
   // The sections that don't change are rendered here on the server
   // (ProfileStatic.tsx); ProfileClient adds the buttons and pop-ups.
   const first = firstName(view.seller.name) || view.seller.name;
@@ -57,11 +62,11 @@ export default async function MentorProfilePage(props: { params: Promise<{ id: s
       seller={view.seller}
       previewState={view.previewState}
       offers={view.offers}
-      reviews={view.reviews}
+      reviews={reviews}
       logos={logos}
-      about={<ProfileAbout seller={view.seller} offers={view.offers} reviews={view.reviews} />}
-      body={<ProfileBody seller={view.seller} offers={view.offers} reviews={view.reviews} logos={logos} />}
-      reviewList={<ReviewList reviews={view.reviews as any} first={first} />}
+      about={<ProfileAbout seller={view.seller} offers={view.offers} reviews={reviews} />}
+      body={<ProfileBody seller={view.seller} offers={view.offers} reviews={reviews} logos={logos} />}
+      reviewList={<ReviewList reviews={view.reviews} first={first} action={canRemove ? "remove" : role === "BUYER" || role === "SELLER" ? "report" : null} />}
     />
   );
 }

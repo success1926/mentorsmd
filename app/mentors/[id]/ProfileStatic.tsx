@@ -4,6 +4,7 @@
 // rendered on the server and handed to ProfileClient, so the browser only
 // runs code for the buttons and pop-ups. No hooks here.
 import { Collapsible, EmptyState, Stars } from "@/components/ui";
+import { ModerateReviewButton, ReportReviewButton } from "@/components/ReviewActions";
 import { ClientSchools } from "@/components/SchoolLogo";
 import { ADMISSIONS_ROLE_TYPES, LANGUAGE_LEVELS, STRONGEST_STAGES, labelFor } from "@/lib/options";
 import { fmtMonth } from "@/lib/format";
@@ -177,9 +178,11 @@ export function ProfileBody({ seller, offers, reviews, logos = {} }: { seller: a
   );
 }
 
-type ReviewItem = { id: string; author: string; rating: number; createdAt: string | Date; bought?: string | null; comment?: string | null };
+type ReviewItem = { id: string; author: string; rating: number; createdAt: string | Date; bought?: string | null; comment?: string | null; mine?: boolean; removed?: boolean };
+// The button under each review: Report for students and mentors, Remove for admins who handle flags.
+type ReviewAction = "report" | "remove" | null;
 
-function ReviewCard({ r }: { r: ReviewItem }) {
+function ReviewCard({ r, action }: { r: ReviewItem; action: ReviewAction }) {
   return (
     <div className="card stack-sm">
       <div className="between">
@@ -189,21 +192,24 @@ function ReviewCard({ r }: { r: ReviewItem }) {
       <Stars value={r.rating} showValue={false} />
       {r.bought && <span className="text-muted small">Bought: {r.bought}</span>}
       {r.comment && <p className="pf-review-text">{r.comment}</p>}
+      {r.removed && <span className="badge badge-danger" style={{ alignSelf: "flex-start" }}>Removed · Only Admins See This</span>}
+      {action === "report" && !r.mine && <ReportReviewButton reviewId={r.id} author={r.author} />}
+      {action === "remove" && <ModerateReviewButton reviewId={r.id} author={r.author} removed={!!r.removed} />}
     </div>
   );
 }
 
 // The reviews list: the newest few, then "Show all reviews" for the rest.
-export function ReviewList({ reviews, first }: { reviews: ReviewItem[]; first: string }) {
+export function ReviewList({ reviews, first, action = null }: { reviews: ReviewItem[]; first: string; action?: ReviewAction }) {
   if (reviews.length === 0) return <EmptyState title="No Reviews Yet">{first} is new to MentorsMD.</EmptyState>;
   const shown = reviews.slice(0, REVIEWS_SHOWN);
   const rest = reviews.slice(REVIEWS_SHOWN);
   return (
     <>
-      {shown.map((r) => <ReviewCard key={r.id} r={r} />)}
+      {shown.map((r) => <ReviewCard key={r.id} r={r} action={action} />)}
       {rest.length > 0 && (
         <Collapsible variant="row" title="Show All Reviews" count={reviews.length} bodyClassName="stack">
-          {rest.map((r) => <ReviewCard key={r.id} r={r} />)}
+          {rest.map((r) => <ReviewCard key={r.id} r={r} action={action} />)}
         </Collapsible>
       )}
     </>

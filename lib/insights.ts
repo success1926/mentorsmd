@@ -1,3 +1,4 @@
+import { SHOWN_REVIEW } from "@/lib/reviewShown";
 import type { Prisma } from "@prisma/client";
 import { KIND_LABEL as OFFER_KIND_LABEL } from "@/lib/pricing";
 // Demo accounts are left out (lib/demo.ts).
@@ -346,8 +347,8 @@ async function mentorsTab(r: Range, sp: URLSearchParams): Promise<InsightsResult
   const [paid, refunded, ratings, reviewsInRange, convos, pv] = await Promise.all([
     prisma.order.findMany({ where: { AND: [paidInRange(r), sellerIn] }, select: { sellerId: true, amount: true, disputed: true }, take: BIG }),
     prisma.order.findMany({ where: { AND: [refundedInRange(r), sellerIn] }, select: { sellerId: true, amount: true }, take: BIG }),
-    prisma.review.groupBy({ by: ["sellerId"], where: sellerIn, _avg: { rating: true }, _count: { _all: true } }),
-    prisma.review.groupBy({ by: ["sellerId"], where: { ...sellerIn, createdAt: inRange(r) }, _count: { _all: true } }),
+    prisma.review.groupBy({ by: ["sellerId"], where: { ...sellerIn, ...SHOWN_REVIEW }, _avg: { rating: true }, _count: { _all: true } }),
+    prisma.review.groupBy({ by: ["sellerId"], where: { ...sellerIn, ...SHOWN_REVIEW, createdAt: inRange(r) }, _count: { _all: true } }),
     prisma.conversation.groupBy({ by: ["sellerId"], where: { ...sellerIn, createdAt: inRange(r), messages: { some: {} } }, _count: { _all: true } }),
     profileViewsByMentor(r, ids),
   ]);
@@ -453,7 +454,7 @@ async function breakdowns(r: Range): Promise<InsightsResult> {
         amount: true, kind: true,
         gig: { select: { service: true, format: true, kind: true } },
         seller: { select: { id: true, medicalSchool: true, schoolType: true, mentorStage: true } },
-        review: { select: { rating: true } },
+        review: { select: { rating: true, removedAt: true } },
       },
       take: BIG,
     }),
@@ -502,7 +503,7 @@ async function breakdowns(r: Range): Promise<InsightsResult> {
       a.orders++;
       a.sales += o.amount;
       a.packageSales += o.amount;
-      if (o.review) {
+      if (o.review && !o.review.removedAt) {
         a.ratingSum += o.review.rating;
         a.ratingN++;
       }

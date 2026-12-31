@@ -1,3 +1,4 @@
+import { SHOWN_REVIEW } from "@/lib/reviewShown";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { DEMO_PREFIX, isDemo } from "@/lib/demo";
@@ -83,7 +84,7 @@ async function ratingsFor(ids: string[]): Promise<Map<string, RatingInfo>> {
   if (ids.length === 0) return new Map<string, RatingInfo>();
   const rows = await prisma.review.groupBy({
     by: ["sellerId"],
-    where: { sellerId: { in: ids } },
+    where: { sellerId: { in: ids }, ...SHOWN_REVIEW },
     _avg: { rating: true },
     _count: { _all: true },
   });
@@ -293,7 +294,7 @@ export async function getFeaturedMentors(take = 4) {
 }
 
 // Reviews left while testing with a demo account never count or show.
-const REAL_REVIEW: Prisma.ReviewWhereInput = { NOT: { buyerId: { startsWith: DEMO_PREFIX } } };
+const REAL_REVIEW: Prisma.ReviewWhereInput = { NOT: { buyerId: { startsWith: DEMO_PREFIX } }, ...SHOWN_REVIEW };
 
 export const getReviewStats = publicCache("review-stats-v2", async () => {
   const agg = await prisma.review.aggregate({ where: REAL_REVIEW, _avg: { rating: true }, _count: { _all: true } });

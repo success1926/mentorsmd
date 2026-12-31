@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { createFlag } from "@/lib/flags";
-import { reportReason } from "@/lib/reportReasons";
+import { REVIEW_REPORT_PREFIX, reportReason } from "@/lib/reportReasons";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { getSession, sessionUser } from "@/lib/session";
 
@@ -12,7 +12,7 @@ const NOT_SAVED = "Your report didn't go through. Please try again.";
 // page). Goes to Admin -> Flags. Optionally blocks them at the same time
 // (which also stops new calls on their packages, lib/callBooking.ts).
 //   { subjectUserId, reason, details?, conversationId?, messageId?, orderId?, block? }
-// or a review on a mentor's profile (the phone app); we look up who wrote it:
+// or a review on a mentor's profile (website and phone app); we look up who wrote it:
 //   { reviewId, reason, details? }
 export async function POST(req: Request) {
   const me = sessionUser(await getSession());
@@ -29,13 +29,13 @@ export async function POST(req: Request) {
   if (reason.value === "OTHER" && details.length < 5) return NextResponse.json({ error: "Tell us briefly what happened" }, { status: 400 });
 
   if (typeof body.reviewId === "string") {
-    const review = await prisma.review.findUnique({ where: { id: body.reviewId }, select: { id: true, comment: true, rating: true, buyerId: true, orderId: true } });
-    if (!review || review.buyerId === userId) return NextResponse.json({ error: "Review not found" }, { status: 404 });
+    const review = await prisma.review.findUnique({ where: { id: body.reviewId }, select: { id: true, comment: true, rating: true, buyerId: true, orderId: true, removedAt: true } });
+    if (!review || review.removedAt || review.buyerId === userId) return NextResponse.json({ error: "Review not found" }, { status: 404 });
     const flag = await createFlag({
       kind: "REPORT",
       source: "USER",
       severity: reason.severity,
-      reason: `Reported review: ${reason.label}`,
+      reason: `${REVIEW_REPORT_PREFIX}${reason.label}`,
       details: details || null,
       evidence: `${review.rating}-star review: ${review.comment || "(no comment)"}`,
       subjectUserId: review.buyerId,
