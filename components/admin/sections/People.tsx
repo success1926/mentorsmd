@@ -284,7 +284,7 @@ function PersonDetail({ id, onAct }: { id: string; onAct: Act }) {
                 <span className="badge badge-brand">{kindLabel(f.kind)}</span>
                 <span className="grow">{f.reason}</span>
                 <span className={`badge ${f.status === "UPHELD" ? "badge-danger" : f.status === "OPEN" ? "badge-warning" : ""}`}>
-                  {f.status === "OPEN" ? "Open" : f.status === "UPHELD" ? `Upheld${f.action ? ` (${f.action.toLowerCase()})` : ""}` : "Dismissed"}
+                  {f.status === "OPEN" ? "Open" : f.status === "UPHELD" ? `Upheld${f.action ? ` (${f.action.toLowerCase()})` : ""}` : f.action === "REVIEW_REMOVED" ? "Review Removed" : "Dismissed"}
                 </span>
               </div>
             ))}

@@ -14,6 +14,10 @@ export const REPORT_REASONS = [
   { value: "OTHER", label: "Something else", severity: 1 },
 ] as const;
 
+// Reported reviews: the reasons that fit one (same list as the phone app's
+// mobile/src/components/safety.tsx). The flag's title starts with the prefix.
+export const REVIEW_REPORT_REASONS = REPORT_REASONS.filter((r) => ["HARASSMENT", "INAPPROPRIATE", "SCAM", "SPAM", "OTHER"].includes(r.value));
+export const REVIEW_REPORT_PREFIX = "Reported review: ";
 
 export function reportReason(value: unknown) {
   return REPORT_REASONS.find((r) => r.value === value) || null;

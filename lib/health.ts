@@ -1,3 +1,4 @@
+import { SHOWN_REVIEW } from "@/lib/reviewShown";
 import { prisma } from "@/lib/prisma";
 
 // Health scorecard (Admin -> People -> View) and the performance checks
@@ -69,8 +70,8 @@ export async function mentorMetrics(sellerId: string, now = new Date()): Promise
       where: { sellerId, createdAt: { gte: d90 }, status: { in: ["IN_ESCROW", "COMPLETED", "RELEASED", "REFUNDED"] } },
       select: { status: true, disputed: true, revisionRequested: true, _count: { select: { deliveries: true } } },
     }),
-    prisma.review.aggregate({ where: { sellerId }, _avg: { rating: true }, _count: { _all: true } }),
-    prisma.review.count({ where: { sellerId, rating: 1, createdAt: { gte: d60 } } }),
+    prisma.review.aggregate({ where: { sellerId, ...SHOWN_REVIEW }, _avg: { rating: true }, _count: { _all: true } }),
+    prisma.review.count({ where: { sellerId, ...SHOWN_REVIEW, rating: 1, createdAt: { gte: d60 } } }),
     prisma.user.findUnique({ where: { id: sellerId }, select: { lastActiveAt: true } }),
     prisma.conversation.findMany({
       where: { sellerId, createdAt: { gte: d60 }, messages: { some: {} } },

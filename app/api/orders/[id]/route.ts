@@ -23,7 +23,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
       gig: true,
       buyer: { select: { id: true, name: true, photoUrl: true, minorStatus: true } },
       seller: { select: { id: true, name: true, credential: true, photoUrl: true, weeklyHours: true, hourlyRateCents: true } },
-      review: true,
+      review: { select: { id: true, rating: true, comment: true, createdAt: true } },
       callBookings: {
         orderBy: { startTime: "asc" },
         include: {

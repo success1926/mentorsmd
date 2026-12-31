@@ -9,6 +9,7 @@ import { money } from "@/lib/options";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { fmtDateTime } from "@/lib/format";
 import { isDisputeOpen } from "@/lib/disputeOpen";
+import { ModerateReviewButton } from "@/components/ReviewActions";
 import { LoadFailed } from "@/components/LoadFailed";
 
 // Admin -> Flags (#87): reports, disputes and automatic flags in one
@@ -45,6 +46,7 @@ const ACTION_LABEL: Record<string, string> = {
   REFUND: "Refunded",
   RELEASE: "Released to Mentor",
   AUTO_PAUSE: "Paused Automatically",
+  REVIEW_REMOVED: "Review Removed",
 };
 
 const roleWord = (r?: string) => (r === "SELLER" ? "mentor" : r === "BUYER" ? "student" : r === "ADMIN" ? "admin" : "");
@@ -192,7 +194,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
           <span className="text-muted small">{sourceLine(f)} · {fmtDateTime(f.createdAt)}</span>
         </span>
         {!open && (
-          <span className="badge badge-success">
+          <span className="badge badge-success" style={{ whiteSpace: "normal" }}>
             {ACTION_LABEL[f.action] || f.status}{f.resolvedBy ? ` By ${f.resolvedBy.name}` : ""}{f.resolvedAt ? ` · ${fmtDateTime(f.resolvedAt)}` : ""}
           </span>
         )}
@@ -210,6 +212,12 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
       {f.evidence && (
         <div className="evidence">
           <Highlighted text={f.evidence} matches={f.matches} />
+        </div>
+      )}
+      {f.review && (
+        <div className="row-wrap">
+          {f.review.removedAt && <span className="badge badge-danger">Review Is Off the Site</span>}
+          <ModerateReviewButton reviewId={f.review.id} author={f.review.buyer.name} removed={!!f.review.removedAt} onDone={onDone} />
         </div>
       )}
       {f.order && (
@@ -255,7 +263,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
               <>
                 <button className="btn btn-sm btn-soft" disabled={busy} onClick={() => act("WARN")}>Warn</button>
                 <button className="btn btn-sm" disabled={busy || !!subject.safetyHoldAt} onClick={() => act("PAUSE")}>{subject.safetyHoldAt ? "Already Paused" : "Pause"}</button>
-                <button className="btn btn-sm btn-danger" disabled={busy || subject.profileStatus === "REMOVED"} onClick={() => act("REMOVE")}>Remove</button>
+                <button className="btn btn-sm btn-danger" disabled={busy || subject.profileStatus === "REMOVED"} onClick={() => act("REMOVE")}>{f.review ? "Remove Student" : "Remove"}</button>
               </>
             )}
           </div>

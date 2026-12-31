@@ -1,3 +1,4 @@
+import { SHOWN_REVIEW } from "@/lib/reviewShown";
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { currentAdmin } from "@/lib/adminTeam";
@@ -48,7 +49,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
       take: 20,
     }),
     user.role === "SELLER"
-      ? prisma.review.aggregate({ where: { sellerId: user.id }, _avg: { rating: true }, _count: { _all: true } })
+      ? prisma.review.aggregate({ where: { sellerId: user.id, ...SHOWN_REVIEW }, _avg: { rating: true }, _count: { _all: true } })
       : Promise.resolve(null),
     healthFor(user.id, user.role),
     prisma.flag.findMany({

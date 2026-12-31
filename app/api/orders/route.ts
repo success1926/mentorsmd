@@ -15,7 +15,7 @@ export async function GET() {
       gig: true,
       buyer: { select: { name: true, photoUrl: true, minorStatus: true } },
       seller: { select: { name: true, credential: true, photoUrl: true } },
-      review: true,
+      review: { select: { id: true, rating: true, comment: true, createdAt: true } },
       callBookings: { orderBy: { startTime: "asc" } },
     },
     orderBy: { createdAt: "desc" },
