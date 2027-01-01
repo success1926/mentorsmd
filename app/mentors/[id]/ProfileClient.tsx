@@ -187,7 +187,7 @@ export function ProfileClient({ seller, offers, reviews, previewState = null, lo
       setBlockedState({ iBlocked: block, theyBlocked: blocked?.theyBlocked || false });
       loadUnlock(); // a booked intro call can now be cancelled until it starts
     } catch (e: any) {
-      await ask.notify("Couldn't update", e.message);
+      await ask.notify("Couldn't Update", e.message);
     }
   }
 

@@ -21,7 +21,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { MINOR_PAUSED, STUDENT_PAUSED } from "@/lib/gate";
-import { blockBetween } from "@/lib/blocks";
 import { hoursSummary } from "@/lib/hours";
 import { htmlToParagraphs, htmlToText, mentorCanEdit, notesWith } from "@/lib/writingRules";
 import { type SheetData, sameSheet, shownAll } from "@/lib/notebook/sheet";
@@ -29,12 +28,6 @@ import type { Prisma } from "@prisma/client";
 
 export type WritingViewer = "student" | "mentor" | "admin" | "parent";
 export type MentorAccess = "comment" | null;
-
-export class WritingError extends Error {
-  constructor(message: string, public status = 400) {
-    super(message);
-  }
-}
 
 export { textToHtml } from "@/lib/writingRules";
 export { cleanHtml } from "@/lib/notebook/clean";
@@ -324,12 +317,6 @@ export function anchorOf(html: string, quote: string, hint?: number) {
     return best;
   }
   return text.indexOf(q);
-}
-
-// Blocked people can't see each other's work any more.
-export async function blockedPair(a: string, b: string) {
-  const r = await blockBetween(a, b);
-  return r.iBlocked || r.theyBlocked;
 }
 
 // Before anyone sends something to the other side (comment, reply, review

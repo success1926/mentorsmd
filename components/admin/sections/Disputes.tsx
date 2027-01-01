@@ -149,21 +149,18 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
     else setDraft((d) => (d === text ? "" : d));
   }
 
-  async function resolve(kind: "refund" | "release") {
+  async function release() {
     const text =
-      kind === "refund"
-        ? `Refund ${money(order.amount)} to ${order.buyer.name}?`
-        : order.kind
+      order.kind
         ? `Approve the package for ${order.seller.name}? Their hours (including unused ones) are paid with the next monthly payout.`
         : `Release payment to ${order.seller.name}?`;
     setBusy(true);
     const done = await ask({
-      title: kind === "refund" ? "Refund the Student?" : order.kind ? "Approve for the Mentor?" : "Release to the Mentor?",
+      title: order.kind ? "Approve for the Mentor?" : "Release to the Mentor?",
       body: text,
-      confirmLabel: kind === "refund" ? "Refund" : order.kind ? "Approve" : "Release",
-      danger: kind === "refund",
+      confirmLabel: order.kind ? "Approve" : "Release",
       run: async () => {
-        const res = await fetch(`/api/orders/${order.id}/${kind}`, { method: "POST" }).catch(() => Response.error());
+        const res = await fetch(`/api/orders/${order.id}/release`, { method: "POST" }).catch(() => Response.error());
         if (!res.ok) return (await res.json().catch(() => ({}))).error || "That didn't work";
       },
     });
@@ -206,9 +203,9 @@ function DisputeCard({ order, onResolved }: { order: any; onResolved: () => void
         {canMoveMoney && order.kind ? (
           <span style={{ marginLeft: "auto" }} className="row-wrap">
             <CreditRefund order={order} onDone={onResolved} />
-            <button onClick={() => resolve("release")} disabled={busy} className="btn btn-sm btn-primary">Approve for the Mentor</button>
+            <button onClick={() => release()} disabled={busy} className="btn btn-sm btn-primary">Approve for the Mentor</button>
           </span>
-        ) : (
+        ) : canMoveMoney ? null : (
           <span style={{ marginLeft: "auto" }} className="text-muted small">Refunds and releases need the Orders permission.</span>
         )}
       </div>

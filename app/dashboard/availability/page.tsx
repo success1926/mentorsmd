@@ -102,7 +102,7 @@ export default function AvailabilityPage() {
       >
         <ExternalCalendarCard profile={profile} onChanged={loadProfile} />
         <div id="calendar-sync" className="connected-cal-sync">
-          <CalendarSync isMentor />
+          <CalendarSync />
         </div>
       </SettingsSection>
     </div>

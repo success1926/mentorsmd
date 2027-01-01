@@ -119,7 +119,7 @@
 
   /* 17. Hover lift. */
   .mm-hover-on .btn { transition: background .15s, border-color .15s, opacity .15s, transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s; }
-  .mm-hover-on .btn-primary:not(:disabled):hover, .mm-hover-on .btn-dark:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 22px -10px rgba(85, 54, 214, .55); }
+  .mm-hover-on .btn-primary:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 22px -10px rgba(85, 54, 214, .55); }
   .mm-hover-on .btn:not(:disabled):active { transform: translateY(0) scale(.98); }
   .mm-hover-on .path-pic { transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
   .mm-hover-on .path-card:hover .path-pic { transform: translateY(-10px); }

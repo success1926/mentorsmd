@@ -23,7 +23,6 @@ export class SendError extends Error {
     super(message);
   }
 }
-const INLINE_CODES = ["WARNING", "EMAIL_UNVERIFIED", "BLOCKED_USER", "ON_HOLD", "BLOCKED", "LINKS_NEW_ACCOUNT", "LINK_SHORTENER", "LINK_UNSAFE"];
 
 // What stays in the box after sending: anything typed while it was on its way.
 export const stillToSend = (now: string, sent: string) => (now.startsWith(sent) ? now.slice(sent.length).trimStart() : now);
@@ -111,17 +110,14 @@ export function useConversation(conversationId: string, orderId?: string) {
       } catch (err: any) {
         // Stop here (and keep the draft) rather than silently sending the
         // message without the file.
-        alert(err?.message || "That file couldn't be uploaded");
-        throw err;
+        throw new SendError(err?.message || "That file couldn't be uploaded", {});
       }
     }
 
     const { ok, status, data } = await postJson(`/api/conversations/${conversationId}/messages`, { body, attachmentUrl, attachmentName, acknowledgeWarnings: !!opts.acknowledgeWarnings, orderId: orderId || undefined });
     if (!ok) {
       if (status === 0) throw new SendError("Not sent. Check your connection and try again.", data);
-      if (INLINE_CODES.includes(data.code)) throw new SendError(data.error || "Message not sent", data);
-      alert(data.error || "Message failed to send");
-      throw new Error(data.error || "Send failed");
+      throw new SendError(data.error || "Message not sent. Please try again.", data);
     }
     lastUpload.current = null;
     // Show it straight away. The live update brings the same message back

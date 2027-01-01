@@ -34,15 +34,19 @@ async function clashes(userId: string, startDay: string, endDay: string, blocksC
     }),
     blocksCalls
       ? prisma.callBooking.findMany({
-          where: { status: "BOOKED", startTime, order: { sellerId: userId, status: { in: ["IN_ESCROW", "COMPLETED"] } } },
-          select: { id: true, startTime: true, orderId: true, order: { select: { gig: { select: { title: true } }, buyer: { select: { name: true } } } } },
+          where: {
+            status: "BOOKED",
+            startTime,
+            OR: [{ order: { sellerId: userId, status: { in: ["IN_ESCROW", "COMPLETED"] } } }, { kind: "INTRO", mentorId: userId }],
+          },
+          select: { id: true, startTime: true, orderId: true, student: { select: { name: true } }, order: { select: { gig: { select: { title: true } }, buyer: { select: { name: true } } } } },
           take: 50,
         })
       : Promise.resolve([]),
   ]);
   return {
     deadlines: orders.map((o) => ({ orderId: o.id, gigTitle: o.gig.title, studentName: o.buyer.name, dueDay: dueDayOf(o.dueDate!) })),
-    calls: calls.map((c) => ({ orderId: c.orderId, gigTitle: c.order.gig.title, studentName: c.order.buyer.name, startTime: c.startTime })),
+    calls: calls.map((c) => ({ id: c.id, orderId: c.orderId, gigTitle: c.order?.gig.title ?? "Free intro call", studentName: c.order?.buyer.name ?? c.student?.name ?? "a student", startTime: c.startTime })),
   };
 }
 

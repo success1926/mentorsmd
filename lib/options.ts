@@ -37,12 +37,6 @@ export const FORMATS: Option[] = [
   { value: "WRITTEN_CALL", label: "Calls + Written" },
 ];
 
-export const TURNAROUNDS: Option[] = [
-  { value: "H48", label: "48 hours or less" },
-  { value: "D3_5", label: "3 to 5 days" },
-  { value: "W1_2", label: "1 to 2 weeks" },
-  { value: "SCHEDULED", label: "Scheduled call" },
-];
 
 export const STAGES: Option[] = [
   // Undergrads in a BS/MD program (approved Oct 2026): they give their

@@ -140,7 +140,7 @@ export function GiftForm({ offer }: { offer: GiftOffer | null }) {
       <Honeypot value={trap} onChange={setTrap} />
       {error && <Alert tone="danger">{error}</Alert>}
       <button className="btn btn-primary btn-lg" style={{ alignSelf: "flex-start" }} disabled={busy}>
-        {busy ? "Opening checkout…" : amountCents ? `Continue to Payment: ${money(amountCents)}` : "Continue to Payment"}
+        {busy ? "Opening Checkout…" : amountCents ? `Continue to Payment: ${money(amountCents)}` : "Continue to Payment"}
       </button>
       <span className="text-muted small">
         Paid securely by card through Stripe. Refunds go to your student as MentorsMD credit (see the <Link href="/terms" className="link">Terms</Link>).

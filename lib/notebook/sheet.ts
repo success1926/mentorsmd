@@ -4,7 +4,7 @@
 // What's saved stays { cols, rows } of plain text (cols is row 1), so anything that only reads those (the phone app)
 // keeps working: a formula's cell holds its worked-out value there, and the formula itself sits in fmt.f. The first tab
 // is the sheet itself; the others are in `more`.
-import { adjust, asker, cellName, colName, computeTabs, COLS, dayNo, eachRef, isErr, isFormula, momentOf, momentText, MONTHS, moved, moveIn, moveRefs, parseDate, parseNum, passes, pattern, refText, rangeOk, RULES, tabName, tabRef, type Ref, type Spill, type Worked } from "./formulas";
+import { adjust, asker, cellName, computeTabs, COLS, dayNo, eachRef, isErr, isFormula, momentOf, momentText, MONTHS, moved, moveIn, moveRefs, parseNum, passes, pattern, refText, rangeOk, RULES, tabName, tabRef, type Ref, type Spill, type Worked } from "./formulas";
 export { AGGS, cellName, colName, dayNo, eachRef, excelFormula, fnHelp, formulaKnown, formulaOk, FUNCS, isErr, isFormula, momentOf, moveRefs, parseDate, parseNum, pattern, RULES, tabName, tabRef, tidyFormula, upper, type Worked } from "./formulas";
 
 export type NumFmt = "n" | "p" | "u" | "d" | "x" | "a" | "c" | "s" | "t" | "z" | "h" | "k";
@@ -666,12 +666,6 @@ export const sheetSize = (g: SheetData): { cells: number; chars: number } => {
 const ordered = (x: unknown): unknown =>
   Array.isArray(x) ? x.map(ordered) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).filter(([, y]) => y !== undefined).sort(([p], [q]) => (p < q ? -1 : 1)).map(([k, y]) => [k, ordered(y)])) : x;
 export const sameSheet = (a: SheetData, b: SheetData) => { const j = (g: SheetData) => JSON.stringify(ordered({ ...g, more: g.more?.length ? g.more : undefined })); return j(a) === j(b); };
-// More than half went at once (deleted by mistake, say): the fuller sheet stays as its own save.
-export const sheetCutShort = (was: SheetData, now: SheetData) => {
-  const a = sheetSize(was), b = sheetSize(now), rows = (g: SheetData) => sheetSize({ cols: [], rows: g.rows, more: g.more }).cells;
-  const n = rows(was);
-  return (a.cells >= 4 && b.cells < a.cells / 2) || (n >= 4 && rows(now) < n / 2) || (a.chars > 200 && b.chars < a.chars / 2);
-};
 // Cells that differ, formulas and all, by place. looks: only colors, formats or sizes changed.
 export function sheetChanges(was: SheetData, now: SheetData): { cells: { at: string; was: string; now: string }[]; looks: boolean } {
   const P = toBook(was).tabs, Q = toBook(now).tabs;

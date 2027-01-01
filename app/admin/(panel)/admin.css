@@ -3,6 +3,7 @@
 /* Search box at the top of the sidebar (components/admin/AdminSearch.tsx). */
 .adm-search { position: relative; margin: 0 0 10px; }
 .adm-search .input { margin: 0; width: 100%; font-size: 14px; padding: 9px 12px; }
+@media (max-width: 640px) { .adm-search .input, .ws-layout-tools select.input, textarea.input.adm-code { font-size: 16px; } } /* smaller makes an iPhone zoom in */
 .adm-search-results { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(420px, calc(100vw - 32px)); max-height: 420px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-sm); }
 .adm-search-results button { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; }
 .adm-search-results li[aria-selected="true"] button { background: var(--tint-soft); }
@@ -75,14 +76,14 @@
 .ws-layout-tools button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 5px 10px; font: inherit; font-size: 14px; cursor: pointer; }
 .ws-layout-tools button:hover:not(:disabled) { background: var(--tint-soft); }
 .ws-layout-tools button:disabled { opacity: 0.4; cursor: not-allowed; }
-.ws-layout-tools select.input { width: auto; padding: 5px 8px; font-size: 14px; }
+.ws-layout-tools select.input { width: auto; padding: 5px 8px; }
+@media (min-width: 641px) { .ws-layout-tools select.input { font-size: 14px; } .adm-code { font-size: 13.5px; } }
 .ws-layout-remove { color: var(--danger); }
 .ws-layout-fields { margin-top: 8px; }
 details.collapse > .collapse-body.ws-layout-fields-body { gap: 14px; padding-top: 14px; }
 /* A smaller value switch (the preview's Computer / Phone). */
 .seg.seg-sm { gap: 4px; }
 .seg.seg-sm .seg-opt { padding: 4px 12px; font-size: 13px; }
-.ws-sec-hidden {  }
 .ws-jump button.is-hidden { color: var(--faint); text-decoration: line-through; }
 .ws-jump button.is-added { border-style: dashed; }
 

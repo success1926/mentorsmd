@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { applicationSchool } from "@/lib/applicationRules";
-import { fmtInZone } from "@/lib/tz";
+import { fmtInZone, tzOrDefault } from "@/lib/tz";
 import { siteUrl } from "@/lib/siteUrl";
 import { prisma } from "@/lib/prisma";
 import { logEmail } from "@/lib/emailLog";
@@ -284,8 +284,8 @@ export async function sendWritingReminderEmail(toEmail: string, v: { studentName
   await sendTemplate("writing_review_reminder", toEmail, { ...v, docLink: v.docUrl });
 }
 
-export async function sendWorkMarkedCompleteEmail(toEmail: string, v: { mentorName: string; packageTitle: string; deadline: Date; orderUrl: string }) {
-  const deadline = v.deadline.toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " UTC";
+export async function sendWorkMarkedCompleteEmail(toEmail: string, v: { mentorName: string; packageTitle: string; deadline: Date; timeZone?: string | null; orderUrl: string }) {
+  const deadline = fmtInZone(v.deadline, tzOrDefault(v.timeZone));
   await sendTemplate("work_marked_complete", toEmail, { mentorName: v.mentorName, packageTitle: v.packageTitle, deadline, orderLink: v.orderUrl });
 }
 

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { sendDisputeOpenedEmail, SITE_URL } from "@/lib/email";
-import { createFlag } from "@/lib/flags";
+import { createFlag, createFlagsForFindings } from "@/lib/flags";
+import { checkText } from "@/lib/moderation";
 import { adminEmailsWith } from "@/lib/adminRecipients";
 import { requireUser } from "@/lib/session";
 
@@ -71,6 +72,10 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     orderId: order.id,
     conversationId: order.conversationId,
   });
+  // The mentor reads it too. Never blocked: they may be telling us what someone else said.
+  const check = checkText(reason);
+  const findings = check.blocked ? [{ kind: "LANGUAGE" as const, severity: 2 as const, reason: `${check.blocked.reason} in a dispute`, matches: check.blocked.matches }] : check.findings;
+  await createFlagsForFindings(findings, { evidence: reason.slice(0, 2000), subjectUserId: order.buyerId, orderId: order.id, conversationId: order.conversationId, dedupeKey: `dispute:${order.id}` });
 
   try {
     const admins = (await adminEmailsWith("disputes")).map((email) => ({ email })); // only admins who can open Disputes

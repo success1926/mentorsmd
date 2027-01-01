@@ -35,7 +35,7 @@ function suggestedHours(p: any): number | null {
   return TOP_UP_HOURS.includes(n) ? n : null;
 }
 
-export function StudentDashboard({ name }: { name: string; viewerId: string }) {
+export function StudentDashboard({ name }: { name: string }) {
   const [packages, setPackages] = useState<any[] | null>(null);
   const [loadedCalls, setLoadedCalls] = useState<any[]>([]);
   const calls = loadedCalls.filter((c) => joinState(c) !== "ended");

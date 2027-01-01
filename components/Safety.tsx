@@ -95,7 +95,7 @@ export function ConfirmEmailNotice() {
       {msg && <span className={state === "error" ? "small" : "small strong"}>{msg}</span>}
       {state !== "sent" && (
         <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} disabled={state === "sending"} onClick={resend}>
-          {state === "sending" ? "Sending…" : "Resend the link"}
+          {state === "sending" ? "Sending…" : "Resend the Link"}
         </button>
       )}
     </div>
@@ -231,7 +231,7 @@ export function ReportDialog({
           <span className="text-secondary small">{messageId ? "This message is attached to your report." : "Tell us what happened. Reports are private."}</span>
           <ReasonPicker reasons={REPORT_REASONS} value={reason} onChange={setReason} />
           <label className="field" style={{ marginBottom: 0 }}>
-            <span className="field-label">Anything else we should know? {reason === "OTHER" ? "" : "(optional)"}</span>
+            <span className="field-label">Anything Else We Should Know? {reason === "OTHER" ? "" : "(Optional)"}</span>
             <textarea className="input" rows={3} maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} style={{ marginBottom: 0 }} />
           </label>
           <label className="check">
@@ -240,7 +240,7 @@ export function ReportDialog({
           </label>
           {error && <div role="alert" className="alert alert-danger">{error}</div>}
           <div className="row-wrap">
-            <button className="btn btn-danger" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send report"}</button>
+            <button className="btn btn-danger" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send Report"}</button>
             <button className="btn btn-ghost" onClick={close}>Cancel</button>
           </div>
         </div>

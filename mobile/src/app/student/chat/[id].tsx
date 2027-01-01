@@ -49,6 +49,7 @@ export default function Chat() {
   const ctx = useApi<Ctx>(`/api/conversations/${encodeURIComponent(id)}`);
   const msgs = useApi<{ messages: Msg[] }>(`/api/conversations/${encodeURIComponent(id)}/messages`);
   useRefresh(msgs.reload, 5_000, msgs.poll);
+  useRefresh(ctx.reload); // back from buying or booking: the header and buttons may have changed
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<Attached | null>(null);
   const [attaching, setAttaching] = useState(false);

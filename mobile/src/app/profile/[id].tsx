@@ -114,7 +114,11 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
     if (!isStudent) return notStudent();
     if (blockedNote) return toast(blockedNote);
     if (!canTake) return toast(seller.adultsOnlyForViewer ? `${name1} works with students 18 and over.` : `${name1} isn’t taking new orders right now.`);
-    if (unlock.loading && !unlock.data) return;
+    if (!unlock.data) {
+      // Not known yet (still loading, or the check failed): never say it's locked.
+      if (unlock.error) unlock.reload();
+      return toast(unlock.error || "One moment, still loading. Please try again.");
+    }
     if (!unlocked) return toast(`Buying unlocks once ${name1} replies to your message, or after your free intro call.`);
     pay({ what: { type: "offer", gigId: o.id, plan: isWork(o.service) ? { services: [o.service], note: "" } : undefined }, title, mentorName: m.name, priceCents: o.price });
   };

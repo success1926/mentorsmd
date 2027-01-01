@@ -482,6 +482,14 @@ async function reserveTopUp(student: Buyer, orderId: string, hours: unknown, raw
   const { topUp, chargeCents, creditCents } = await prisma.$transaction(async (tx) => {
     await lockCredit(tx, student.id);
     const split = splitCredit(total, await creditBalance(student.id, tx));
+    // Credit pays for it all, so nothing stops a double click: the same hours
+    // on the same package a moment ago are not added again.
+    if (split.chargeCents === 0) {
+      const again = await tx.hourTopUp.count({
+        where: { orderId, minutes, creditAppliedCents: total, status: { in: ["PENDING", "PAID"] }, createdAt: { gte: new Date(Date.now() - 60_000) } },
+      });
+      if (again) throw new CheckoutError("You just added these hours. Refresh the page to see them.", 409);
+    }
     const topUp = await tx.hourTopUp.create({
       data: { orderId, buyerId: student.id, minutes, rateCents: order.rateCents!, amountCents: total, creditAppliedCents: split.creditCents, status: "PENDING", planServices: plan.services, planNote: plan.note },
     });

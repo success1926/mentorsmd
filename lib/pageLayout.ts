@@ -38,7 +38,7 @@ export type BuiltinSection = { id: string; label: string; fields: string[]; edit
 
 const HOME_FIELDS = {
   hero: ["heroEyebrow", "heroTitle", "heroUnderline", "heroSub", "heroImage", "heroImageAlt", "heroPhotos", "searchPlaceholder", "quickTopics", "schoolsLabel", "schools"],
-  vetting: ["vetTitle", "vetText", "vetLink", "vetPhoto", "vetItems"],
+  vetting: ["vetEyebrow", "vetTitle", "vetText", "vetLink", "vetPhoto", "vetItems"],
   faq: ["faqTitle", "faq"],
 };
 

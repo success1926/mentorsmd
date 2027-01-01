@@ -150,7 +150,7 @@ export async function liveProfile(id: string): Promise<{ mentor: Mentor; reviews
     stage: (s.mentorStage && RANKS[s.mentorStage]) || s.credential || "",
     school: (["UNDERGRAD", "GAP_YEAR", "OTHER"].includes(s.mentorStage) ? s.undergradSchool : s.medicalSchool) || s.medicalSchool || "",
     rate: dollars(offers.hourly?.rateCents ?? s.hourlyRateCents),
-    rating: null, reviews: (d.reviews || []).length,
+    rating: s.avgRating ?? null, reviews: s.reviewCount ?? (d.reviews || []).length,
     specialties, best: (s.bestFor || []).map((b: string) => BEST[b] || b), bg: [],
     roles: (s.admissionsRoles || []).map((r: any) => [`${ROLE[r.type] || r.type}${r.former ? " (former)" : ""}`, r.place, r.years].filter(Boolean).join(" · ")),
     langs: (s.languages || []).map((l: any) => `${l.name}${l.level ? ` (${LEVEL[l.level] || l.level})` : ""}`).join(", "),
@@ -169,7 +169,6 @@ export async function liveProfile(id: string): Promise<{ mentor: Mentor; reviews
     },
   };
   const reviews: LiveReview[] = d.reviews || [];
-  if (reviews.length) mentor.rating = reviews.reduce((a, r) => a + r.rating, 0) / reviews.length;
   const buyable = (o: Offer): LiveOffer | null =>
     o && !o.hiddenFromStudents && o.price > 0 ? { id: o.id, kind: o.kind, title: o.title, description: o.description, minutes: o.minutes || 60, price: o.price, rateCents: o.rateCents || 0, service: o.service } : null;
   const list = (xs: Offer[] | undefined) => (xs || []).map(buyable).filter(Boolean) as LiveOffer[];

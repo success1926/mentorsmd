@@ -94,7 +94,7 @@ export function WaitlistBox({
       <Honeypot value={honeypot} onChange={setHoneypot} />
       {error && error !== "Please enter a valid email address." && <Alert tone="danger">{error}</Alert>}
       <button className="btn btn-primary" disabled={busy} style={{ alignSelf: "flex-start" }}>
-        {busy ? "Adding you…" : button}
+        {busy ? "Adding You…" : button}
       </button>
       <RecaptchaNotice />
     </form>

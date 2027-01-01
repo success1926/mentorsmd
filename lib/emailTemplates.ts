@@ -606,7 +606,7 @@ const LIST: EmailDef[] = [
       "You have **48 hours** (until {{deadline}}) to approve it, ask for one last call or one last revision, or open a dispute if something's wrong. If you don't respond, it's approved automatically.",
       "[[Review and Respond]]({{orderLink}})",
     ].join("\n\n"),
-    vars: [V.mentorName, V.packageTitle, text("deadline", "When the 48 hours end (UTC)", "Oct 23, 4:00 PM UTC"), V.orderLink],
+    vars: [V.mentorName, V.packageTitle, text("deadline", "When the 48 hours end, in the student's time zone", "Fri, Oct 23, 4:00 PM EDT"), V.orderLink],
   },
   {
     key: "last_request",

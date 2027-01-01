@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Alert, Field } from "@/components/ui";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { fmtDay } from "@/lib/format";
 import { postJson } from "@/lib/postJson";
 
@@ -11,10 +12,11 @@ export function ConsentForm({ token, studentName, expiresAt }: { token: string; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<"consent" | "decline" | null>(null);
+  const { confirm: ask, dialog } = useConfirm();
   const first = studentName.split(" ")[0];
 
   async function send(action: "consent" | "decline") {
-    if (action === "decline" && !window.confirm(`Don't allow ${first} to use MentorsMD? Their account stays paused.`)) return;
+    if (action === "decline" && !(await ask({ title: `Don't Allow ${first} to Use MentorsMD?`, body: "Their account stays paused.", confirmLabel: "Don't Allow", danger: true }))) return;
     setBusy(true);
     setError("");
     const { ok, data: d } = await postJson(`/api/consent/${token}`, { action, signature, confirm });
@@ -43,6 +45,7 @@ export function ConsentForm({ token, studentName, expiresAt }: { token: string; 
 
   return (
     <section className="pr-step">
+      {dialog}
       <h2><span aria-hidden="true">3</span>Sign</h2>
       <div className="pr-sign">
       <label className="check" style={{ alignItems: "flex-start" }}>
@@ -61,7 +64,8 @@ export function ConsentForm({ token, studentName, expiresAt }: { token: string; 
         </button>
         <button className="btn btn-ghost" disabled={busy} onClick={() => send("decline")}>I Don&apos;t Consent</button>
       </div>
-      <span className="text-muted small">This link works until {fmtDay(expiresAt)}.</span>
+      {/* The parent's own day, which can differ from the server's. */}
+      <span className="text-muted small" suppressHydrationWarning>This link works until {fmtDay(expiresAt)}.</span>
       </div>
     </section>
   );

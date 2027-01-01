@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { revalidateTag } from "next/cache";
 import { isDemo } from "@/lib/demo";
+import { EXPIRE_NOW, PUBLIC_DATA_TAG } from "@/lib/publicCache";
 import { adminEmailsWith } from "@/lib/adminRecipients";
 import { logAdminAction } from "@/lib/adminLog";
 import {
@@ -127,6 +129,16 @@ export async function createFlagsForFindings(
 
 // ---------------- Holds ----------------
 
+// A paused or removed mentor leaves the public pages right away, not after
+// the minute those are kept for. (It can't be asked for while a page is being drawn.)
+function hideNow() {
+  try {
+    revalidateTag(PUBLIC_DATA_TAG, EXPIRE_NOW);
+  } catch (err) {
+    console.error("Couldn't refresh the public pages after a pause:", err);
+  }
+}
+
 // Pause an account pending review. Mentors are hidden from search (and
 // can't unpause themselves); students can't send messages.
 export async function placeSafetyHold(userId: string, reason: string) {
@@ -140,6 +152,7 @@ export async function placeSafetyHold(userId: string, reason: string) {
       ...(user.role === "SELLER" && user.profileStatus !== "REMOVED" ? { profileStatus: "PAUSED", pausedUntil: null } : {}),
     },
   });
+  hideNow();
   if (!user.safetyHoldAt) {
     await sendAccountPausedEmail(user.email, user.name, user.role === "SELLER").catch((err) => console.error("Couldn't send the paused email:", err));
   }
@@ -219,6 +232,7 @@ export async function resolveFlag(flagId: string, adminId: string, action: FlagA
       where: { id: subject.id },
       data: { profileStatus: "REMOVED", removedAt: new Date(), removedReason: note!.trim().slice(0, 1000), removedByAdmin: true },
     });
+    hideNow();
     const { cancelIntroCallsOf } = await import("@/lib/introCalls"); // imports this file
     await cancelIntroCallsOf(subject.id, adminId);
     summary = `Removed ${who}: ${flag.reason}`;

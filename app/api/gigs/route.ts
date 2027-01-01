@@ -6,7 +6,7 @@ import { DEMO_PREFIX, isDemo } from "@/lib/demo";
 import { MAX_BUNDLES, MAX_SPECIALIZED } from "@/lib/options";
 import { parseOffer } from "@/lib/offerInput";
 import { offerPrice } from "@/lib/pricing";
-import { bookableGigWhere } from "@/lib/mentor";
+import { bookableGigWhere, visibleMentorWhere } from "@/lib/mentor";
 import { acceptedAgreement } from "@/lib/agreement";
 import { mentorAgreementLabel } from "@/lib/legal";
 import { checkText } from "@/lib/moderation";
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
 
   // Demo mentors' packages only for demo logins, who see only those (lib/demo.ts).
   const demo = !mine && isDemo(sessionUser(await getSession().catch(() => null))?.id);
-  const whose = demo ? { seller: { id: { startsWith: DEMO_PREFIX } } } : { NOT: { sellerId: { startsWith: DEMO_PREFIX } } };
+  const whose = { seller: demo ? { id: { startsWith: DEMO_PREFIX } } : visibleMentorWhere() };
   const gigs = await prisma.gig.findMany({
     where: mine ? { sellerId, OR: [{ active: true }, { kind: "HOURLY" }] } : { ...bookableGigWhere, ...whose, ...(sellerId ? { sellerId } : {}) },
     include: { seller: { select: { id: true, name: true, credential: true, photoUrl: true } } },

@@ -99,7 +99,9 @@ function fromOrder(o: OrderRow): Receipt[] {
   const title = o.packageTitle || o.gig.title;
   const mentorName = o.seller.name;
   const topUpMinutes = o.topUps.reduce((s, t) => s + t.minutes, 0);
-  const minutes = Math.max(0, o.minutesPurchased - topUpMinutes);
+  // From what was paid when there's a rate: hours paid for after the package
+  // closed were never added to it.
+  const minutes = o.rateCents ? Math.round((o.amount * 60) / o.rateCents) : Math.max(0, o.minutesPurchased - topUpMinutes);
   const kind = o.kind ? KIND_LABEL[o.kind] || "Package" : "";
   const detail = o.kind
     ? o.kind === "PAY_PER_CALL"

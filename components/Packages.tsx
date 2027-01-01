@@ -461,7 +461,7 @@ export function PackageThread({ order, viewerId, height = 360 }: { order: any; v
           style={{ marginBottom: 0, minHeight: 46, resize: "none" }}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
           placeholder="Write a message…"
           aria-label="Message"
         />
@@ -521,14 +521,15 @@ export function LogWrittenWork({ order, onLogged }: { order: any; onLogged: () =
   // Today where the mentor is (the UTC day is already tomorrow on a US evening).
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const [minutes, setMinutes] = useState<30 | 60>(60);
+  const left = hoursSummary(order).left;
+  const [picked, setMinutes] = useState<30 | 60>(60);
+  const minutes = left < 60 ? 30 : picked; // never a length there's no time for
   const [day, setDay] = useState(today);
   const [note, setNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const left = hoursSummary(order).left;
 
   async function save() {
     setBusy(true);

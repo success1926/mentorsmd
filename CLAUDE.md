@@ -7,7 +7,7 @@ A freelance marketplace for getting into medical school. Students book packages 
 ## Shared building blocks (use these, don't copy them)
 - `components/ui.tsx`: `Collapsible` (every show/hide section; `count` for the number pill), `PageHeader`, `EmptyState`, `Alert`, `Field`, `SaveStatus`, `LoadingBlock`, `Stars`, `StatusBadge`.
 - `components/ConfirmDialog.tsx` `useConfirm()` instead of `confirm()`/`alert()`/`prompt()` (`danger`, `typeToConfirm` for hard-to-undo actions).
-- `lib/format.ts`: dates (`fmtDay`, `fmtTime`, `fmtDateTime`, `fmtAgo`...), `money` ("$1,250"), `firstName`, `initialsOf`. No local copies.
+- `lib/format.ts`: dates (`fmtDay`, `fmtTime`, `fmtDateTime`...), `money` ("$1,250"), `firstName`, `initialsOf`. No local copies.
 - `lib/statusLabels.ts` `orderStatus(order, audience)`: the only order status wording and colours.
 - `lib/fee.ts` `feeOf` / `mentorShare`: every fee or "mentor earns" figure (never `x * 0.7`).
 

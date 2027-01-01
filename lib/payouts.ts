@@ -200,7 +200,7 @@ async function payMentor(m: MentorForPayout, period: string, now: Date): Promise
         }
         for (const l of finals) {
           const r = await tx.order.updateMany({
-            where: { id: l.orderId, status: "COMPLETED", unusedMinutesPaid: null, payoutId: null },
+            where: { id: l.orderId, status: "COMPLETED", unusedMinutesPaid: null, payoutId: null, OR: [{ disputed: false }, { disputeResolvedAt: { not: null } }] },
             data: { unusedMinutesPaid: l.unusedMinutes, payoutId: payout.id },
           });
           if (!r.count) throw new PayoutRaceError();

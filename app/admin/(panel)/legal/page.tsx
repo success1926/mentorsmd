@@ -194,7 +194,7 @@ function DraftEditor({ draft, isFirst, onChanged, setNotice, label }: { draft: a
             className="input"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            style={{ minHeight: 360, fontFamily: "ui-monospace, monospace", fontSize: 13.5, lineHeight: 1.5 }}
+            style={{ minHeight: 360, fontFamily: "ui-monospace, monospace", lineHeight: 1.5 }}
           />
           <span className="field-help">Start a line with &quot;## &quot; for a heading and &quot;- &quot; for a bullet point. Leave a blank line between paragraphs.</span>
         </label>

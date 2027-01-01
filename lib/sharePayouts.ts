@@ -99,8 +99,9 @@ export async function sendMonthlyShare(now: Date = new Date()): Promise<ShareRun
         description: `MentorsMD's share, ${periodLabel(period)} payouts`,
         metadata: { kind: KIND, period, heldForMentorsCents: String(s.held.totalCents) },
       },
-      // The same key for two runs at once; a new one after a failed payout.
-      { idempotencyKey: `share-${period}-${earlier.length}` }
+      // The same key for two runs at once; a new one after a failed payout, and
+      // each hour (Stripe remembers a refused request for a day).
+      { idempotencyKey: `share-${period}-${earlier.length}-${new Date().getUTCHours()}` }
     );
     return { period, status: "sent", amountCents: payout.amount };
   } catch (err: any) {

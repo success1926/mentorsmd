@@ -15,7 +15,6 @@
 // already taken those from the balance).
 import { mentorShare } from "@/lib/fee";
 
-export const SHARE_DAY = 25;
 // Not worth a bank transfer below this.
 export const SHARE_MIN_CENTS = 100;
 

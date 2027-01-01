@@ -1,10 +1,9 @@
-import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { View } from "react-native";
 import { Btn, Card, Chip, Collapsible, Grow, Hdr, KV, Link, LoadError, Loading, Note, Screen, Small, SS, Stat, Stats, TT } from "../../components/ui";
 import { ErrText, PAYOUT_STATUS_LABEL, payoutDayLabel, periodLabel, useReloadOnFocus } from "../../components/mentorSheets";
 import { api, dollars, errorText, useApi, TRY_AGAIN } from "../../lib/api";
-import { openSite } from "../../lib/site";
+import { openSite, openWeb } from "../../lib/site";
 import { useColors } from "../../lib/theme";
 import { PLATFORM_FEE_PERCENT } from "../../lib/fee";
 import { fmtDay } from "../../lib/format";
@@ -36,7 +35,7 @@ export default function Payouts() {
     try {
       const r = await api<{ url?: string; error?: string }>("/api/stripe/connect", { method: "POST", late: TRY_AGAIN });
       if (!r.url) throw new Error(r.error || "Stripe didn't return a link. Try again in a minute.");
-      await WebBrowser.openBrowserAsync(r.url);
+      await openWeb(r.url);
     } catch (e) {
       setError(errorText(e));
     } finally {

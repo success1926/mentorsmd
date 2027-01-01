@@ -88,9 +88,6 @@ export function flush(id: string): Promise<boolean> {
   return job;
 }
 export const flushAll = () => Promise.all([...all.keys()].map((id) => flush(id))).then((r) => r.every(Boolean));
-// Was anything typed here since the page came from the server?
-export const anyTouched = () => [...all.values()].some((e) => e.touched);
-export const clearTouched = () => all.forEach((e) => { if (!has(e.pend)) e.touched = false; });
 
 export async function settleClash(id: string, keep: "mine" | "theirs"): Promise<string | null> {
   const e = all.get(id);

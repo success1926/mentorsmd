@@ -57,10 +57,7 @@ export async function otherSide(userId: string) {
   return other && isSideRole(other.role) && canSignIn(other) ? other : null;
 }
 
-// Are these two accounts the same person? (Nobody books, pays or messages themselves.)
-export async function samePerson(a: string, b: string): Promise<boolean> {
-  return a === b || (await prisma.user.count({ where: { id: a, linkedUserId: b } })) > 0;
-}
+// Nobody books, pays or messages themselves.
 export const OWN_PROFILE = "This is your own mentor profile, so you can't message, book or buy from it.";
 
 // Adds the missing side to an account, with the same sign-in details. Run

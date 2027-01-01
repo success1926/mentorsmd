@@ -21,7 +21,7 @@ export default function DashboardPage() {
   const { data: session, status } = useSession();
   const user = session?.user as any;
   if (status === "loading") return <div className="page"><LoadingBlock lines={3} cards={2} /></div>;
-  if (user?.role === "BUYER") return <StudentDashboard name={user.name || ""} viewerId={user.id} />;
+  if (user?.role === "BUYER") return <StudentDashboard name={user.name || ""} />;
   return <MentorDashboard />;
 }
 
@@ -53,7 +53,7 @@ function MentorDashboard() {
   if (role !== "SELLER") {
     return (
       <div className="page-narrow">
-        <div className="alert">The dashboard is for mentor and student accounts. <Link href="/" className="link">Go home</Link></div>
+        <div className="alert">The dashboard is for mentor and student accounts. <Link href="/" className="link">Go Home</Link></div>
       </div>
     );
   }
@@ -106,7 +106,7 @@ function MentorDashboard() {
                 <LoadingBlock title={false} lines={2} />
               ) : (
                 <>
-                  <span className="ar-next-t">No calls this week</span>
+                  <span className="ar-next-t">No Calls This Week</span>
                   <span className="ar-next-d">Calls students book in the next 7 days show here.</span>
                   <div className="row-wrap"><Link href="/dashboard/availability" className="btn btn-sm btn-primary">Calendar</Link></div>
                 </>

@@ -167,7 +167,7 @@ export function TwoStepVerify({ next }: { next: string }) {
           <div className="stack-sm">
             <span className="text-secondary">Open your authenticator app and enter the code for MentorsMD.</span>
             {codeForm}
-            <button className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={() => sendCode()} disabled={busy}>No phone? Email me a code instead</button>
+            <button className="link-btn small" style={{ alignSelf: "flex-start" }} onClick={() => sendCode()} disabled={busy}>No Phone? Email Me a Code Instead</button>
           </div>
         )}
 

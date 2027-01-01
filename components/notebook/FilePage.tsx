@@ -123,6 +123,7 @@ export function FilePage({ docId, admin = false, meId = "" }: { docId: string; a
         <Link className="nb-back" href={back.href} onClick={(e) => { if (full) { e.preventDefault(); setFull(false); } }}><Chevron dir="left" size={16} /> {full ? "Exit Full Screen" : back.label}</Link>
         <div className="nb-head">
           <div className="nb-title">
+            {student && <h1 className="sr-only">{doc.title}</h1>}
             {student ? <TitleBox key={doc.title} title={doc.title} onSave={(title) => act(async () => { await post("", { title }, "PATCH"); await load(); })} /> : <h1>{doc.title}</h1>}
             <p>
               {editable && !admin ? <SavedLine id={draft.id} /> : <span className="nb-saved">Updated {fmtDateTime(draft.updatedAt)}</span>}

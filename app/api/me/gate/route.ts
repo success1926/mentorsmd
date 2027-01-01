@@ -30,7 +30,9 @@ export async function GET(req: Request) {
     const intent = decodeSignupIntent(intentCookie);
     const dob = intent ? parseDob(intent.dob) : null;
     if (intent && dob) {
-      const r = await applyDobAndAgreement(user, dob, intent.parent || null, "GOOGLE_SIGNUP", requestMeta(req));
+      // Their own email isn't a parent's: the screen asks for the details again.
+      const parent = intent.parent && intent.parent.email.trim().toLowerCase() !== user.email.toLowerCase() ? intent.parent : null;
+      const r = await applyDobAndAgreement(user, dob, parent, "GOOGLE_SIGNUP", requestMeta(req));
       if (r.ok && intent.rules) await recordOnsiteRules(user, "GOOGLE_SIGNUP", requestMeta(req));
       applied = r.ok ? "ok" : "under13" in r ? "under13" : null;
     }

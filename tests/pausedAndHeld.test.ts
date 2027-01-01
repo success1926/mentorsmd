@@ -33,7 +33,7 @@ before(() => {
 beforeEach(() => { calls = []; answers = {}; });
 
 const order = (x: object = {}) => ({
-  id: "o1", kind: "BUNDLE", status: "IN_ESCROW", disputed: false, disputeResolvedAt: null, buyerId: "s1", sellerId: "m1", amount: 10000, packageTitle: "Essays",
+  id: "o1", kind: "BUNDLE", status: "IN_ESCROW", disputed: false, disputeResolvedAt: null, buyerId: "s1", sellerId: "m1", amount: 10000, minutesPurchased: 600, packageTitle: "Essays",
   markedCompleteAt: null, responseDeadline: null, approvedAt: null, lastCallUsedAt: null, lastRevisionUsedAt: null,
   gig: { title: "Essays" }, buyer: { id: "s1", name: "Sam Lee", email: "s@example.com", minorStatus: null }, seller: { name: "Mia Fox", email: "m@example.com" },
   callBookings: [], topUps: [], creditEntries: [], ...x,
@@ -98,7 +98,7 @@ test("refund as credit: an open dispute, or a student whose parent said no", asy
   await assert.rejects(refundAsCredit("o1", admin, 10001, ""), /At most/);
   assert.equal((await refundAsCredit("o1", admin, 10000, "")).full, true);
   const [claim] = did("order.updateMany");
-  assert.deepEqual(claim.where, { id: "o1", status: "IN_ESCROW", disputed: false, buyer: CONSENT_GONE_STUDENT });
+  assert.deepEqual(claim.where, { id: "o1", minutesPurchased: 600, status: "IN_ESCROW", disputed: false, buyer: CONSENT_GONE_STUDENT });
   assert.equal(claim.data.status, "REFUNDED");
   assert.equal(did("creditEntry.create")[0].data.amountCents, 10000);
   assert.equal(did("adminAction.create").length, 1);

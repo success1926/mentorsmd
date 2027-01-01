@@ -92,7 +92,8 @@ export function readPattern(src: string): Pattern {
       });
       for (const o of outs) steps[o] = { op: "go", a: steps.length };
     } else {
-      for (let n = 0; n < x.lo; n++) build(x.of);
+      // Something that adds no steps (an empty group) is the same once or a million times.
+      for (let n = 0; n < x.lo; n++) { const was = steps.length; build(x.of); if (steps.length === was) break; }
       if (x.hi === Infinity) { const s = put({ op: "go", a: 0 }); build(x.of); put({ op: "go", a: s }); steps[s] = split(s + 1, steps.length, x.lazy); }
       else {
         const open: number[] = [];

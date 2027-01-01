@@ -49,17 +49,11 @@ export function hasAvailability(weeklyHours: unknown) {
 
 // ---------- Busy dates ----------
 
-// Since the hourly redesign there are no due dates, so every busy date
-// blocks calls. (NO_DEADLINES is kept only so older rows still read.)
-export const BUSY_KINDS = [
-  { value: "NO_DEADLINES_NO_CALLS", label: "No calls" },
-  { value: "NO_DEADLINES", label: "No calls" },
-];
-
+// Every busy date blocks calls: there are no due dates since the hourly
+// redesign (older rows may still have the kind NO_DEADLINES).
 export type BusyRange = { startDay: string; endDay: string; kind: string };
 
-// Every busy date blocks calls (see BUSY_KINDS); forCalls is kept for callers.
-export function isBusyDay(day: string, ranges: BusyRange[], _forCalls = false) {
+export function isBusyDay(day: string, ranges: BusyRange[]) {
   return ranges.some((r) => day >= r.startDay && day <= r.endDay);
 }
 
@@ -108,7 +102,7 @@ export function generateSlots(input: SlotInput): Date[] {
   for (let i = 0; i <= horizon; i++) {
     const day = addDays(today, i);
     if (input.onlyDay && day !== input.onlyDay) continue;
-    if (input.daysOff.includes(day) || isBusyDay(day, input.busyRanges, true)) continue;
+    if (input.daysOff.includes(day) || isBusyDay(day, input.busyRanges)) continue;
     for (const [from, to] of wh[String(weekdayOfDay(day))] || []) {
       const winStart = zonedToUtc(day, from, tz).getTime();
       const winEnd = zonedToUtc(day, to, tz).getTime();

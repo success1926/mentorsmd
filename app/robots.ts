@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/admin", "/api/", "/dashboard", "/account", "/orders", "/messages", "/calendar", "/calls",
         "/credit", "/receipts", "/about-you", "/gift/", "/become-a-mentor/join", "/join-team",
-        "/parent", "/consent", "/leaving", "/two-step", "/verify-email", "/waitlist/", "/forgot-password", "/reset-password",
+        "/parent/", "/consent", "/leaving", "/two-step", "/verify-email", "/waitlist/", "/forgot-password", "/reset-password",
       ],
     },
     sitemap: `${base}/sitemap.xml`,

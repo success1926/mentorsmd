@@ -234,8 +234,8 @@ export default function EditEmailPage(props: { params: Promise<{ key: string }> 
             <textarea
               id="email-body"
               ref={bodyRef}
-              className="input"
-              style={{ minHeight: 360, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13.5, lineHeight: 1.55 }}
+              className="input adm-code"
+              style={{ minHeight: 360, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", lineHeight: 1.55 }}
               value={body}
               onFocus={() => (lastField.current = "body")}
               onChange={(e) => setBody(e.target.value)}

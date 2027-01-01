@@ -91,7 +91,7 @@ const NEW_ROLE: AdmissionsRole = { type: "INTERVIEWER", place: "", years: "", fo
 // (.toggle-btn), the same as every other section that opens and closes.
 export function ProfileStep({ id, num, title, help, status, open, onToggle, children, onSave, saving, msg, nextLabel, doneLabel }: {
   id: string;
-  num: number;
+  num: number | null; // null = optional, not one of the numbered steps
   title: string;
   help?: string;
   status: StepStatus | undefined;
@@ -108,10 +108,10 @@ export function ProfileStep({ id, num, title, help, status, open, onToggle, chil
   return (
     <section id={id} className="profile-step" data-open={open} aria-labelledby={`${id}-title`}>
       <button type="button" className="profile-step-head toggle-btn" aria-expanded={open} aria-controls={`${id}-body`} onClick={onToggle}>
-        <span className={`profile-step-num ${done ? "done" : ""}`} aria-hidden="true">{done ? "✓" : num}</span>
+        <span className={`profile-step-num ${done ? "done" : ""}`} aria-hidden="true">{done ? "✓" : num ?? "+"}</span>
         <span className="grow stack-sm" style={{ gap: 0 }}>
           <b id={`${id}-title`}>
-            <span className="sr-only">Step {num}: </span>
+            <span className="sr-only">{num ? `Step ${num}: ` : "Optional: "}</span>
             {title}
           </b>
           {!open && <span className="small" style={{ color: done ? "var(--success-fg)" : "var(--muted)" }}>{done ? doneLabel || "Done" : status?.hint || "Not Done"}</span>}
@@ -251,7 +251,7 @@ export function MentorProfileEditor({
     const next = EDITOR_STEPS[i + 1];
     return {
       id,
-      num: firstNum + i,
+      num: key === "clientSchools" ? null : firstNum + i,
       title,
       status:
         key === "clientSchools"
@@ -262,7 +262,7 @@ export function MentorProfileEditor({
       onSave: () => save(id),
       saving: saving !== null,
       msg: msg?.section === id ? msg : null,
-      nextLabel: next ? `${firstNum + i + 1} ${next[2]}` : nextAfterLast?.label,
+      nextLabel: next ? (next[1] === "clientSchools" ? next[2] : `${firstNum + i + 1} ${next[2]}`) : nextAfterLast?.label,
     };
   };
 

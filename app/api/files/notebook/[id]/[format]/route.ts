@@ -63,7 +63,7 @@ export async function GET(req: Request, props: { params: Promise<{ id: string; f
   return new NextResponse(new Uint8Array(body), {
     headers: {
       "Content-Type": TYPES[format],
-      "Content-Disposition": `attachment; filename="${name}.${format}"; filename*=UTF-8''${encodeURIComponent(a.doc.title.slice(0, 80))}.${format}`,
+      "Content-Disposition": `attachment; filename="${name}.${format}"; filename*=UTF-8''${encodeURIComponent(Array.from(a.doc.title).slice(0, 80).join(""))}.${format}`,
       "Cache-Control": "private, no-store",
     },
   });
