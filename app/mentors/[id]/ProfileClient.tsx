@@ -1,6 +1,5 @@
 "use client";
 
-import { CheckoutRules } from "@/components/OnsiteRules";
 import { PlanPicker } from "@/components/notebook/PlanPicker";
 import { PLAN_KEYS, type Plan, planProblem } from "@/lib/notebook/plan";
 import { photoSet } from "@/lib/photo";
@@ -693,7 +692,6 @@ function OfferDetails({
   const [credit, setCredit] = useState(0);
   // What it's for: a specialized package already says. Starts files in their Notebook (lib/notebook/plan.ts).
   const [plan, setPlan] = useState<Plan>({ services: offer.service && PLAN_KEYS.includes(offer.service) ? [offer.service] : [], note: "" });
-  const [rules, setRules] = useState(false); // lib/onsiteRules.ts
   const unlocked = !!unlock?.unlocked;
   // MentorsMD credit is applied first at checkout.
   useEffect(() => {
@@ -710,7 +708,7 @@ function OfferDetails({
     setBuying(true);
     setError("");
     try {
-      const res = await fetch("/api/checkout/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gigId: offer.id, plan, rules }) });
+      const res = await fetch("/api/checkout/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gigId: offer.id, plan }) });
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.url) {
         window.location.href = d.url; // Stripe Checkout
@@ -757,7 +755,6 @@ function OfferDetails({
       {isBuyer && !preview && unlocked && canBuy && !blockedNote && (
         <PlanPicker plan={plan} onChange={(p) => { setPlan(p); setError(""); }} mentorFirst={first} label={offer.kind === "SPECIALIZED" ? `What Will You and ${first} Work On?` : "What Are You Buying Hours For?"} />
       )}
-      {isBuyer && !preview && unlocked && canBuy && !blockedNote && <CheckoutRules mentorFirst={first} checked={rules} onChange={setRules} />}
       {error && <div role="alert" className="alert alert-danger">{error}</div>}
       {preview ? (
         <div className="stack-sm">
@@ -783,7 +780,7 @@ function OfferDetails({
             <span className="text-muted">Loading…</span>
           )
         ) : unlocked ? (
-          <button className="btn btn-primary btn-lg" style={{ alignSelf: "flex-start" }} disabled={buying || !rules} onClick={buy}>
+          <button className="btn btn-primary btn-lg" style={{ alignSelf: "flex-start" }} disabled={buying} onClick={buy}>
             {buying ? "Opening Checkout…" : creditUsed >= offer.price && creditUsed > 0 ? "Buy with Credit" : `Buy for ${money(offer.price - creditUsed)}`}
           </button>
         ) : (

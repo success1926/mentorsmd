@@ -1,5 +1,4 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,7 +7,7 @@ import { openFileAt } from "../components/attach";
 import { Grow, Icon, Link, LoadError, Loading, SS, TT } from "../components/ui";
 import { api, ApiError, errorText, SITE, TRY_AGAIN } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { openBrowser } from "../lib/site";
+import { openBrowser, openCalendarLink, openWeb } from "../lib/site";
 import { useColors } from "../lib/theme";
 import { PAGE_CLOSED, PAGE_FAILED, useAutoReopen } from "../lib/webRetry";
 
@@ -86,7 +85,8 @@ export default function SitePage() {
     // The same tap can be reported twice.
     if (lastOut.current.url === url && Date.now() - lastOut.current.at < 1500) return;
     lastOut.current = { url, at: Date.now() };
-    if (/^https?:\/\//i.test(url)) WebBrowser.openBrowserAsync(url).catch(() => {});
+    if (/^https?:\/\//i.test(url)) void openWeb(url);
+    else if (/^webcals?:/i.test(url)) void openCalendarLink(url);
   };
 
   // Should this page open here? Handles the ones that shouldn't.

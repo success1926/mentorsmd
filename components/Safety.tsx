@@ -3,7 +3,6 @@
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { Modal } from "@/components/Modal";
-import { RULES_COPY, rulesRole } from "@/lib/onsiteRules";
 import { Icon, ICONS } from "@/components/ui";
 import { REPORT_REASONS, REVIEW_REPORT_REASONS } from "@/lib/reportReasons";
 import { extractLinks, leavingHref } from "@/lib/linkText";
@@ -12,12 +11,12 @@ import { postJson } from "@/lib/postJson";
 // Safety pieces shared by the message thread and profiles.
 
 // The banner at the top of every conversation (#95).
-export function IntegrityBanner({ role }: { role?: string | null }) {
+export function IntegrityBanner() {
   return (
     <div className="integrity-banner" role="note">
       <Icon d={ICONS.shield} size={18} />
       <span>
-        <b>Keep everything on MentorsMD.</b> {RULES_COPY[rulesRole(role)].banner} Mentors give feedback and never write essays or applications. Never share
+        <b>Keep everything on MentorsMD.</b> Mentors give feedback and never write essays or applications. Never share
         passwords or contact info. See our <Link href="/community-guidelines" className="link">community guidelines</Link>.
       </span>
     </div>
@@ -57,17 +56,16 @@ export type SendWarning = { kind: string; text: string };
 
 // Shown when a message needs a second look before it goes out (#41/#92).
 export function SendWarnings({ warnings, onSendAnyway, onEdit, busy }: { warnings: SendWarning[]; onSendAnyway: () => void; onEdit: () => void; busy?: boolean }) {
-  const offSite = warnings.some((w) => w.kind === "OFF_SITE");
   return (
-    <div className={`stack-sm send-warning ${offSite ? "rules-penalty" : "alert alert-warning"}`} role="alert">
-      {offSite && <b className="rules-penalty-title">This Message Wasn&apos;t Sent</b>}
+    <div className="stack-sm send-warning alert alert-warning" role="alert">
+      <b>This Message Wasn&apos;t Sent</b>
       {warnings.map((w) => (
         <span key={w.kind}>{w.text}</span>
       ))}
-      <span className="small">{offSite ? "If you send it, our team will review it." : "If you send it anyway, our team may review this conversation."}</span>
+      <span className="small">If you send it anyway, our team will review it.</span>
       <div className="row-wrap">
         <button type="button" className="btn btn-sm btn-primary" onClick={onEdit}>Edit Message</button>
-        <button type="button" className="btn btn-sm" disabled={busy} onClick={onSendAnyway}>{offSite ? "This Is a Mistake, Send It" : "Send Anyway"}</button>
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={onSendAnyway}>Send Anyway</button>
       </div>
     </div>
   );

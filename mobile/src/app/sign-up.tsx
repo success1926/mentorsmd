@@ -1,9 +1,9 @@
-import * as WebBrowser from "expo-web-browser";
+import { openWeb } from "../lib/site";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { Hero } from "../components/paint";
-import { RulesScreen } from "../components/rules";
+import { AgreeTick } from "../components/rules";
 import { Btn, Card, Field, Link, Note, Screen, Small, TT } from "../components/ui";
 import { ApiError, SITE, errorText } from "../lib/api";
 import { areaFor, useAuth } from "../lib/auth";
@@ -13,11 +13,11 @@ import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, dobDigits, dobToIso, paren
 import { useColors } from "../lib/theme";
 
 // Student sign-up, the same form as the website's (app/signup/page.tsx):
-// date of birth (13 or older), a parent or guardian for 13-17, then a second
-// step with "Keep Everything on MentorsMD" and the agreements. The website checks everything again (/api/app/auth/signup).
+// date of birth (13 or older), a parent or guardian for 13-17, and one tick
+// for the agreements. The website checks everything again (/api/app/auth/signup).
 // Mentor applications open the website. No Google button here: Apple then
 // asks for an equal private option such as Sign in with Apple (guideline 4.8).
-const open = (path: string) => WebBrowser.openBrowserAsync(SITE + path);
+const open = (path: string) => openWeb(SITE + path);
 
 export default function SignUp() {
   const c = useColors();
@@ -29,7 +29,7 @@ export default function SignUp() {
   const [pw, setPw] = useState("");
   const [dobText, setDobText] = useState("");
   const [parent, setParent] = useState({ parentName: "", parentEmail: "", parentPhone: "" });
-  const [step, setStep] = useState(1); // 2: "Keep Everything on MentorsMD" and the agreements
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [useSite, setUseSite] = useState(false);
@@ -53,17 +53,15 @@ export default function SignUp() {
     if (!dob) return "Enter your date of birth as MM/DD/YYYY.";
     if (tooYoung) return UNDER_13_MESSAGE;
     if (minor && !parentComplete(parent)) return "Add your parent or guardian’s name, email and phone.";
+    if (!agreed) return "Tick the box to agree to the Terms, Privacy Policy and Community Guidelines.";
     return null;
   };
 
-  const next = () => {
-    const m = missing();
-    setError(m);
-    if (!m) setStep(2);
-  };
   const go = async () => {
     if (busy) return;
-    setError(null);
+    const m = missing();
+    setError(m);
+    if (m) return;
     setBusy(true);
     try {
       await signUp({ name: name.trim(), email: email.trim(), password: pw, dateOfBirth: iso, agreed: true, rules: true, timeZone: localZone() || undefined, ...(minor ? parent : {}) });
@@ -87,13 +85,6 @@ export default function SignUp() {
       setBusy(false);
     }
   };
-
-  if (step === 2) {
-    return (
-      <RulesScreen role="BUYER" aiCheck submitLabel="Create Account" busyLabel="Creating Account…" busy={busy} error={error} onAccept={go} onBack={() => { setError(null); setStep(1); }}
-        extra={useSite ? <Card tone="warn"><Note ink>You can create your account on the website, then log in here.</Note><Btn sm kind="line" label="Sign Up on mentorsmd.com" onPress={() => open("/signup")} /></Card> : null} />
-    );
-  }
 
   return (
     <Screen edges={["bottom"]} hero={<Hero kind="blue" back size={48} title="Create Your Account" sub="Free for students. Message any vetted mentor before you book." />}>
@@ -119,8 +110,10 @@ export default function SignUp() {
         </View>
       ) : null}
 
+      <AgreeTick on={agreed} onPress={() => setAgreed((a) => !a)} />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
-      <Btn kind="dark" label="Continue" disabled={tooYoung} onPress={next} />
+      {useSite ? <Card tone="warn"><Note ink>You can create your account on the website, then log in here.</Note><Btn sm kind="line" label="Sign Up on mentorsmd.com" onPress={() => open("/signup")} /></Card> : null}
+      <Btn kind="dark" label={busy ? "Creating Account…" : "Create Account"} disabled={busy || tooYoung} onPress={go} />
 
       <Link style={{ alignSelf: "center" }} label="Already Have an Account? Log In" onPress={() => router.replace("/sign-in")} />
       <Link style={{ alignSelf: "center" }} label="New Here? Read Our Safety Tips" onPress={() => open("/safety")} />

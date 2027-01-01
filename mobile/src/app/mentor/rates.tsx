@@ -156,7 +156,7 @@ function AddBundleSheet({ rate, taken, onSaved }: { rate: number; taken: number[
       </View>
       <Card tone="tint"><Note ink>Price: {hoursLabel(hours * 60)} × {dollars(rate)}/hr = {dollars(priceFor(hours * 60, rate))}. You receive {dollars(mentorShare(priceFor(hours * 60, rate)))}.</Note></Card>
       <Small>A bundle uses your hourly rate. To give it its own rate, add it on mentorsmd.com.</Small>
-      <Toggle tt="I Confirm This Package Follows the Mentor Agreement" ss="I give feedback (I never write the student’s essays or applications), and all calls, messages, writing, planning and payments stay on MentorsMD. If I go outside, I forfeit my payment for that student’s package." value={agreed} onChange={setAgreed} last />
+      <Toggle tt="I Confirm This Package Follows the Mentor Agreement" ss="I give feedback (I never write the student’s essays or applications), and all calls, messages, writing, planning and payments stay on MentorsMD." value={agreed} onChange={setAgreed} last />
       <Link label="Read the Mentor Agreement" onPress={() => openSite("/mentor-agreement")} />
       <ErrText>{error}</ErrText>
       <Btn kind="dark" label={busy ? "Saving…" : "Add Bundle"} disabled={busy} onPress={save} />

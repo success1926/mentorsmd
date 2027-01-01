@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MENTOR_AGREEMENT_POINTS, MENTOR_AGREEMENT_VERSION } from "@/lib/agreement";
 import { LegalBody } from "@/components/LegalBody";
 import { fmtDay } from "@/lib/format";
+import { RULES_AGREE } from "@/lib/onsiteRules";
 
 // The mentor agreement checkbox (#94): at mentor signup and every time a
 // package is published or saved. The version date is shown and stored.
@@ -15,8 +16,8 @@ export function MentorAgreement({
   compact,
   doc,
 }: {
-  checked?: boolean;
-  onChange?: (v: boolean) => void; // left out: just the text (joining ticks it in components/OnsiteRules.tsx)
+  checked: boolean;
+  onChange: (v: boolean) => void;
   compact?: boolean;
   doc?: { version: number; title: string; body: string | null; publishedAt: string | null } | null;
 }) {
@@ -35,20 +36,20 @@ export function MentorAgreement({
           {MENTOR_AGREEMENT_POINTS.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
-      {onChange && <label className="check" style={{ alignItems: "flex-start" }}>
-        <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 2 }} />
+      <label className="check" style={{ alignItems: "flex-start" }}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 2 }} />
         <span className="small">
           {compact ? (
-            <>I confirm this package follows the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link>: I give feedback (I never write the student&apos;s essays or applications), and all calls, messages, writing, planning and payments stay on MentorsMD. If I go outside, I forfeit my payment for that student&apos;s package.</>
+            <>I confirm this package follows the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link>: I give feedback (I never write the student&apos;s essays or applications), and all calls, messages, writing, planning and payments stay on MentorsMD.</>
           ) : (
             <>
               I agree to the <Link href="/mentor-agreement" target="_blank" className="link">Mentor Agreement</Link> above, the{" "}
               <Link href="/terms" target="_blank" className="link">Terms of Service</Link>, the <Link href="/privacy" target="_blank" className="link">Privacy Policy</Link> and the{" "}
-              <Link href="/community-guidelines" target="_blank" className="link">Community Guidelines</Link>.
+              <Link href="/community-guidelines" target="_blank" className="link">Community Guidelines</Link>. {RULES_AGREE.SELLER}
             </>
           )}
         </span>
-      </label>}
+      </label>
     </div>
   );
 }

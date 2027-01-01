@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useId } from "react";
 import { Field } from "@/components/ui";
+import { RULES_AGREE } from "@/lib/onsiteRules";
 
-// Shared by /signup and the one-time date-of-birth form on the blocking
+// Shared by /signup, the gift claim form and the one-time date-of-birth form on the blocking
 // screen (components/AccountGate.tsx).
 
 export function AgreementCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
@@ -13,7 +14,7 @@ export function AgreementCheckbox({ checked, onChange }: { checked: boolean; onC
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 3 }} />
       <span className="small">
         I agree to the <Link href="/terms" target="_blank" className="link">Terms of Service</Link>, <Link href="/privacy" target="_blank" className="link">Privacy Policy</Link> and{" "}
-        <Link href="/community-guidelines" target="_blank" className="link">Community Guidelines</Link>.
+        <Link href="/community-guidelines" target="_blank" className="link">Community Guidelines</Link>. {RULES_AGREE.BUYER}
       </span>
     </label>
   );

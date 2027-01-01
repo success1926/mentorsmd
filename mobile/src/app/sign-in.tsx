@@ -1,4 +1,4 @@
-import * as WebBrowser from "expo-web-browser";
+import { openWeb } from "../lib/site";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState, type ComponentRef } from "react";
 import type { TextInput } from "react-native";
@@ -55,7 +55,7 @@ export default function SignIn() {
       <Field label="Password" value={pw} onChange={setPw} secure inputRef={pwBox} onSubmit={(t) => { if (!busy) go(t); }} />
       {error ? <Small style={{ color: c.danger }}>{error}</Small> : null}
       <Btn kind="dark" label={busy ? "Logging In…" : "Log In"} disabled={busy} onPress={() => go()} />
-      <Link style={{ alignSelf: "center" }} label="Forgot Password?" onPress={() => WebBrowser.openBrowserAsync(SITE + "/forgot-password")} />
+      <Link style={{ alignSelf: "center" }} label="Forgot Password?" onPress={() => openWeb(SITE + "/forgot-password")} />
       <Link style={{ alignSelf: "center" }} label="New Here? Create a Free Account" onPress={() => router.replace("/sign-up")} />
       <Link style={{ alignSelf: "center" }} label="Browse Mentors Without Signing In" onPress={() => router.push("/browse")} />
       <Small style={{ textAlign: "center" }}>Signed up with Google? Use Forgot Password to set a password for the app. Mentors apply on mentorsmd.com, then sign in here.</Small>

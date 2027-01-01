@@ -69,6 +69,8 @@ export async function POST(req: Request) {
     const r = await applyDobAndAgreement(user, dob, parent, "PROFILE_PROMPT", meta);
     if ("under13" in r) return NextResponse.json({ under13: true });
     if ("error" in r) return NextResponse.json({ error: r.error }, { status: 400 });
+    // The form's tick includes the rule (older pages don't send this).
+    if (body.rules === true) await recordOnsiteRules(user, "PROFILE_PROMPT", meta).catch((err) => console.error("Couldn't record the on-site rules:", err));
     return NextResponse.json({ ok: true, gate: await accountGate(user.id) });
   }
 
@@ -79,7 +81,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, gate: await accountGate(user.id) });
   }
 
-  // The last tick on that screen agrees to the documents too.
+  // Only phone apps from Dec 29-31 send this. Its last tick agrees to the documents too.
   if (body.action === "rules") {
     if (body.agreed !== true) return NextResponse.json({ error: "Please tick every box to continue" }, { status: 400 });
     await recordAcceptances(user, requiredKindsFor(user.role), "PROMPT", meta);

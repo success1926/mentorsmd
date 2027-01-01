@@ -1,6 +1,5 @@
-import { openSite } from "../../../lib/site";
+import { openSite, openWeb } from "../../../lib/site";
 import { useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { View } from "react-native";
 import { SwitchSideRow, useRefresh } from "../../../components/shared";
 import { Card, Note, Row, Screen, T, TT } from "../../../components/ui";
@@ -24,7 +23,7 @@ export default function More() {
         {nav.data?.student?.cycleResults ? <Row tt="Cycle Results" ss="Share where you were accepted" onPress={() => router.push("/student/results")} /> : null}
         <Row tt="About You" ss="Helps mentors prepare" onPress={() => router.push("/student/about-you")} />
         <Row tt="Settings" ss="Sign-in, phones signed in, delete account" onPress={() => router.push("/student/settings")} />
-        <Row tt="Safety and Help" ss="Community guidelines, contact us" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/contact`)} last />
+        <Row tt="Safety and Help" ss="Community guidelines, contact us" onPress={() => openWeb(`${SITE}/contact`)} last />
       </View>
       <Card tone="tint"><TT>Received a Gift?</TT><Note>Gifts you receive show up here as MentorsMD credit.</Note></Card>
     </Screen>

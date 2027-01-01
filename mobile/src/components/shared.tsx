@@ -1,3 +1,4 @@
+import { openWeb } from "../lib/site";
 import { useFocusEffect, useRouter } from "expo-router";
 import { AppState, Pressable, ScrollView, Text, View } from "react-native";
 import { initPaymentSheet, initStripe, presentPaymentSheet } from "@stripe/stripe-react-native";
@@ -6,12 +7,9 @@ import { fonts, useColors } from "../lib/theme";
 import { Av, Bar, Btn, Card, DateBox, Eyebrow, Field, Grow, H, Hdr, Link, LoadError, Loading, Note, Price, Row, RowV, Sec, Small, SS, StatusBadge, TT } from "./ui";
 import { useCallback, useRef, useState } from "react";
 import Constants from "expo-constants";
-import * as WebBrowser from "expo-web-browser";
 import { api, dollars, errorText, SITE, useApi } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { PlanPicker, planProblem, type Plan } from "./plan";
-import { checkoutTick } from "../lib/rules";
-import { RulesPenalty, TickBox } from "./rules";
 import { useBlocked, useRefresh } from "./refresh";
 import { useConfirm, WarningsCard, warningsOf, type Warning } from "./mentorSheets";
 import { callMinutes, canChangeOnline, dayNum, dow, hoursSummary, JOIN_OPENS_MINUTES_BEFORE, joinState, pkgTitle, shortHours, splitCredit, type Pkg } from "../lib/orders";
@@ -44,7 +42,6 @@ export type CheckoutWhat =
   | { type: "offer"; gigId: string; plan?: Plan }
   | { type: "call"; mentorId: string; start: string; minutes: 30 | 60 }
   | { type: "hours"; orderId: string; hours: number; plan?: Plan };
-// rules: they ticked to keep all work on MentorsMD (lib/rules.ts).
 type CheckoutStart = {
   paid: boolean; orderId: string; topUpId?: string;
   clientSecret?: string; paymentIntentId?: string; chargeCents?: number; creditCents?: number; publishableKey?: string | null;
@@ -57,7 +54,6 @@ export const CHECKING_MESSAGE = "We’re checking your payment. If it went throu
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Only called from the pay sheet, whose button waits for the rules tick.
 // Pays through Stripe's payment sheet (card, Apple Pay, Google Pay), after
 // MentorsMD credit. Credit that covers everything needs no sheet. Closing
 // the sheet cancels the payment and gives any credit back. We only say
@@ -75,7 +71,7 @@ export async function runCheckout(what: CheckoutWhat): Promise<CheckoutResult> {
   }
 }
 async function checkout(what: CheckoutWhat): Promise<CheckoutResult> {
-  const r = await api<CheckoutStart>("/api/app/checkout", { body: { ...what, rules: true }, late: "This is taking too long. It may have gone through: check your packages before you pay again." });
+  const r = await api<CheckoutStart>("/api/app/checkout", { body: what, late: "This is taking too long. It may have gone through: check your packages before you pay again." });
   if (r.paid) return { status: "paid", orderId: r.orderId };
   const target = r.topUpId ? { topUpId: r.topUpId } : { orderId: r.orderId };
   // "unknown" when the cancel call itself failed (e.g. no connection).
@@ -151,7 +147,6 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
   const asks = item.what.type === "offer";
   const [plan, setPlan] = useState<Plan>((item.what.type === "offer" && item.what.plan) || { services: [], note: "" });
   const [missing, setMissing] = useState<string | null>(null);
-  const [rules, setRules] = useState(false);
   // Not the same as "no credit": the website still uses any credit first.
   const creditUnknown = !!credit.error && !credit.data;
   const balance = credit.data?.balanceCents || 0;
@@ -214,10 +209,8 @@ function PaySheet({ item, failed }: { item: PayItem; failed?: string }) {
       ) : null}
       {asks ? <PlanPicker plan={plan} onChange={(p) => { setPlan(p); setMissing(null); }} label="What Are You Buying Hours For?" /> : null}
       {asks ? <Small>We’ll start the files for it in your Notebook, shared with {item.mentorName.split(" ")[0]}.</Small> : null}
-      <RulesPenalty role="BUYER" />
-      <TickBox on={rules} onPress={() => setRules((r) => !r)} label={checkoutTick(item.mentorName.split(" ")[0])}>{checkoutTick(item.mentorName.split(" ")[0])}</TickBox>
       {missing || failed ? <Small style={{ color: c.danger }}>{missing || failed}</Small> : null}
-      <Btn kind="dark" label={busy ? "Opening…" : creditUnknown ? "Continue to Pay" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with Credit"} disabled={busy || !rules || (credit.loading && !credit.data)} onPress={pay} />
+      <Btn kind="dark" label={busy ? "Opening…" : creditUnknown ? "Continue to Pay" : split.chargeCents ? `Pay ${dollars(split.chargeCents)}` : "Pay with Credit"} disabled={busy || (credit.loading && !credit.data)} onPress={pay} />
       <Btn kind="line" label="Cancel" onPress={closeSheet} />
       <Small>You pay MentorsMD, not the mentor. MentorsMD credit is used first. Unused hours aren’t refunded if you finish early; every hour used is logged on your package page.</Small>
     </>
@@ -483,8 +476,8 @@ export function SettingsBody({ role }: { role: "student" | "mentor" }) {
       <Sec>
         <Eyebrow>Sign-In and Security</Eyebrow>
         <View>
-          <Row tt="Change Password" ss="Opens mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(settingsUrl)} />
-          <Row tt="2-Step Sign-In" ss="Set it up or change it on mentorsmd.com" onPress={() => WebBrowser.openBrowserAsync(settingsUrl)} last />
+          <Row tt="Change Password" ss="Opens mentorsmd.com" onPress={() => openWeb(settingsUrl)} />
+          <Row tt="2-Step Sign-In" ss="Set it up or change it on mentorsmd.com" onPress={() => openWeb(settingsUrl)} last />
         </View>
       </Sec>
       <Sec>
@@ -501,9 +494,9 @@ export function SettingsBody({ role }: { role: "student" | "mentor" }) {
       <Btn kind="line" label={leaving ? "Signing Out…" : "Sign Out"} disabled={leaving} onPress={out} />
       <Link red style={{ alignSelf: "center" }} label="Delete My Account" onPress={() => openSheet(() => <DeleteSheet />)} />
       <RowV style={{ justifyContent: "center", gap: 16 }}>
-        <Link label="Terms" onPress={() => WebBrowser.openBrowserAsync(SITE + "/terms")} />
-        <Link label="Privacy" onPress={() => WebBrowser.openBrowserAsync(SITE + "/privacy")} />
-        <Link label="Help" onPress={() => WebBrowser.openBrowserAsync(SITE + "/contact")} />
+        <Link label="Terms" onPress={() => openWeb(SITE + "/terms")} />
+        <Link label="Privacy" onPress={() => openWeb(SITE + "/privacy")} />
+        <Link label="Help" onPress={() => openWeb(SITE + "/contact")} />
       </RowV>
       <Small style={{ textAlign: "center" }}>MentorsMD app {Constants.expoConfig?.version || ""} · {role === "mentor" ? "Mentor" : "Student"} account</Small>
     </>
