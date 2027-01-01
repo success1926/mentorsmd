@@ -201,7 +201,7 @@ export function SessionWatcher() {
               signOut({ callbackUrl: "/" });
             }}
           >
-            Log out
+            Log Out
           </button>
         </div>
       </div>

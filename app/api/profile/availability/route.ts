@@ -4,6 +4,8 @@ import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { EXPIRE_NOW, PUBLIC_DATA_TAG } from "@/lib/publicCache";
 import { LIMITS, parseDate } from "@/lib/validate";
+import { checkText } from "@/lib/moderation";
+import { createFlagsForFindings, textKey } from "@/lib/flags";
 import { getSession, sessionUser } from "@/lib/session";
 
 // Mentor-only: pause, unpause, remove or restore their own profile.
@@ -72,6 +74,10 @@ export async function POST(req: Request) {
     data,
     select: { profileStatus: true, pausedUntil: true, awayNote: true, removedAt: true },
   });
+
+  // Students see the away note.
+  const note = body.action === "pause" ? updated.awayNote : null;
+  if (note) await createFlagsForFindings(checkText(note).findings, { evidence: note, subjectUserId: userId, dedupeKey: `away:${userId}:${textKey(note)}` });
 
   // Pausing or coming back shows on the public pages right away.
   revalidateTag(PUBLIC_DATA_TAG, EXPIRE_NOW);

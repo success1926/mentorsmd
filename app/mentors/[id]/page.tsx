@@ -41,6 +41,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   return {
     title,
     description,
+    alternates: { canonical: `/mentors/${params.id}` },
     openGraph: { title: `${title} | MentorsMD`, description, ...(s.photoUrl?.startsWith("http") ? { images: [s.photoUrl] } : {}) },
   };
 }

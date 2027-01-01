@@ -19,6 +19,8 @@ import { normalizeMedicalSchool } from "@/lib/medicalSchools";
 import { checkInviteEmail } from "@/lib/invites";
 import { getSession, sessionUser } from "@/lib/session";
 import { addSide } from "@/lib/sides";
+import { checkText } from "@/lib/moderation";
+import { createFlagsForFindings, textKey } from "@/lib/flags";
 
 // THIS is the route that enforces "sellers can't sign up on their own."
 // It is the only place a SELLER-role user is ever created, and it refuses
@@ -131,6 +133,8 @@ export async function POST(req: Request) {
     // Mentor Agreement + Terms, Privacy and Community Guidelines (#105).
     await recordAcceptances(user, requiredKindsFor("SELLER"), "MENTOR_JOIN", requestMeta(req)).catch((err) => console.error("Couldn't record the mentor's agreement:", err));
     if (body.rules === true) await recordOnsiteRules(user, "MENTOR_JOIN", requestMeta(req)).catch((err) => console.error("Couldn't record the on-site rules:", err));
+    const text = [credential, bio].filter((t) => typeof t === "string" && t).join("\n");
+    if (text) await createFlagsForFindings(checkText(text).findings, { evidence: text.slice(0, 2000), subjectUserId: user.id, dedupeKey: `profile:${user.id}:${textKey(text)}` });
     return NextResponse.json({ id: user.id, email: user.email, name: user.name, added: !!student });
   } catch (err: any) {
     if (err?.message === "INVITE_ALREADY_USED" || err?.message === "ALREADY_LINKED" || err?.code === "P2002") {

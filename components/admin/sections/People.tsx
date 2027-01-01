@@ -488,8 +488,8 @@ function StudentCredit({ userId }: { userId: string }) {
                 <option value={1}>Add</option>
                 <option value={-1}>Remove</option>
               </select>
-              <input className="input" inputMode="decimal" placeholder="Amount, e.g. 25" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} style={{ marginBottom: 0, maxWidth: 140 }} />
-              <input className="input grow" placeholder="Reason (required, for the action log)" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} style={{ marginBottom: 0, minWidth: 200 }} />
+              <input className="input" inputMode="decimal" aria-label="Amount in dollars" placeholder="Amount, e.g. 25" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} style={{ marginBottom: 0, maxWidth: 140 }} />
+              <input className="input grow" aria-label="Reason" placeholder="Reason (required, for the action log)" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} style={{ marginBottom: 0, minWidth: 200 }} />
               <button type="button" className="btn btn-sm" disabled={busy} onClick={save}>Save</button>
             </div>
             <span className="text-muted small">Added credit emails the student (without the reason). Credit never expires and works with any mentor.</span>

@@ -43,11 +43,15 @@ export default function Rates() {
   };
 
   const setHourly = async (active: boolean) => {
+    if (busy) return;
+    setBusy(true);
     try {
       q.setData(await api<Offers>("/api/offers", { method: "PATCH", body: { hourly: { active } } }));
       toast(active ? "Hourly is on. Students can buy single hours." : "Hourly is off");
     } catch (e) {
       toast(errorText(e));
+    } finally {
+      setBusy(false);
     }
   };
 

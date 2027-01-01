@@ -1,8 +1,8 @@
-import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { api, errorText, SITE, TRY_AGAIN } from "../lib/api";
+import { openWeb } from "../lib/site";
 import { useColors } from "../lib/theme";
 import { Icon, Small, TT } from "./ui";
 
@@ -16,7 +16,7 @@ export async function openFileAt(path: string) {
   try {
     const r = await api<{ url: string }>(`${path}${path.includes("?") ? "&" : "?"}link=1`);
     if (!/^https?:\/\//i.test(r?.url || "")) throw new Error("That file couldn’t be opened. Please try again.");
-    await WebBrowser.openBrowserAsync(r.url);
+    await openWeb(r.url);
   } catch (e) {
     Alert.alert("Couldn’t Open the File", errorText(e));
   }

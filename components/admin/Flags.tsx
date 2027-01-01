@@ -256,7 +256,7 @@ function FlagCard({ flag: f, onDone }: { flag: any; onDone: () => void }) {
       {msg && <div role="alert" className="alert alert-danger small">{msg}</div>}
       {open ? (
         <div className="stack-sm">
-          <input className="input" style={{ marginBottom: 0 }} placeholder="Note (optional; included in a warning email, kept on record)" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+          <input className="input" style={{ marginBottom: 0 }} aria-label="Note" placeholder="Note (optional; included in a warning email, kept on record)" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
           <div className="row-wrap">
             {!disputeOpen && <button className="btn btn-sm" disabled={busy} onClick={() => act("DISMISS")}>Dismiss</button>}
             {subject && subject.role !== "ADMIN" && (

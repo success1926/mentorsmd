@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { prisma } from "@/lib/prisma";
 import { parseStudentProfile, profileFromRow, studentProfileSelect } from "@/lib/studentProfile";
+import { checkText } from "@/lib/moderation";
+import { createFlagsForFindings, textKey } from "@/lib/flags";
 import { getSession, sessionUser } from "@/lib/session";
 
 // The student's own profile for mentors (lib/studentProfile.ts).
@@ -33,5 +35,8 @@ export async function PATCH(req: Request) {
   const parsed = parseStudentProfile(body);
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
   const u = await prisma.user.update({ where: { id }, data: { ...parsed.data, studentProfileAt: new Date() }, select: studentProfileSelect });
+  // Mentors read this: contact details and the like are flagged, as on a mentor's profile.
+  const text = [parsed.data.studentAbout, parsed.data.studentSchool].filter(Boolean).join("\n");
+  if (text) await createFlagsForFindings(checkText(text).findings, { evidence: text, subjectUserId: id, dedupeKey: `profile:${id}:${textKey(text)}` });
   return NextResponse.json({ profile: profileFromRow(u) });
 }

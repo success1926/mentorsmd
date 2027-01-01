@@ -179,7 +179,7 @@ function expand(start: When, durMs: number, rrule: string | null, exdates: Set<n
   // Without COUNT, jump close to the window instead of walking from an
   // event's first date years ago.
   const DAY = 86400_000;
-  const gapDays = count === Infinity ? Math.max(0, Math.floor((from - start.ms) / DAY) - 7) : 0;
+  const gapDays = count === Infinity ? Math.max(0, Math.floor((from - start.ms - durMs) / DAY) - 7) : 0;
   if (freq === "WEEKLY" && r.BYDAY) {
     const days = r.BYDAY.split(",").map((d) => BYDAY[d.slice(-2)]).filter((d) => d !== undefined).sort();
     const sunday = addDays(start.day, -weekdayOfDay(start.day));
@@ -306,7 +306,7 @@ export function parseIcalBusy(text: string, tz: string, from: number, to: number
       } else if (start.allDay) {
         durMs = zonedToUtc(addDays(start.day, 1), "00:00", tz).getTime() - start.ms;
       }
-      if (durMs <= 0 || durMs > 31 * 86400_000) continue;
+      if (durMs <= 0 || durMs > 400 * 86400_000) continue;
       const exdates = new Set<number>();
       for (const p of props.filter((p) => p.name === "EXDATE")) {
         for (const v of p.value.split(",")) {

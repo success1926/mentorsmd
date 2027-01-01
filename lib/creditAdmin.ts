@@ -67,9 +67,10 @@ export async function refundAsCredit(orderId: string, admin: { id: string; name:
   await prisma.$transaction(async (tx) => {
     await lockCredit(tx, order.buyerId);
     const claim = await tx.order.updateMany({
+      // minutesPurchased: hours added meanwhile change what can be refunded.
       where: disputeOpen
-        ? { id: order.id, status: "IN_ESCROW", disputed: true, disputeResolvedAt: null }
-        : { id: order.id, status: "IN_ESCROW", disputed: false, buyer: CONSENT_GONE_STUDENT },
+        ? { id: order.id, minutesPurchased: order.minutesPurchased, status: "IN_ESCROW", disputed: true, disputeResolvedAt: null }
+        : { id: order.id, minutesPurchased: order.minutesPurchased, status: "IN_ESCROW", disputed: false, buyer: CONSENT_GONE_STUDENT },
       data: full
         ? { status: "REFUNDED", refundedAt: now, disputeResolvedAt: now, disputeResolution: "CREDIT", markedCompleteAt: null, responseDeadline: null }
         : { status: "COMPLETED", approvedAt: now, completedAt: now, autoApproved: false, responseDeadline: null, disputeResolvedAt: now, disputeResolution: "CREDIT" },

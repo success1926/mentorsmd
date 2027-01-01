@@ -39,15 +39,12 @@ export const WRITING_FOLDERS = [
 export type WritingFolder = (typeof WRITING_FOLDERS)[number]["key"];
 
 export const kindLabel = (k: string) => WRITING_KINDS.find((x) => x.key === k)?.label || "Writing";
-export const folderLabel = (k: string) => WRITING_FOLDERS.find((x) => x.key === k)?.label || "Other";
 export const isKind = (k: unknown): k is WritingKind => WRITING_KINDS.some((x) => x.key === k);
-export const isFolder = (k: unknown): k is WritingFolder => WRITING_FOLDERS.some((x) => x.key === k);
 
 // Status of a document, from the student's side and the mentor's side.
 // "Only Me" isn't stored: a document nobody is shared with is private
 // (hidden from mentors and from a parent).
 export const WRITING_STATUS = ["DRAFTING", "ASKED", "BACK", "FINAL"] as const;
-export type WritingStatus = (typeof WRITING_STATUS)[number];
 export function statusLabel(status: string, opts: { shared: boolean; audience?: "student" | "mentor" | "admin" }) {
   if (status === "FINAL") return { text: "Final", tone: "success" };
   if (opts.audience === "mentor") {

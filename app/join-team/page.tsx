@@ -105,7 +105,7 @@ function JoinTeam() {
               <span className="field-help">At least 12 characters. Use one you don&apos;t use anywhere else.</span></label>
             {error && <div role="alert" className="alert alert-danger" style={{ marginBottom: 14 }}>{error}</div>}
             <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name.trim() || password.length < 12}>
-              {loading ? "Setting up…" : "Join the Team"}
+              {loading ? "Setting Up…" : "Join the Team"}
             </button>
             <RecaptchaNotice />
           </form>

@@ -25,6 +25,7 @@ import { prisma } from "@/lib/prisma";
 import { EMAILS, blocks, parseTiming, type Values } from "@/lib/emailTemplates";
 import { sendReminderEmail, SITE_URL } from "@/lib/email";
 import { visibleMentorWhere } from "@/lib/mentor";
+import { DEMO_PREFIX } from "@/lib/demo";
 import { profileFieldsSelect, profileSections } from "@/lib/profileCompleteness";
 import { payoutsState } from "@/lib/stripeAccountStatus";
 import { firstName } from "@/lib/format";
@@ -128,6 +129,7 @@ const isUnique = (err: unknown) => (err as { code?: string })?.code === "P2002";
 function studentWhere(): Prisma.UserWhereInput {
   return {
     role: "BUYER",
+    NOT: { id: { startsWith: DEMO_PREFIX } },
     removedByAdmin: false,
     profileStatus: { not: "REMOVED" },
     safetyHoldAt: null,

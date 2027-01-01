@@ -133,7 +133,7 @@ export function SiteEditButtons() {
         <div className="site-edit-ui site-edit-pill no-print" role="group" aria-label="Edit buttons for admins">
           <span>{off ? "Edit buttons off" : "Edit buttons on"}</span>
           <button type="button" onClick={toggle}>{off ? "Turn On" : "Turn Off"}</button>
-          <a href="/admin/website">Website editor</a>
+          <a href="/admin/website">Website Editor</a>
         </div>
       )}
     </>

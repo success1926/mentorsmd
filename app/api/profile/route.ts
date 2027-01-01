@@ -177,7 +177,7 @@ export async function PATCH(req: Request) {
     await syncProfileComplete(userId);
     // Contact details or "pay me outside" anywhere on the profile: flagged
     // for review, as for packages.
-    const text = [data.bio, data.researchSummary, data.funFact, data.specialtyInterest, ...((data.highlights as string[]) || []), ...((data.knownFor as string[]) || [])]
+    const text = [data.credential, data.bestForOther, ...((data.admissionsRoles as { place?: string }[]) || []).map((r) => r.place), data.bio, data.researchSummary, data.funFact, data.specialtyInterest, ...((data.highlights as string[]) || []), ...((data.knownFor as string[]) || [])]
       .filter((t) => typeof t === "string" && t)
       .join("\n");
     if (text) {

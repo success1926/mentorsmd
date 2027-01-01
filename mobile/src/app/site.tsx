@@ -38,6 +38,7 @@ export default function SitePage() {
     }, [canBack])
   );
   const leaving = useRef(false);
+  const wasIn = useRef(false);
   // The page they're on now, to come back to it when it has to open again.
   const at = useRef<string | null>(null);
   const auto = useAutoReopen();
@@ -64,7 +65,12 @@ export default function SitePage() {
   useEffect(() => { at.current = null; }, [path]);
   useEffect(() => {
     if (!ready) return;
-    if (!user) return useBrowser(path);
+    if (!user) {
+      // Signed out while this page was open behind another screen: nothing to open.
+      if (!wasIn.current) useBrowser(path);
+      return;
+    }
+    wasIn.current = true;
     let on = true;
     setError(null);
     const want = at.current || path;

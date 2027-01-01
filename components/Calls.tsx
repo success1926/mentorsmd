@@ -71,7 +71,7 @@ export function LateReasonField({ otherFirst, reason, setReason }: { otherFirst:
   const left = LATE_REASON_MIN - reason.trim().length;
   return (
     <label className="field" style={{ marginBottom: 0 }}>
-      <span className="field-label">Why do you need to move it?</span>
+      <span className="field-label">Why Do You Need to Move It?</span>
       <span className="text-secondary small">
         With less than {CANCEL_CUTOFF_HOURS} hours to go, moving it needs a short explanation. It&apos;s sent to {otherFirst} as a message with the new time.
       </span>
@@ -125,7 +125,7 @@ export function Recordings({ booking, watchUrl }: { booking: any; watchUrl?: (re
       else window.location.href = d.url;
     } else {
       tab?.close();
-      notify("Couldn't open the recording", d.error || "Please try again in a moment.");
+      notify("Couldn't Open the Recording", d.error || "Please try again in a moment.");
     }
   }
   return (

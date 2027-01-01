@@ -115,6 +115,21 @@ export async function chargebackOpened(sent: Stripe.Dispute) {
       data: { disputed: true, disputeReason: `${CHARGEBACK_REASON_PREFIX} (${dispute.reason || "no reason given"}), Stripe dispute ${dispute.id}`, disputeResolvedAt: null, disputeResolution: null },
     });
     held = r.count > 0;
+    // Already held by another chargeback (the package and its added hours are
+    // separate payments): this one is noted too, so winning one of them
+    // doesn't lift the hold while the other is open.
+    if (!held) {
+      const other = await prisma.order.findFirst({
+        where: { id: purchase.orderId, disputed: true, disputeResolvedAt: null, disputeReason: { startsWith: CHARGEBACK_REASON_PREFIX } },
+        select: { disputeReason: true },
+      });
+      if (other?.disputeReason) {
+        held = true;
+        if (!other.disputeReason.includes(holdNote(dispute.id))) {
+          await prisma.order.updateMany({ where: { id: purchase.orderId, disputeReason: other.disputeReason }, data: { disputeReason: `${other.disputeReason}, ${holdNote(dispute.id)}` } });
+        }
+      }
+    }
   }
   let creditText = "";
   if (purchase?.creditGiftCents && purchase.studentId) {
@@ -155,6 +170,14 @@ export async function chargebackClosed(dispute: Stripe.Dispute) {
   const won = dispute.status === "won" || dispute.status === "warning_closed";
   if (won && purchase?.creditGiftCents && purchase.studentId) await unfreezeGiftCredit(dispute.id, purchase.studentId);
   if (won && purchase?.orderId) {
+    // Another chargeback is still holding it: only this one comes off the note.
+    const order = await prisma.order.findUnique({ where: { id: purchase.orderId }, select: { disputed: true, disputeResolvedAt: true, disputeReason: true } });
+    const rest = order?.disputed && !order.disputeResolvedAt && order.disputeReason?.startsWith(CHARGEBACK_REASON_PREFIX) && order.disputeReason.includes(holdNote(dispute.id))
+      ? order.disputeReason.replace(`, ${holdNote(dispute.id)}`, "")
+      : null;
+    if (rest?.includes(holdNote(""))) {
+      await prisma.order.updateMany({ where: { id: purchase.orderId, disputeReason: order!.disputeReason }, data: { disputeReason: rest } });
+    }
     // Lift only the hold this chargeback placed.
     const hold = { id: purchase.orderId, disputed: true, disputeResolvedAt: null, disputeReason: { contains: `Stripe dispute ${dispute.id}` } };
     const now = new Date();

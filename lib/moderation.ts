@@ -50,7 +50,7 @@ const THREATS = [
   "i will kill you", "ill kill you", "i'll kill you", "im going to kill you", "i'm going to kill you", "gonna kill you",
   "i will hurt you", "i'll hurt you", "im going to hurt you", "i'm going to hurt you", "gonna hurt you",
   "kill yourself", "kys", "i hope you die", "i know where you live", "i will rape", "rape you", "i will beat you",
-  "beat you up",
+  "i'll beat you up", "gonna beat you up", "going to beat you up",
 ];
 
 // Borderline: never blocked. Warned about, then flagged (low severity) for a person to judge.
@@ -61,7 +61,7 @@ const BORDERLINE_WORDS = [
 // Swearing. Not "hell", "damn" or "crap" (too mild), "dick" (a name) or
 // "prick" (finger prick).
 const SWEARS = [
-  "fuck", "fucks", "fucked", "fucker", "fuckers", "fuckin", "fucking", "fuckup", "motherfucker", "motherfuckers", "motherfucking", "wtf", "stfu",
+  "fuck", "fucks", "fucked", "fucker", "fuckers", "fuckin", "fucking", "fuckup", "motherfucker", "motherfuckers", "motherfucking", "wtf", "stfu", "fuk", "fck", "fcking",
   "shit", "shits", "shitty", "shitshow", "bullshit", "horseshit", "dipshit", "ass", "asshole", "assholes", "dumbass", "jackass",
   "bitches", "bitching", "son of a bitch", "bastard", "bastards", "dickhead", "pissed", "piss off", "cocksucker", "wanker",
 ];
@@ -85,19 +85,19 @@ const OFF_SITE_PAY_HIGH = [
   "send you the money", "pay me privately", "cash instead",
 ];
 const PAYMENT_APPS = [
-  "venmo", "zelle", "paypal", "pay pal", "cashapp", "cash app", "apple pay", "google pay", "gpay", "wire transfer",
+  "venmo", "venm0", "zelle", "paypal", "pay pal", "cashapp", "cash app", "ca$h app", "apple pay", "google pay", "gpay", "wire transfer",
   "western union", "moneygram", "bitcoin", "usdt", "wise transfer", "revolut",
 ];
 // Moving the conversation somewhere else.
 const CONTACT_APPS = [
-  "whatsapp", "whats app", "telegram", "wechat", "snapchat", "snap me", "my snap", "instagram", "my insta", "dm me on",
-  "text me", "call me at", "my number is", "my cell", "my phone number", "email me at", "reach me at", "discord", "signal app", "facebook messenger", "my facebook", "my linkedin", "linkedin.com", "facebook.com", "instagram.com", "tiktok.com", "wa.me", "t.me",
+  "whatsapp", "whats app", "telegram", "wechat", "snapchat", "snap me", "my snap", "instagram", "insta", "dm me on",
+  "text me", "call me at", "my number is", "my cell number", "my cell phone", "my cell is", "my phone number", "email me at", "reach me at", "discord", "signal app", "facebook messenger", "my facebook", "my linkedin", "linkedin.com", "facebook.com", "instagram.com", "tiktok.com", "wa.me", "t.me",
   "kik me", "facetime", "imessage", "my email is", "my personal email", "here's my number", "here is my number",
   "what's your number", "what is your number", "what's your phone number", "what is your phone number", "give me your number", "send me your number",
   "add me on", "follow me on", "message me on", "i'll text you", "i will text you", "i can text you", "can i text you",
 ];
 // Zoom on its own is fine: many school interviews are on Zoom.
-const MEETING_LINKS = ["zoom.us", "zoom link", "zoom call", "zoom meeting", "meet on zoom", "talk on zoom", "chat on zoom", "call on zoom", "hop on zoom", "jump on zoom", "meet.google.com", "google meet", "teams.microsoft.com", "teams.live.com", "microsoft teams", "skype", "calendly", "whereby.com"];
+const MEETING_LINKS = ["zoom.us", "zoom link", "zoom call", "zoom meeting", "meet on zoom", "talk on zoom", "chat on zoom", "call on zoom", "hop on zoom", "jump on zoom", "meet.google.com", "google meet", "teams.microsoft.com", "teams.live.com", "microsoft teams", "skype", "calendly", "whereby.com", "jit.si"];
 
 // Sharing a calendar or a booking page. Just mentioning a calendar is fine:
 // MentorsMD calls can be added to a student's own one.
@@ -190,6 +190,8 @@ function findAll(text: string, list: string[]): string[] {
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
 // US-style phone numbers, with or without +1 / brackets / separators.
 const PHONE_RE = /(?<!\d)(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g;
+// An Instagram name: "ig: jane.doe", "my ig".
+const IG_RE = /(?<![a-z0-9])(?:my ig|ig\s*:\s*@?[a-z0-9._]{3,}|ig\s+@[a-z0-9._]{3,})(?![a-z0-9])/g;
 // Numbers from other countries: +44 7911 123456.
 const INTL_PHONE_RE = /(?<![\w+])\+\d[\d\s().-]{7,17}\d(?!\d)/g;
 // An email address spelled out: "jane at gmail dot com", "jane (at) gmail".
@@ -227,7 +229,9 @@ export function checkText(raw: string, context: "message" | "delivery" | "filena
 
   // 1. Blocked outright.
   const slurs = findAll(plain, SLURS);
-  const threats = findAll(text, THREATS).concat(findAll(plain, THREATS));
+  // "Don't kill yourself over one secondary" is kind, not a threat.
+  const meant = (t: string) => t.replace(/(don'?t|do not|not|never|without) (have to |need to |going to )?kill(ing)? yourself/g, " ");
+  const threats = findAll(meant(text), THREATS).concat(findAll(meant(plain), THREATS));
   if (slurs.length || threats.length) {
     const matches = Array.from(new Set([...slurs, ...threats]));
     result.blocked = {
@@ -257,7 +261,7 @@ export function checkText(raw: string, context: "message" | "delivery" | "filena
   } else if (payApps.length) {
     result.findings.push({ kind: "OFF_SITE", severity: 2, reason: "Mentioned a payment app", matches: payApps });
   }
-  const contact = [...contactDetails(text), ...findAll(text, CONTACT_APPS)];
+  const contact = [...contactDetails(text), ...findAll(text, CONTACT_APPS), ...(text.match(IG_RE) || [])];
   if (contact.length) {
     result.findings.push({ kind: "OFF_SITE", severity: 1, reason: "Shared contact details or another app", matches: contact });
   }

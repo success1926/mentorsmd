@@ -54,7 +54,7 @@ export function StaffBadge() {
   return (
     <span className="staff-badge" title="Official MentorsMD team member">
       <Icon d={ICONS.shield} size={12} stroke={2.4} />
-      MentorsMD staff
+      MentorsMD Staff
     </span>
   );
 }
@@ -123,7 +123,6 @@ export function StatusBadge({ order, audience = "student" }: { order: StatusOrde
   const st = orderStatus(order, audience);
   return <span className={statusClass(st)}>{st.label}</span>;
 }
-export const statusBadge = (order: StatusOrderLike, audience: StatusAudience = "student") => <StatusBadge order={order} audience={audience} />;
 
 // A section that opens and closes. Built on <details>, so it works without
 // JavaScript and the keyboard opens it. `name` makes a group where only one

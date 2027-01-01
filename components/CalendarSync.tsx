@@ -15,7 +15,7 @@ function CopyField({ value, label }: { value: string; label: string }) {
     <div className="field" style={{ marginBottom: 0 }}>
       <span className="field-label">{label}</span>
       <div className="row">
-        <input className="input grow" style={{ marginBottom: 0, fontFamily: "ui-monospace, monospace" }} readOnly value={value} onFocus={(e) => e.target.select()} />
+        <input className="input grow" style={{ marginBottom: 0, fontFamily: "ui-monospace, monospace" }} aria-label={label} readOnly value={value} onFocus={(e) => e.target.select()} />
         <button
           type="button"
           className="btn btn-sm"
@@ -23,7 +23,7 @@ function CopyField({ value, label }: { value: string; label: string }) {
             navigator.clipboard?.writeText(value).then(() => {
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
-            });
+            }).catch(() => {}); // not allowed here: they can select the link and copy it
           }}
         >
           {copied ? "Copied" : "Copy"}
@@ -33,7 +33,7 @@ function CopyField({ value, label }: { value: string; label: string }) {
   );
 }
 
-export function CalendarSync({ showTitle = true }: { isMentor?: boolean; showTitle?: boolean }) {
+export function CalendarSync({ showTitle = true }: { showTitle?: boolean }) {
   // undefined = not known yet. "Connect" only shows once we know there is no
   // link: it makes a new one, which would stop a working one.
   const [feedUrl, setFeedUrl] = useState<string | null | undefined>(undefined);

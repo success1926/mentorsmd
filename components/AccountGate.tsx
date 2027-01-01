@@ -158,7 +158,7 @@ function AcceptForm({ gate, onDone }: { gate: Gate; onDone: (g: Gate) => void })
     <Modal open onClose={() => {}} label="Please Review Our Updated Terms" dismissable={false}>
       <div className="stack" style={{ gap: 14 }}>
         <div className="stack-sm">
-          <h2 className="modal-title">{updated ? "We've updated our terms" : "Please review our terms"}</h2>
+          <h2 className="modal-title">{updated ? "We've Updated Our Terms" : "Please Review Our Terms"}</h2>
           <p className="text-secondary">To keep using MentorsMD, please read and accept:</p>
         </div>
         <div className="stack-sm">
@@ -179,7 +179,7 @@ function AcceptForm({ gate, onDone }: { gate: Gate; onDone: (g: Gate) => void })
         </label>
         {error && <div role="alert" className="alert alert-danger">{error}</div>}
         <div className="row-wrap">
-          <button className="btn btn-primary" disabled={busy || !agreed} onClick={accept}>{busy ? "Saving…" : "Accept and continue"}</button>
+          <button className="btn btn-primary" disabled={busy || !agreed} onClick={accept}>{busy ? "Saving…" : "Accept and Continue"}</button>
           <button className="btn btn-ghost" onClick={() => logOut("/")}>Log Out</button>
         </div>
       </div>

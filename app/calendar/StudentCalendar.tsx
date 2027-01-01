@@ -79,7 +79,7 @@ function UpcomingCall({ c, now, onChanged }: { c: any; now: Date; onChanged: () 
 
   async function cancel() {
     const ok = await confirm({
-      title: intro ? `Cancel your intro call with ${first}?` : `Cancel This Call with ${first}?`,
+      title: intro ? `Cancel Your Intro Call with ${first}?` : `Cancel This Call with ${first}?`,
       body: c.blocked ? "You'll both get an email." : intro ? "You can book a new time from their profile." : "You'll both get an email, and the hours go back to your package.",
       confirmLabel: "Cancel the Call",
       cancelLabel: "Keep It",

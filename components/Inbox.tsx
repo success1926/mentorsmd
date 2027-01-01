@@ -277,8 +277,7 @@ function Thread({ conversationId }: { conversationId: string }) {
       }
       if (MOMENTS.messages) setSentTick(Date.now());
     } catch (err) {
-      // Keep the draft. Inline problems are shown above the box; anything
-      // else the hook already showed.
+      // Keep the draft; problems are shown above the box.
       if (err instanceof SendError) {
         const code = err.data?.code;
         if (code === "WARNING") setWarnings(err.data.warnings || []);
@@ -337,7 +336,7 @@ function Thread({ conversationId }: { conversationId: string }) {
           <button className="btn btn-sm toggle-btn" onClick={() => setShowSide((s) => !s)} aria-expanded={showSide} aria-controls="thread-side">
             Package · Files{activeOrders.length ? <span className="tab-count">{activeOrders.length}</span> : null}
           </button>
-          <div className="menu-wrap">
+          <div className="menu-wrap" onKeyDown={(e) => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); e.currentTarget.querySelector("button")?.focus(); } }}>
             <button className="btn btn-sm btn-ghost" aria-label="Report or block" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>⋯</button>
             {menuOpen && (
               <div className="menu-pop" role="menu" onMouseLeave={() => setMenuOpen(false)}>
@@ -436,7 +435,7 @@ function Thread({ conversationId }: { conversationId: string }) {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleSend();
               }

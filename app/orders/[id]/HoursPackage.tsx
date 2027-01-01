@@ -304,7 +304,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
               </div>
               {order.status === "IN_ESCROW" && (
                 <div className="row">
-                  <input className="input grow" style={{ marginBottom: 0 }} placeholder="Reply…" value={disputeDraft} onChange={(e) => setDisputeDraft(e.target.value)}
+                  <input className="input grow" style={{ marginBottom: 0 }} aria-label="Reply to the dispute" placeholder="Reply…" value={disputeDraft} onChange={(e) => setDisputeDraft(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") replyToDispute(); }} />
                   <button className="btn" disabled={disputeSending} onClick={replyToDispute}>Send</button>
                 </div>
@@ -333,7 +333,7 @@ export function HoursPackage({ order, viewer, reload }: { order: any; viewer: an
                     style={{ background: "none", border: "none", cursor: "pointer", fontSize: 28, color: n <= reviewRating ? "var(--primary)" : "var(--line)", padding: 0 }}>★</button>
                 ))}
               </div>
-              <textarea className="input" style={{ marginBottom: 0 }} maxLength={2000} placeholder="What was it like working together? (optional)" value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
+              <textarea className="input" style={{ marginBottom: 0 }} maxLength={2000} aria-label="Your review (optional)" placeholder="What was it like working together? (optional)" value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
               {reviewError && <div role="alert" className="alert alert-danger">{reviewError}</div>}
               <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} disabled={!reviewRating || busy} onClick={review}>Submit Review</button>
             </div>

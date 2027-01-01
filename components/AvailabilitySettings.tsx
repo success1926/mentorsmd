@@ -305,11 +305,11 @@ export function BusyDatesCard() {
         <div role="alert" className="alert alert-warning stack-sm">
           <b>Saved, but you already have calls on these days:</b>
           {clashes.calls.map((c: any, i: number) => (
-            <Link key={`c${i}`} href={`/orders/${c.orderId}`} className="link small">
-              Call with {c.studentName} on {fmtDateTime(c.startTime)}
+            <Link key={`c${i}`} href={c.orderId ? `/orders/${c.orderId}` : `/calls/${c.id}`} className="link small">
+              Call with {c.studentName}{c.orderId ? "" : " (free intro)"} on {fmtDateTime(c.startTime)}
             </Link>
           ))}
-          <span className="small">Those stay booked. Move them from the package page (until {CANCEL_CUTOFF_HOURS} hours before), or message the student.</span>
+          <span className="small">Those stay booked. Move them from the package or call page (until {CANCEL_CUTOFF_HOURS} hours before), or message the student.</span>
         </div>
       )}
       {failed && <LoadFailed text="Couldn't load your busy dates." onRetry={load} />}

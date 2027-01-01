@@ -1,8 +1,5 @@
 // Shared by the "Mark work as complete" form and its API route, so the
 // browser and the server agree on the rules.
-export const DELIVERY_MIN_CHARS = 20;
-export const DELIVERY_MAX_CHARS = 5000;
-export const DELIVERY_MAX_FILES = 10;
 
 // `url` holds the file's private storage path (lib/storage.ts), or an old
 // Vercel Blob address for deliveries made before Oct 2026. The field keeps

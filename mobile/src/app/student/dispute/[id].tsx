@@ -19,6 +19,7 @@ type DMsg = { id: string; body: string; createdAt: string; sender: { id: string;
 export default function Dispute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useApi<{ order: Pkg }>(`/api/orders/${encodeURIComponent(id)}`);
+  useRefresh(q.reload, 30_000, q.poll); // an admin may decide it while this is open
   const o = q.data?.order;
   if (!o)
     return (

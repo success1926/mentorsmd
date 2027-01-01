@@ -18,7 +18,8 @@ export function fmtDay(d: D, o: Opts = {}) {
 export function fmtDayShort(d: D, o: Opts = {}) {
   const x = toDate(d);
   if (!ok(x)) return "";
-  const thisYear = x.getFullYear() === new Date().getFullYear();
+  const year = (v: Date) => v.toLocaleDateString("en-US", { year: "numeric", timeZone: o.timeZone });
+  const thisYear = year(x) === year(new Date());
   return x.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", ...(thisYear ? {} : { year: "numeric" }), timeZone: o.timeZone });
 }
 /** "3:30 PM" */
@@ -35,17 +36,6 @@ export function fmtDateTime(d: D, o: Opts & { zone?: boolean } = {}) {
 export function fmtMonth(d: D, o: Opts = {}) {
   const x = toDate(d);
   return ok(x) ? x.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: o.timeZone }) : "";
-}
-/** "just now", "5 min ago", "3 h ago", "2 days ago", then the date */
-export function fmtAgo(d: D, now: Date = new Date()) {
-  const x = toDate(d);
-  if (!ok(x)) return "";
-  const s = Math.round((now.getTime() - x.getTime()) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 7 * 86400) return `${Math.floor(s / 86400)} day${s < 2 * 86400 ? "" : "s"} ago`;
-  return fmtDay(x);
 }
 
 /** First word of a name ("" when there is none). */

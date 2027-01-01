@@ -1,4 +1,3 @@
-import { orderStatus } from "./statusLabels";
 // Finishing an order (redesign Oct 2026, docs/redesign-2026-10.md section 5).
 // Pure functions, safe to import from both server and client code.
 //
@@ -100,9 +99,3 @@ export function studentActionPatch(o: FinishOrderLike, action: StudentAction, no
 
 export const autoApprovePatch = (now: Date = new Date()) => ({ status: "COMPLETED" as const, approvedAt: now, completedAt: now, autoApproved: true, responseDeadline: null as Date | null });
 
-// Status badge text for new orders (My packages, dashboard). Same wording
-// and colours as everywhere else: lib/statusLabels.ts.
-export function packageStatus(o: FinishOrderLike, now: Date = new Date()): { label: string; tone: "" | "brand" | "warning" | "danger" | "success" | "blue" | "pink" } {
-  const st = orderStatus(o, "student", now);
-  return { label: st.label, tone: st.tone === "neutral" ? "" : st.tone };
-}

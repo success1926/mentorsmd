@@ -33,6 +33,7 @@ export default function MentorChat() {
   // Checked only while this screen is in view.
   const thread = useApi<{ messages: Msg[] }>(`/api/conversations/${encodeURIComponent(id)}/messages`);
   useRefresh(thread.reload, POLL_MS, thread.poll);
+  useRefresh(head.reload); // back from logging work: hours left may have changed
   const msgs = thread.data ? thread.data.messages || [] : null;
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<Attached | null>(null);

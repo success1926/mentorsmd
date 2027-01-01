@@ -15,7 +15,7 @@ export class FinishError extends Error {
 
 const include = {
   gig: { select: { title: true } },
-  buyer: { select: { name: true, email: true } },
+  buyer: { select: { name: true, email: true, timeZone: true } },
   seller: { select: { name: true, email: true } },
   callBookings: { select: { status: true, endTime: true } },
 } as const;
@@ -54,7 +54,7 @@ export async function markWorkComplete(orderId: string, mentorId: string) {
   const patch = markCompletePatch(now);
   const res = await prisma.order.updateMany({ where: unchanged(order), data: patch });
   if (!res.count) throw new FinishError("This package just changed. Refresh the page.", 409);
-  await sendWorkMarkedCompleteEmail(order.buyer.email, { mentorName: order.seller.name, packageTitle: title(order), deadline: patch.responseDeadline, orderUrl: url(order) }).catch((err) =>
+  await sendWorkMarkedCompleteEmail(order.buyer.email, { mentorName: order.seller.name, packageTitle: title(order), deadline: patch.responseDeadline, timeZone: order.buyer.timeZone, orderUrl: url(order) }).catch((err) =>
     console.error("Marked-complete email failed", err)
   );
 }
