@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/body";
 import { CheckoutError, startOfferCheckout } from "@/lib/hourCheckout";
-import { recordOnsiteRules, requestMeta } from "@/lib/legal";
-import { CHECKOUT_TICK_MISSING } from "@/lib/onsiteRules";
 import { RATE_LIMITS, rateLimit, tooMany } from "@/lib/rateLimit";
 import { getSession, sessionUser } from "@/lib/session";
 
@@ -21,8 +19,6 @@ export async function POST(req: Request) {
   if (!r.ok) return tooMany(r.retryAfterSec, "Please wait a moment and try again.");
   const body = await readBody(req);
   if (typeof body.gigId !== "string") return NextResponse.json({ error: "Package not found" }, { status: 404 });
-  if (body.rules !== true) return NextResponse.json({ error: CHECKOUT_TICK_MISSING, code: "RULES" }, { status: 400 });
-  await recordOnsiteRules({ id: studentId, email: me.email }, "CHECKOUT", requestMeta(req)).catch((err) => console.error("Couldn't record the on-site rules:", err));
   try {
     const { url } = await startOfferCheckout({ id: studentId, email: me.email }, body.gigId, body.plan);
     return NextResponse.json({ url });

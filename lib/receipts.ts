@@ -169,7 +169,7 @@ export async function receiptsFor(studentId: string): Promise<Receipt[]> {
 // One receipt, only if it belongs to this student (null otherwise, so the
 // page shows "not found" whether it doesn't exist or isn't theirs).
 export async function receiptFor(studentId: string, receiptId: string): Promise<Receipt | null> {
-  const m = /^(o|t)_([a-z0-9]{10,40})$/i.exec(receiptId || "");
+  const m = /^(o|t)_([a-z0-9_-]{6,60})$/i.exec(receiptId || "");
   if (!m) return null;
   let orderId = m[2];
   if (m[1] === "t") {

@@ -140,19 +140,11 @@ export async function recordAcceptances(
 }
 
 // "Keep Everything on MentorsMD" (lib/onsiteRules.ts): recorded beside the
-// documents, but asked of everyone whether or not a document is published.
+// documents when someone agrees at sign-up, published document or not.
 export async function recordOnsiteRules(user: { id: string; email: string }, context: string, meta: { ip: string | null; userAgent: string | null }) {
   await prisma.legalAcceptance.create({
     data: { kind: ONSITE_RULES_KIND, version: ONSITE_RULES_VERSION, context, email: user.email, ip: meta.ip, userAgent: meta.userAgent, userId: user.id },
   });
-}
-
-export async function needsOnsiteRules(user: { id: string; role: string }): Promise<boolean> {
-  if (user.role !== "BUYER" && user.role !== "SELLER") return false;
-  return !(await prisma.legalAcceptance.findFirst({
-    where: { userId: user.id, kind: ONSITE_RULES_KIND, version: { gte: ONSITE_RULES_VERSION }, context: { not: "CHECKOUT" } },
-    select: { id: true },
-  }));
 }
 
 // Version numbers for showing "v3" next to a checkbox (0 = built-in text).

@@ -147,7 +147,7 @@ export const GUIDE_DEFAULTS = {
       title: "Keep It On MentorsMD",
       points: [
         "You give feedback and guidance. Never write essays, statements or applications for a student, and never take tests for them.",
-        "Keep all calls, messages, writing, planning and payments on the site. Don't share contact info or use Google Docs, Zoom or anything else outside. If you do, you forfeit your payment for that package, and more than once means you're removed.",
+        "Keep all calls, messages, writing, planning and payments on the site. Don't share contact info or use Google Docs, Zoom or anything else outside.",
         "Never ask for or accept passwords or login details.",
         "You can see when a student is under 18, and you can choose not to work with students under 18 in Settings.",
       ],

@@ -10,8 +10,7 @@ import { browserTimeZone } from "@/lib/tz";
 import { useRecaptcha, RecaptchaNotice } from "@/components/FormGuards";
 import { ADULT_AGE, MIN_AGE, UNDER_13_MESSAGE, ageOn, parseDob } from "@/lib/legalKinds";
 import { Alert, Field } from "@/components/ui";
-import { ParentFields, parentComplete } from "@/components/SignupFields";
-import { RulesStep } from "@/components/OnsiteRules";
+import { AgreementCheckbox, ParentFields, parentComplete } from "@/components/SignupFields";
 
 // The same questions as signup (date of birth, agreement, and for 13-17 a
 // parent or guardian), plus a password. The parent who bought the gift is
@@ -23,7 +22,7 @@ export function ClaimForm({ token, email, name: startName, parentName, parentEma
   const [password, setPassword] = useState("");
   const [dob, setDob] = useState("");
   const [parent, setParent] = useState({ parentName, parentEmail, parentPhone: "" });
-  const [step, setStep] = useState(1); // 2: "Keep Everything on MentorsMD" and the agreements
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -32,15 +31,12 @@ export function ClaimForm({ token, email, name: startName, parentName, parentEma
   const tooYoung = age !== null && age < MIN_AGE;
   const minor = age !== null && age >= MIN_AGE && age < ADULT_AGE;
 
-  function next(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     if (!dobDate) return setError("Add your date of birth.");
     if (minor && !parentComplete(parent)) return setError("Add your parent or guardian's name, email and phone.");
-    setError("");
-    setStep(2);
-  }
-
-  async function submit() {
+    if (!agreed) return setError("Tick the box to agree to the Terms, Privacy Policy and Community Guidelines.");
     setLoading(true);
     setError("");
     const { ok, data: d } = await postJson("/api/gift/claim", { token, name, password, dateOfBirth: dob, agreed: true, rules: true, timeZone: browserTimeZone(), ...(minor ? parent : {}) });
@@ -61,14 +57,9 @@ export function ClaimForm({ token, email, name: startName, parentName, parentEma
     router.refresh();
   }
 
-  if (step === 2) {
-    return <RulesStep role="BUYER" submitLabel="Set Up My Account" busyLabel="Setting Up…" busy={loading} error={error} onBack={() => { setError(""); setStep(1); }} onAccept={submit} />;
-  }
-
   return (
-    <form onSubmit={next} className="stack" style={{ gap: 0 }}>
+    <form onSubmit={submit} className="stack" style={{ gap: 0 }}>
       <div className="stack-sm" style={{ marginBottom: 18 }}>
-        <span className="text-muted small">Step 1 of 2</span>
         <h1 className="auth-title">Set Up Your Account</h1>
         <span className="text-secondary">You&apos;ll log in with <b>{email}</b>.</span>
       </div>
@@ -83,9 +74,10 @@ export function ClaimForm({ token, email, name: startName, parentName, parentEma
       </Field>
       {tooYoung && <Alert tone="danger" style={{ marginBottom: 14 }}>{UNDER_13_MESSAGE}</Alert>}
       {minor && <div style={{ marginBottom: 14 }}><ParentFields value={parent} onChange={setParent} /></div>}
+      <div style={{ marginBottom: 14 }}><AgreementCheckbox checked={agreed} onChange={setAgreed} /></div>
       {error && <Alert tone="danger" style={{ marginBottom: 14 }}>{error}</Alert>}
-      <button className="btn btn-primary btn-lg btn-block" disabled={!name || password.length < 8 || tooYoung}>
-        Continue
+      <button className="btn btn-primary btn-lg btn-block" disabled={loading || !name || password.length < 8 || tooYoung}>
+        {loading ? "Setting Up…" : "Set Up My Account"}
       </button>
       {minor && <span className="text-muted small" style={{ marginTop: 14 }}>We&apos;ll email your parent or guardian a short consent form. You can browse right away; messaging, booking and using your gift open once they consent.</span>}
       <span className="text-muted small" style={{ textAlign: "center", marginTop: 14 }}>

@@ -8,7 +8,7 @@ export const metadata = { alternates: { canonical: "/safety" }, title: "Safety T
 // Community guidelines (/community-guidelines); this page links there
 // instead of repeating them.
 const SHORT_VERSION = [
-  { title: "Stay on MentorsMD", body: "Pay, message, meet, write and plan only on MentorsMD, and never share contact info. We can't verify anything that happens somewhere else, and going outside costs students their refund and mentors their payment." },
+  { title: "Stay on MentorsMD", body: "Pay, message, meet, write and plan only on MentorsMD, and never share contact info. We can't verify anything that happens somewhere else." },
   { title: "Keep Passwords Private", body: "Never share a password or login, and never ask for one. Real staff have the \"MentorsMD staff\" badge." },
   { title: "Your Essays Are Yours", body: "Anyone offering to write them is putting your application at risk." },
   { title: "Check Every Link", body: "Links in messages open a \"You're leaving MentorsMD\" page first. Don't enter passwords or payment details on a site someone sent you." },

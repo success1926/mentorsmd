@@ -75,6 +75,7 @@ export function CalendarSync({ showTitle = true }: { isMentor?: boolean; showTit
             <a className="btn btn-sm" target="_blank" rel="noopener noreferrer" href={`https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feedUrl)}&name=MentorsMD`}>Add to Outlook</a>
             <a className="btn btn-sm" href={webcal}>Add to Apple Calendar</a>
           </div>
+          <span className="text-muted small">Use Google Calendar? It only takes a new calendar from a computer, so open this page there. It then shows on your phone too.</span>
           <CopyField label="Or Copy the Calendar Link" value={feedUrl} />
           <div className="row-wrap">
             <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => calendarFeed("POST")}>Reset Link</button>

@@ -71,7 +71,7 @@ export const HANDBOOK_DEFAULTS = {
         "**Agree the plan in writing.** Before you start, say in Messages what you'll do and roughly how many hours it will take. It prevents almost every dispute.",
         "**Reply within 24 hours.** Fast replies win bookings and reviews. If you're busy, a quick \"Got it, I'll have this to you by Thursday\" counts.",
         "**Protect your time.** Set call hours that fit your schedule and add busy dates for exams, rotations and holidays. You can pause your profile in Settings when you need a break.",
-        "**Keep everything on MentorsMD.** Calls, messages, writing, planning and payments all stay on the site, and you never share contact info. Go outside and you forfeit your payment for that student's package. More than once, and you're removed.",
+        "**Keep everything on MentorsMD.** Calls, messages, writing, planning and payments all stay on the site, and you never share contact info.",
         "**Log your time honestly.** Students see the hours you log. Accurate logs build trust and repeat students.",
         "**Ask for a review.** When a package goes well, ask the student to leave a review. It's the single biggest thing that brings new students to you.",
       ],

@@ -21,8 +21,6 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "All calls, messages, writing, file sharing, planning and payments between a student and a mentor happen on the MentorsMD website or app.",
       "Never share or ask for personal contact info: no phone numbers, email addresses or social media.",
       "Don't use Google Docs, Google Sheets, Word, Zoom, text or email to work together. Students can copy or upload a draft they already have; from then on, the work happens here.",
-      "If a mentor goes outside MentorsMD, they forfeit their payment for that student's package. If it happens more than once, they're removed from MentorsMD.",
-      "If a student goes outside MentorsMD, or tries to, they won't get a refund or any credit.",
       "Our team settles disputes using what's on MentorsMD. We can't verify anything that happens somewhere else.",
       "If someone asks you to move outside, say no and use Report. Reporting it doesn't count against you.",
       "Pay only through MentorsMD. Every hour is logged on the site, and if something goes wrong our team can step in, which is what protects you.",
@@ -94,7 +92,7 @@ function BuiltInCommunityGuidelinesPage() {
         </Rule>
         <Rule title="How We Keep MentorsMD Safe">
           <p>
-            Messages, files and delivery notes are checked automatically for things like slurs, threats, off-site payment, ghostwriting
+            Messages, files and delivery notes are checked automatically for things like slurs, threats, swearing, contact info, off-site payment, ghostwriting
             requests and requests for passwords, and our team may review conversations when something is flagged or reported. Breaking these
             guidelines can lead to a warning, a paused account or removal from MentorsMD. See our <Link href="/terms" className="link">Terms</Link> and{" "}
             <Link href="/privacy" className="link">Privacy Policy</Link>.

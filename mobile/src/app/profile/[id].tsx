@@ -1,4 +1,4 @@
-import * as WebBrowser from "expo-web-browser";
+import { openWeb } from "../../lib/site";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -70,7 +70,7 @@ function ProfileView({ m, liveReviews, offers, seller }: { m: Mentor; liveReview
   const footer = useCompareFooter();
   const cmp = useCompare();
   const name1 = firstName(m.name);
-  const onSite = () => WebBrowser.openBrowserAsync(`${SITE}/mentors/${m.id}`);
+  const onSite = () => openWeb(`${SITE}/mentors/${m.id}`);
   const isStudent = user?.role === "BUYER";
   const isMe = !!user && user.id === m.id;
   const unlock = useApi<Unlock>(isStudent ? `/api/mentors/${encodeURIComponent(m.id)}/unlock` : null);

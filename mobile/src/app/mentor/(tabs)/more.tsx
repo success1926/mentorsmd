@@ -1,5 +1,5 @@
+import { openWeb } from "../../../lib/site";
 import { useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { View } from "react-native";
 import { Row, Screen, T } from "../../../components/ui";
 import { SwitchSideRow } from "../../../components/shared";
@@ -26,7 +26,7 @@ export default function MentorMore() {
         <Row tt="Settings" ss="Pause profile, students under 18, phones signed in" onPress={() => router.push("/mentor/settings")} />
         <Row tt="Offer Guide" ss="How to set up your offers · opens mentorsmd.com" onPress={() => openSite("/dashboard/offer-guide")} />
         <Row tt="Mentor Handbook" ss="How mentoring on MentorsMD works · opens mentorsmd.com" onPress={() => openSite("/dashboard/handbook")} />
-        <Row tt="Safety and Help" ss="Community guidelines, contact us" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/contact`)} last />
+        <Row tt="Safety and Help" ss="Community guidelines, contact us" onPress={() => openWeb(`${SITE}/contact`)} last />
       </View>
     </Screen>
   );
